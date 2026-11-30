@@ -1229,6 +1229,7 @@ function InventarioTableV2({ token, onSelect, user, moduleActions, permissionInd
         })),
       ].filter((location) => location?.ubicacion)
       const hasLowStock = Boolean(locationPayload?.tiene_stock_bajo)
+      const enTemporal = normalizeNumber(locationPayload?.en_temporal)
 
       if (!normalizedLocations.length) {
         return (
@@ -1257,6 +1258,16 @@ function InventarioTableV2({ token, onSelect, user, moduleActions, permissionInd
             >
               {displayLabel}
             </span>
+            {/* Lo que esta en TEMPORAL (no lo encontraron en una revision) se
+                ve en la celda: si no, parecia ya ubicado. */}
+            {enTemporal > 0 && !locationPayload?.principal_es_temporal && (
+              <span
+                className="inventario-v2__location-temporal"
+                data-title={`${enTemporal} en TEMPORAL: no las encontraron en una revisión. Al ubicarlas, muévelas de TEMPORAL a su ubicación.`}
+              >
+                {`TEMPORAL ${enTemporal}`}
+              </span>
+            )}
           </div>
 
           {hasMoreDetail ? (

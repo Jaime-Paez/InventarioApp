@@ -1378,6 +1378,17 @@ class InventarioViewSet(viewsets.ModelViewSet):
                 "total_ubicaciones": len(ordered_locations),
                 # Ojo en rojo: alguna secundaria tiene mas que la principal.
                 "tiene_stock_bajo": restock,
+                # Unidades en TEMPORAL ("No lo encontre" en una revision): se
+                # muestran en la celda para que no parezca que ya estan ubicadas.
+                "en_temporal": sum(
+                    int(location.get("cantidad") or 0)
+                    for location in ordered_locations
+                    if str(location.get("division_nombre") or "").strip().upper() == "TEMPORAL"
+                    and str(location.get("subdivision_nombre") or "").strip().upper() == "TEMPORAL"
+                ),
+                "principal_es_temporal": (
+                    str(principal.get("division_nombre") or "").strip().upper() == "TEMPORAL"
+                ),
             }
 
         return payload_by_product

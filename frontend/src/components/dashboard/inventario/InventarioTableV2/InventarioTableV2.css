@@ -132,6 +132,24 @@
   font-weight: 500;
 }
 
+/* Unidades en TEMPORAL (no encontradas en una revision). */
+.inventario-v2__location-temporal {
+  align-self: flex-start;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  background: rgba(245, 158, 11, 0.14);
+  color: #92400e;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.dashboard-shell.dark .inventario-v2__location-temporal {
+  color: #fcd34d;
+}
+
 .inventario-v2__location-hover-card {
   position: fixed;
   z-index: 1200;
