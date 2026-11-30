@@ -6654,7 +6654,7 @@ function SugerenciaTabla({ token, casa, rows, setRows, referenciaDecisions = {},
           {oemMatchesHover.matches.length ? (
             <table className="imp-alternos-hover-card__table imp-alternos-hover-card__table--oem">
               <thead>
-                <tr><th>Código</th><th>Nombre</th><th>Referencia</th><th>OEM</th><th>Casa comercial</th><th>PVP</th><th>PVP + IVA</th><th>Stock</th><th>Vend. 90 d</th></tr>
+                <tr><th>Código</th><th>Nombre</th><th>Referencia</th><th>OEM</th><th>Casa comercial</th><th>PVP</th><th>PVP + IVA</th><th>Stock</th><th className="imp-alternos-hover-card__th-wrap">Vendidos 90 días</th></tr>
               </thead>
               <tbody>
                 {oemMatchesHover.matches.map((p, i) => {
@@ -6817,7 +6817,7 @@ function CoincidenciasInfo({ matches, onPick, elegida = -1, oemElegido = '', onP
           ) : lista.length ? (
             <table className="imp-alternos-hover-card__table imp-alternos-hover-card__table--oem">
               <thead>
-                <tr><th>Código</th><th>Nombre</th><th>Referencia</th><th>OEM</th><th>Casa comercial</th><th>PVP</th><th>PVP + IVA</th><th>Stock</th><th>Vend. 90 d</th></tr>
+                <tr><th>Código</th><th>Nombre</th><th>Referencia</th><th>OEM</th><th>Casa comercial</th><th>PVP</th><th>PVP + IVA</th><th>Stock</th><th className="imp-alternos-hover-card__th-wrap">Vendidos 90 días</th></tr>
               </thead>
               <tbody>
                 {lista.map((p, i) => (

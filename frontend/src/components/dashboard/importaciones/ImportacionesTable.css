@@ -3199,3 +3199,11 @@ body.app-theme-dark .imp-receive-footer-hint {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+
+/* "Vendidos 90 dias": el titulo completo, en dos lineas si no cabe. */
+.imp-alternos-hover-card__table--oem th.imp-alternos-hover-card__th-wrap {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.2;
+}
