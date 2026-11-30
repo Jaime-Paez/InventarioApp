@@ -3058,7 +3058,7 @@ function ImportacionDetailsModal({ imp: impProp, token, onClose, onSaved, module
     oem: getProductoOem(d.producto) || d.oem || '',
     referencia: getDetalleReferencia(d),
   })), [imp?.detalles])
-  const coincidenciasByKey = useCoincidencias(token, imp?.casa_comercial?.id, coincidenciaItems)
+  const coincidenciasByKey = useCoincidencias(token, imp?.casa_comercial?.id, coincidenciaItems, imp?.id)
   const [loadingImp, setLoadingImp] = useState(true)
   useEffect(() => {
     if (!impProp?.id || !token) { setLoadingImp(false); return }
@@ -5655,10 +5655,10 @@ function SugerenciaAceptadosPopup({ token, casa, alreadyAddedIds, alreadyAddedSo
 // Excel. rows = [{ key, codigo, referencia, oem, descripcion }].
 // soloCoincidencias: solo la lista de la "i" (sin vincular cada fila), mucho
 // mas rapido para tablas grandes.
-const fetchCoincidencias = async (token, casaId, rows, { soloCoincidencias = false } = {}) => {
+const fetchCoincidencias = async (token, casaId, rows, { soloCoincidencias = false, importacionId = null } = {}) => {
   const resp = await authFetch(
     `${API_URL}/importaciones/importaciones/coincidencias/`,
-    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ casa_comercial_id: casaId, rows, solo_coincidencias: soloCoincidencias }) },
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ casa_comercial_id: casaId, rows, solo_coincidencias: soloCoincidencias, ...(importacionId ? { importacion_id: importacionId } : {}) }) },
     token
   )
   if (!resp.ok) throw new Error(await readErrorMessage(resp, 'No se pudo buscar en el catálogo.'))
@@ -6654,7 +6654,7 @@ function SugerenciaTabla({ token, casa, rows, setRows, referenciaDecisions = {},
           {oemMatchesHover.matches.length ? (
             <table className="imp-alternos-hover-card__table imp-alternos-hover-card__table--oem">
               <thead>
-                <tr><th>Código</th><th>Nombre</th><th>Referencia</th><th>OEM</th><th>Casa comercial</th><th>PVP</th><th>PVP + IVA</th><th>Stock</th><th className="imp-alternos-hover-card__th-wrap">Vendidos 90 días</th></tr>
+                <tr><th>Código</th><th>Nombre</th><th>Referencia</th><th>OEM</th><th>Casa comercial</th><th>PVP</th><th>PVP + IVA</th><th>Stock</th><th className="imp-alternos-hover-card__th-wrap">Vendidos 90 días</th><th className="imp-alternos-hover-card__th-wrap">En camino</th><th>Solicitado</th></tr>
               </thead>
               <tbody>
                 {oemMatchesHover.matches.map((p, i) => {
@@ -6715,6 +6715,7 @@ function SugerenciaTabla({ token, casa, rows, setRows, referenciaDecisions = {},
                   )
                 })}
               </tbody>
+              <StockVentasTotalRow lista={oemMatchesHover.matches} />
             </table>
           ) : (
             <div className="imp-alternos-hover-card__message">Ningún producto del catálogo tiene este OEM, esta referencia o el mismo código base.</div>
@@ -6732,7 +6733,8 @@ function SugerenciaTabla({ token, casa, rows, setRows, referenciaDecisions = {},
 // Coincidencias del catalogo de las filas de una importacion (para la "i"
 // del OEM), pedidas una sola vez por fila. items = [{ key, oem, referencia }].
 // Devuelve { [key]: matches }; una fila sin OEM, referencia ni codigo queda en [].
-const useCoincidencias = (token, casaId, items) => {
+// importacionId: la importacion abierta, que no cuenta en "en camino".
+const useCoincidencias = (token, casaId, items, importacionId = null) => {
   const [byKey, setByKey] = useState({})
   const pedidasRef = useRef(new Set())
   useEffect(() => {
@@ -6750,14 +6752,14 @@ const useCoincidencias = (token, casaId, items) => {
       setByKey((prev) => ({ ...prev, ...Object.fromEntries(sinDatos.map((it) => [String(it.key), []])) }))
     }
     if (!conDatos.length) return
-    fetchCoincidencias(token, casaId, conDatos.map((it) => ({ key: String(it.key), codigo: it.codigo || '', oem: it.oem || '', referencia: it.referencia || '' })), { soloCoincidencias: true })
+    fetchCoincidencias(token, casaId, conDatos.map((it) => ({ key: String(it.key), codigo: it.codigo || '', oem: it.oem || '', referencia: it.referencia || '' })), { soloCoincidencias: true, importacionId })
       .then((rows) => setByKey((prev) => {
         const next = { ...prev }
         rows.forEach((r) => { next[String(r.fila_excel)] = r.oem_matches || [] })
         return next
       }))
       .catch(() => {})
-  }, [token, casaId, items])
+  }, [token, casaId, items, importacionId])
   return byKey
 }
 
@@ -6817,7 +6819,7 @@ function CoincidenciasInfo({ matches, onPick, elegida = -1, oemElegido = '', onP
           ) : lista.length ? (
             <table className="imp-alternos-hover-card__table imp-alternos-hover-card__table--oem">
               <thead>
-                <tr><th>Código</th><th>Nombre</th><th>Referencia</th><th>OEM</th><th>Casa comercial</th><th>PVP</th><th>PVP + IVA</th><th>Stock</th><th className="imp-alternos-hover-card__th-wrap">Vendidos 90 días</th></tr>
+                <tr><th>Código</th><th>Nombre</th><th>Referencia</th><th>OEM</th><th>Casa comercial</th><th>PVP</th><th>PVP + IVA</th><th>Stock</th><th className="imp-alternos-hover-card__th-wrap">Vendidos 90 días</th><th className="imp-alternos-hover-card__th-wrap">En camino</th><th>Solicitado</th></tr>
               </thead>
               <tbody>
                 {lista.map((p, i) => (
@@ -6846,6 +6848,7 @@ function CoincidenciasInfo({ matches, onPick, elegida = -1, oemElegido = '', onP
                   </tr>
                 ))}
               </tbody>
+              <StockVentasTotalRow lista={lista} />
             </table>
           ) : (
             <div className="imp-alternos-hover-card__message">Ningún producto del catálogo tiene este OEM, esta referencia o el mismo código base.</div>
@@ -6870,7 +6873,55 @@ function StockVentasCells({ producto }) {
         {stock == null ? '-' : stock}
       </td>
       <td className="imp-alternos-hover-card__num">{producto?.ventas_90d == null ? '-' : producto.ventas_90d}</td>
+      <td className="imp-alternos-hover-card__num" data-title={pendienteDetalle(producto, 'en_camino')}>
+        {producto?.en_camino == null ? '-' : producto.en_camino}
+      </td>
+      <td className="imp-alternos-hover-card__num" data-title={pendienteDetalle(producto, 'solicitado')}>
+        {producto?.solicitado == null ? '-' : producto.solicitado}
+      </td>
     </>
+  )
+}
+
+// De que importaciones viene lo "en camino" / "solicitado" de un producto.
+const pendienteDetalle = (producto, estado) => {
+  const texto = (Array.isArray(producto?.pendiente_detalle) ? producto.pendiente_detalle : [])
+    .filter((entry) => entry.estado === estado)
+    .map((entry) => `${entry.importacion}: ${entry.cantidad}`)
+    .join(' · ')
+  return texto || undefined
+}
+
+// Suma de stock, vendidos y lo que viene de todas las coincidencias (cada
+// producto una sola vez), al final de la tabla.
+const totalesEquivalentes = (lista) => {
+  const vistos = new Set()
+  const total = { stock: 0, ventas: 0, enCamino: 0, solicitado: 0, hayDatos: false }
+  ;(lista || []).forEach((m) => {
+    if (!m?.producto_id || vistos.has(m.producto_id)) return
+    vistos.add(m.producto_id)
+    if (m.stock != null) total.hayDatos = true
+    total.stock += Number(m.stock) || 0
+    total.ventas += Number(m.ventas_90d) || 0
+    total.enCamino += Number(m.en_camino) || 0
+    total.solicitado += Number(m.solicitado) || 0
+  })
+  return total
+}
+
+function StockVentasTotalRow({ lista }) {
+  const total = totalesEquivalentes(lista)
+  if (!total.hayDatos) return null
+  return (
+    <tfoot>
+      <tr className="imp-alternos-hover-card__total">
+        <td colSpan={7}>Total</td>
+        <td className="imp-alternos-hover-card__num">{total.stock}</td>
+        <td className="imp-alternos-hover-card__num">{total.ventas}</td>
+        <td className="imp-alternos-hover-card__num">{total.enCamino}</td>
+        <td className="imp-alternos-hover-card__num">{total.solicitado}</td>
+      </tr>
+    </tfoot>
   )
 }
 
@@ -10652,17 +10703,14 @@ function EditImportacionModal({ open, imp: impProp, token, onClose, onSaved, onO
                                         // Debajo: stock y vendido en 90 dias de sus equivalentes
                                         // (coincidencias por OEM / codigo base), para decidir la
                                         // cantidad aproximada sin abrir la "i".
-                                        const vistos = new Set()
-                                        let stockEq = 0
-                                        let ventasEq = 0
-                                        let hayDatos = false
-                                        ;(coincidenciasByKey[item._key] || []).forEach((m) => {
-                                          if (!m?.producto_id || vistos.has(m.producto_id)) return
-                                          vistos.add(m.producto_id)
-                                          if (m.stock != null) { hayDatos = true; stockEq += Number(m.stock) || 0 }
-                                          if (m.ventas_90d != null) { hayDatos = true; ventasEq += Number(m.ventas_90d) || 0 }
-                                        })
-                                        const resumen = hayDatos ? `Stock equivalentes: ${stockEq} · vendidos en 90 días: ${ventasEq}` : ''
+                                        const eq = totalesEquivalentes(coincidenciasByKey[item._key])
+                                        const { hayDatos } = eq
+                                        const stockEq = eq.stock
+                                        const ventasEq = eq.ventas
+                                        const vienenEq = eq.enCamino + eq.solicitado
+                                        const resumen = hayDatos
+                                          ? `Stock equivalentes: ${stockEq} · vendidos en 90 días: ${ventasEq} · en camino: ${eq.enCamino} · solicitado: ${eq.solicitado}`
+                                          : ''
                                         return (
                                           <span
                                             className="imp-table-cell-tip"
@@ -10671,7 +10719,7 @@ function EditImportacionModal({ open, imp: impProp, token, onClose, onSaved, onO
                                           >
                                             <span className="imp-table-cell-text" style={{ textAlign: 'center', fontWeight: 600 }}>{item.cantidad}</span>
                                             {hayDatos && (
-                                              <small className="imp-cantsug-eq">{`Eq. ${stockEq} · vend. ${ventasEq}`}</small>
+                                              <small className="imp-cantsug-eq">{`Eq. ${stockEq} · vend. ${ventasEq}${vienenEq ? ` · vienen ${vienenEq}` : ''}`}</small>
                                             )}
                                           </span>
                                         )

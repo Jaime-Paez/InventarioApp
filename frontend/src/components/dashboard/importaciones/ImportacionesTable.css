@@ -1628,7 +1628,7 @@
 .imp-alternos-hover-card--oem {
   /* Con Stock y Vend. 90 d el nombre quedaba en una columna angosta y cada
      fila muy alta: la tarjeta crece para que el nombre tenga su espacio. */
-  width: 1120px;
+  width: 1260px;
   max-width: calc(100vw - 24px);
   /* A diferencia del resto de tarjetas "hover" (solo informativas), esta
      permite pasar el mouse encima y seleccionar/copiar su texto. */
@@ -1714,9 +1714,33 @@
   white-space: nowrap;
 }
 
+.imp-alternos-hover-card__table--oem th:nth-child(10),
+.imp-alternos-hover-card__table--oem td:nth-child(10),
+.imp-alternos-hover-card__table--oem th:nth-child(11),
+.imp-alternos-hover-card__table--oem td:nth-child(11) {
+  width: 78px;
+  text-align: right;
+}
+
 .imp-alternos-hover-card__table--oem th {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Fila Total: suma de todas las coincidencias, fija abajo al desplazarse.
+   Va al final del archivo de reglas por columna para ganarles (el primer
+   td ocupa 7 columnas y los demas son numeros). */
+.imp-alternos-hover-card__table--oem tfoot td {
+  position: sticky;
+  bottom: -10px;
+  z-index: 1;
+  background: var(--surface-card, #ffffff);
+  border-top: 2px solid rgba(100, 116, 139, 0.45);
+  font-weight: 700;
+}
+
+.dashboard-shell.dark .imp-alternos-hover-card__table--oem tfoot td {
+  background: var(--surface-dark, #1e293b);
 }
 
 .imp-alternos-hover-card__table--oem td:nth-child(1),
@@ -3225,4 +3249,17 @@ body.app-theme-dark .imp-receive-footer-hint {
   overflow: visible;
   text-overflow: clip;
   line-height: 1.2;
+}
+
+/* Fila Total de la tarjeta de coincidencias por OEM: el primer td dice
+   "Total" (ocupa 7 columnas) y el resto son numeros a la derecha. */
+.imp-alternos-hover-card__table--oem tfoot td:first-child {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.imp-alternos-hover-card__table--oem tfoot td:not(:first-child) {
+  text-align: right;
+  white-space: nowrap;
+  overflow: visible;
 }

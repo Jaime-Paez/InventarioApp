@@ -546,3 +546,29 @@ class ExcelRecomendacionesPorReferenciaTests(TestCase):
         rows = self._parse(["OEM"], [["513A9"]])
         self.assertEqual([m["codigo"] for m in rows["513A9"]["oem_matches"]], ["C0513CL"])
         self.assertEqual(rows["513A9"]["oem_matches"][0]["referencias"], ["513A9"])
+
+
+class PendienteImportacionesTests(TestCase):
+    """Lo que viene en otras importaciones para la 'i' de coincidencias."""
+
+    def test_en_camino_y_solicitado_por_producto_y_por_codigo(self):
+        from .models import ImportacionDetalle
+        from .viewsets import _pendiente_importaciones
+
+        casa = CasaComercial.objects.create(nombre="Casa P", codigo="CP")
+        producto = Producto.objects.create(codigo="SAS-1", nombre="Anillo", precio=Decimal("10"))
+        en_camino = Importacion.objects.create(codigo="IMP-A", casa_comercial=casa, estado=Importacion.ESTADO_EN_CAMINO)
+        ImportacionDetalle.objects.create(importacion=en_camino, producto=producto, cantidad=50)
+        # Producto nuevo en otra importacion (aun sin producto): por codigo.
+        ImportacionDetalle.objects.create(importacion=en_camino, codigo="sas-1", cantidad=5)
+        confirmacion = Importacion.objects.create(codigo="IMP-B", casa_comercial=casa, estado=Importacion.ESTADO_CONFIRMACION)
+        ImportacionDetalle.objects.create(importacion=confirmacion, producto=producto, cantidad=30, cantidad_confirmada=20)
+        importada = Importacion.objects.create(codigo="IMP-C", casa_comercial=casa, estado=Importacion.ESTADO_IMPORTADA)
+        ImportacionDetalle.objects.create(importacion=importada, producto=producto, cantidad=99)
+        abierta = Importacion.objects.create(codigo="IMP-D", casa_comercial=casa, estado=Importacion.ESTADO_EN_CAMINO)
+        ImportacionDetalle.objects.create(importacion=abierta, producto=producto, cantidad=7)
+
+        resultado = _pendiente_importaciones({producto.id: "SAS-1"}, excluir_importacion_id=abierta.id)
+
+        self.assertEqual(resultado[producto.id]["en_camino"], 55)
+        self.assertEqual(resultado[producto.id]["solicitado"], 20)

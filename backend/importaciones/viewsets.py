@@ -21,6 +21,7 @@ from usuarios.sucursal_scope import get_allowed_sucursal_ids, get_readable_sucur
 from usuarios.utils import is_app_admin
 
 from django.db.models import F, Func, Prefetch, Q, Sum
+from django.db.models.functions import Trim, Upper
 from collections import defaultdict
 
 from app.models import ReminderState
@@ -298,7 +299,7 @@ def _codigo_base(codigo):
     return codigo[:CODIGO_BASE_LENGTH]
 
 
-def _match_rows(rows, casa_comercial_id, on_progress=None, solo_coincidencias=False):
+def _match_rows(rows, casa_comercial_id, on_progress=None, solo_coincidencias=False, excluir_importacion_id=None):
     """Busca en el catalogo cada fila de una sugerencia (codigo, referencia,
     OEM) y devuelve, por fila, el producto vinculado, las coincidencias por
     OEM/referencia y si ya existe en otra casa. Lo usa el Excel de sugerencia
@@ -621,17 +622,68 @@ def _match_rows(rows, casa_comercial_id, on_progress=None, solo_coincidencias=Fa
 
         if on_progress and (i % 10 == 0 or i == total_rows):
             on_progress(i / total_rows)
-    _attach_stock_y_ventas(parsed)
+    _attach_stock_y_ventas(parsed, excluir_importacion_id=excluir_importacion_id)
     return parsed
 
 
 VENTAS_DIAS = 90
 
 
-def _attach_stock_y_ventas(parsed):
+def _pendiente_importaciones(productos, excluir_importacion_id=None):
+    """Lo que aun no esta en stock pero viene: por producto, lo que esta "en
+    camino" (comprado, incluso si llego y falta verificarlo) y lo "solicitado"
+    (en confirmacion con el proveedor), con el detalle de cada importacion.
+    Los productos nuevos de otras importaciones aun no tienen producto: se
+    emparejan por codigo. productos = {id: codigo}."""
+    vacio = {}
+    if not productos:
+        return vacio
+    por_codigo = {}
+    for pid, codigo in productos.items():
+        clave = str(codigo or "").strip().upper()
+        if clave:
+            por_codigo.setdefault(clave, set()).add(pid)
+    qs = (
+        ImportacionDetalle.objects.filter(
+            importacion__estado__in=[Importacion.ESTADO_EN_CAMINO, Importacion.ESTADO_CONFIRMACION],
+        )
+        .annotate(codigo_mayus=Upper(Trim("codigo")))
+        .filter(Q(producto_id__in=list(productos)) | Q(producto__isnull=True, codigo_mayus__in=list(por_codigo)))
+        .values(
+            "producto_id", "codigo", "cantidad", "cantidad_confirmada",
+            "importacion_id", "importacion__codigo", "importacion__estado",
+        )
+    )
+    if excluir_importacion_id:
+        qs = qs.exclude(importacion_id=excluir_importacion_id)
+    resultado = {}
+    for det in qs:
+        if det["producto_id"]:
+            pids = {int(det["producto_id"])} & set(productos)
+        else:
+            pids = por_codigo.get(str(det["codigo"] or "").strip().upper(), set())
+        en_camino = det["importacion__estado"] == Importacion.ESTADO_EN_CAMINO
+        cantidad = int(
+            (det["cantidad"] if en_camino or det["cantidad_confirmada"] is None else det["cantidad_confirmada"]) or 0
+        )
+        if cantidad <= 0:
+            continue
+        for pid in pids:
+            entry = resultado.setdefault(pid, {"en_camino": 0, "solicitado": 0, "detalle": []})
+            entry["en_camino" if en_camino else "solicitado"] += cantidad
+            entry["detalle"].append({
+                "importacion": str(det["importacion__codigo"] or "").strip() or f"#{det['importacion_id']}",
+                "estado": "en_camino" if en_camino else "solicitado",
+                "cantidad": cantidad,
+            })
+    return resultado
+
+
+def _attach_stock_y_ventas(parsed, excluir_importacion_id=None):
     """Para decidir cuanto traer: a cada coincidencia (y a sus alternos) le
-    agrega su stock en todas las sucursales (con el detalle por sucursal) y
-    lo vendido en los ultimos 90 dias. Dos consultas para todas las filas."""
+    agrega su stock en todas las sucursales (con el detalle por sucursal), lo
+    vendido en los ultimos 90 dias y lo que viene en otras importaciones (en
+    camino / solicitado). Pocas consultas para todas las filas."""
     from datetime import timedelta
 
     from django.utils import timezone
@@ -671,9 +723,22 @@ def _attach_stock_y_ventas(parsed):
         .annotate(total=Sum("cantidad"))
     }
 
+    pendiente = _pendiente_importaciones(
+        {
+            int(p["producto_id"]): p.get("codigo")
+            for p in payloads
+            if p.get("producto_id")
+        },
+        excluir_importacion_id=excluir_importacion_id,
+    )
+
     def datos(pid):
         entry = stock.get(int(pid)) or {"total": 0, "por_sucursal": {}}
+        viene = pendiente.get(int(pid)) or {"en_camino": 0, "solicitado": 0, "detalle": []}
         return {
+            "en_camino": viene["en_camino"],
+            "solicitado": viene["solicitado"],
+            "pendiente_detalle": viene["detalle"],
             "stock": entry["total"],
             "stock_sucursales": [
                 {"sucursal": nombre, "cantidad": cantidad}
@@ -2496,7 +2561,13 @@ class ImportacionViewSet(viewsets.ModelViewSet):
             if isinstance(item, dict)
         ]
         solo = str(request.data.get("solo_coincidencias") or "").lower() in ("1", "true")
-        return Response({"rows": _match_rows(rows, casa_comercial_id, solo_coincidencias=solo)})
+        try:
+            excluir = int(request.data.get("importacion_id") or 0) or None
+        except (TypeError, ValueError):
+            excluir = None
+        return Response({"rows": _match_rows(
+            rows, casa_comercial_id, solo_coincidencias=solo, excluir_importacion_id=excluir,
+        )})
 
     @action(detail=False, methods=["post"], url_path="parse-excel-iniciar")
     def parse_excel_iniciar(self, request):
