@@ -3899,7 +3899,34 @@ class MovimientoInventarioViewSet(viewsets.ModelViewSet):
                     sucursal_proveedora_id=solicitud.sucursal_proveedora_id,
                     action_key="puede_eliminar",
                 )
-            if solicitud.estado not in {
+            es_aprobada = solicitud.estado == SolicitudTraslado.Estados.APROBADA
+            if es_aprobada:
+                # Un traslado aprobado ya movio inventario: solo un administrador
+                # lo elimina, y se devuelve el stock de la salida y la entrada.
+                user = request.user
+                es_admin = bool(
+                    getattr(user, "is_superuser", False)
+                    or getattr(getattr(user, "preferencia_operativa", None), "es_administrador", False)
+                )
+                if not es_admin:
+                    return Response(
+                        {"detail": "Solo un administrador puede eliminar un traslado aprobado."},
+                        status=status.HTTP_403_FORBIDDEN,
+                    )
+                estado_salida = str(
+                    getattr(getattr(solicitud.movimiento_salida, "estado_movimiento", None), "nombre", "") or ""
+                ).strip().lower()
+                if solicitud.inconvenientes.exists() or "parcial" in estado_salida:
+                    return Response(
+                        {
+                            "detail": (
+                                "Este traslado tiene inconvenientes registrados, asi que no se puede eliminar. "
+                                "Corrigelo con un ajuste de inventario."
+                            )
+                        },
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+            elif solicitud.estado not in {
                 SolicitudTraslado.Estados.GUARDADO,
                 SolicitudTraslado.Estados.PENDIENTE,
             }:
@@ -3909,12 +3936,32 @@ class MovimientoInventarioViewSet(viewsets.ModelViewSet):
                 )
             entrada_movimiento = getattr(solicitud, "movimiento_entrada", None)
             salida_movimiento = getattr(solicitud, "movimiento_salida", None)
-            with transaction.atomic():
-                if salida_movimiento is not None:
-                    salida_movimiento.delete()
-                if entrada_movimiento is not None:
-                    entrada_movimiento.delete()
-                solicitud.delete()
+            try:
+                with transaction.atomic():
+                    if es_aprobada:
+                        # El stock del traslado se aplico una sola vez: la salida
+                        # ya mueve ambos lados cuando esta "Recibido" (y solo el
+                        # origen mientras esta "Enviado"). Revertir tambien la
+                        # entrada restaria dos veces en la sucursal que recibio.
+                        movimiento_stock = salida_movimiento or entrada_movimiento
+                        if movimiento_stock is not None:
+                            serializer = self.get_serializer(movimiento_stock)
+                            serializer._apply_inventory_effect(
+                                movimiento_stock,
+                                list(movimiento_stock.detalles.select_related("producto").all()),
+                                reverse=True,
+                            )
+                    if salida_movimiento is not None:
+                        salida_movimiento.delete()
+                    if entrada_movimiento is not None:
+                        entrada_movimiento.delete()
+                    solicitud.delete()
+            except drf_serializers.ValidationError as exc:
+                message = self._extract_validation_message(getattr(exc, "detail", exc))
+                return Response(
+                    {"detail": message or "No se pudo devolver el inventario del traslado."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
             _purge_reminders_for_context("solicitud_traslado", solicitud_token)
             return Response(status=status.HTTP_204_NO_CONTENT)
 

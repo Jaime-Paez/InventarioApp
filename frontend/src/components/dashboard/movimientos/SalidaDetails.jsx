@@ -41,6 +41,7 @@ const emptyForm = {
   notaInconveniente: '',
   notaInconvenienteResolucion: '',
   esLegado: false,
+  solicitudAprobadaId: '',
 }
 
 const initialClienteForm = {
@@ -278,10 +279,12 @@ function SalidaDetails({
   onUpdated,
   onDeleted,
   onError,
+  currentUser,
   allowEdit = true,
   allowDelete = true,
 }) {
   const [formData, setFormData] = useState(emptyForm)
+  const [showTransferDeleteConfirm, setShowTransferDeleteConfirm] = useState(false)
   const [creatorInfo, setCreatorInfo] = useState({
     creadoPorNombre: '',
     enviadoPorNombre: '',
@@ -847,6 +850,10 @@ function SalidaDetails({
         notaInconveniente: String(salida?.nota_inconveniente || '').trim(),
         notaInconvenienteResolucion: String(salida?.nota_inconveniente_resolucion || '').trim(),
         esLegado: Boolean(salida?.es_legado),
+        solicitudAprobadaId:
+          String(linkedSolicitud?.estado || '').trim().toLowerCase() === 'aprobada' && linkedSolicitud?.id
+            ? String(linkedSolicitud.id)
+            : '',
       },
       clienteForm,
       detalles,
@@ -1864,6 +1871,34 @@ function SalidaDetails({
     }
   }
 
+  // Un traslado aprobado ya movio inventario: solo un administrador lo borra
+  // (el servidor devuelve el stock y elimina solicitud, salida y entrada).
+  const canDeleteApprovedTransfer = Boolean(
+    currentUser?.es_administrador && formData.solicitudAprobadaId && !formData.esLegado
+  )
+
+  const handleDeleteApprovedTransfer = async () => {
+    if (!canDeleteApprovedTransfer || deleteLoading) return
+    setDeleteLoading(true)
+    try {
+      const response = await authFetch(
+        `${API_URL}/movimientos/movimiento_inventario/solicitudes-traslado/${formData.solicitudAprobadaId}/`,
+        { method: 'DELETE' },
+        token
+      )
+      if (!response.ok && response.status !== 204) {
+        const data = await response.json().catch(() => ({}))
+        throw new Error(data?.detail || 'No se pudo eliminar el traslado.')
+      }
+      setShowTransferDeleteConfirm(false)
+      onDeleted?.(salidaId)
+    } catch (err) {
+      notifyError(err?.message || 'Ocurrio un error al eliminar el traslado.')
+    } finally {
+      setDeleteLoading(false)
+    }
+  }
+
   const { shouldRender, isClosing } = useModalAnimation(open)
 
   // "¿Guardar cambios?" al cerrar con cambios en modo edicion (tambien al
@@ -2509,6 +2544,16 @@ function SalidaDetails({
               )}
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
+              {canDeleteApprovedTransfer && (
+                <button
+                  type="button"
+                  className="create-user__action user-details__delete"
+                  onClick={() => setShowTransferDeleteConfirm(true)}
+                  disabled={deleteLoading || saving || loadingData}
+                >
+                  Eliminar traslado
+                </button>
+              )}
               {isEditing && (
                 <>
                   {allowDelete && (
@@ -2596,6 +2641,46 @@ function SalidaDetails({
                   disabled={deleteLoading}
                 >
                   {deleteLoading ? 'Eliminando...' : 'Eliminar salida'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {showTransferDeleteConfirm && (
+          <div
+            className="create-salida__confirm-overlay"
+            onMouseDown={() => { if (!deleteLoading) setShowTransferDeleteConfirm(false) }}
+          >
+            <div
+              className="create-salida__confirm-card create-salida__confirm-card--cancel entrada-details__delete-confirm-card"
+              onMouseDown={(event) => event.stopPropagation()}
+            >
+              <h4>Eliminar traslado</h4>
+              <p>
+                Se eliminará el traslado <strong>{String(formData.no_documento || '').trim() || `#${salidaId}`}</strong> completo:
+                la solicitud, la salida y la entrada.
+              </p>
+              <p className="create-salida__confirm-warning">
+                El inventario vuelve a como estaba antes del traslado. Si los productos ya se vendieron o
+                movieron en la sucursal que recibió, no se podrá eliminar.
+              </p>
+              <div className="create-salida__confirm-actions">
+                <button
+                  type="button"
+                  className="create-user__action create-user__action--cancel"
+                  onClick={() => setShowTransferDeleteConfirm(false)}
+                  disabled={deleteLoading}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  className="create-user__action user-details__confirm-danger"
+                  onClick={handleDeleteApprovedTransfer}
+                  disabled={deleteLoading}
+                >
+                  {deleteLoading ? 'Eliminando...' : 'Eliminar traslado'}
                 </button>
               </div>
             </div>
