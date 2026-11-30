@@ -1626,7 +1626,9 @@
    línea en vez de desbordar la tarjeta blanca; código y referencia se
    truncan con elipsis. */
 .imp-alternos-hover-card--oem {
-  width: 860px;
+  /* Con Stock y Vend. 90 d el nombre quedaba en una columna angosta y cada
+     fila muy alta: la tarjeta crece para que el nombre tenga su espacio. */
+  width: 1120px;
   max-width: calc(100vw - 24px);
   /* A diferencia del resto de tarjetas "hover" (solo informativas), esta
      permite pasar el mouse encima y seleccionar/copiar su texto. */
@@ -1675,8 +1677,22 @@
 .imp-alternos-hover-card__table--oem td:nth-child(6),
 .imp-alternos-hover-card__table--oem th:nth-child(7),
 .imp-alternos-hover-card__table--oem td:nth-child(7) {
-  width: 86px;
+  width: 80px;
   text-align: center;
+}
+
+/* Stock y Vend. 90 d: numeros cortos, ancho fijo y sin cortar el titulo. */
+.imp-alternos-hover-card__table--oem th:nth-child(8),
+.imp-alternos-hover-card__table--oem td:nth-child(8) {
+  width: 62px;
+  text-align: right;
+}
+
+.imp-alternos-hover-card__table--oem th:nth-child(9),
+.imp-alternos-hover-card__table--oem td:nth-child(9) {
+  width: 96px;
+  text-align: right;
+  white-space: nowrap;
 }
 
 .imp-alternos-hover-card__table--oem th {
