@@ -170,6 +170,15 @@ class SolicitudTraslado(models.Model):
     )
     descripcion = models.TextField(blank=True)
     urgente = models.BooleanField(default=False)
+    # Tipo de salida que escoge la sucursal que pide (traslado normal, envio
+    # cliente, envio provincia); la proveedora lo hereda al crear la salida.
+    tipo_envio = models.CharField(
+        max_length=20,
+        choices=MovimientoInventario.TipoEnvio.choices,
+        blank=True,
+        default="",
+        db_default="",
+    )
     fecha = models.DateField()
     no_documento = models.CharField(max_length=80, unique=True)
     estado = models.CharField(

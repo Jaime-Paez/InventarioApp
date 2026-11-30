@@ -30,6 +30,7 @@ import { UnsavedChangesDialog } from '../common/unsavedChanges/unsavedChanges'
 import ConfirmDialog from '../common/unsavedChanges/ConfirmDialog'
 import useBorradorFormulario from '../common/useBorradorFormulario'
 import { formatDateTime } from '../../../utils/dateFormat'
+import { TIPO_ENVIO_OPTIONS } from './tipoEnvio'
 
 const DEFAULT_IVA_RATE = 0.15
 const MIN_WIDTH = 720
@@ -53,6 +54,8 @@ const initialForm = {
   descripcion: '',
   urgente: false,
   descripcion_urgencia: '',
+  // Pedido a sucursal: tipo de salida que debe hacer la proveedora.
+  tipo_envio: '',
   funcional: true,
   sucursalObjetivoId: '',
   cliente: '',
@@ -575,6 +578,7 @@ function CreateEntrada({
   // sus productos y se le agrega el nuevo.
   const [pedidoRapido, setPedidoRapido] = useState(false)
   const [pedidoGuardado, setPedidoGuardado] = useState(null)
+  const [tipoEnvioError, setTipoEnvioError] = useState(false)
   const pedidoGuardadoKeyRef = useRef('')
 
   const clamp = (value, min, max) => Math.min(Math.max(value, min), max)
@@ -2067,6 +2071,9 @@ function CreateEntrada({
       }
       if (pedidoGuardadoKeyRef.current !== key) return
       setPedidoGuardado(pedido ? { id: pedido.id, noDocumento: String(pedido.no_documento || '').trim() } : null)
+      if (pedido?.tipo_envio) {
+        setFormData((prev) => (prev.tipo_envio ? prev : { ...prev, tipo_envio: pedido.tipo_envio }))
+      }
       setDetails((prev) => {
         const nuevos = prev.filter((detail) => !detail.deGuardado)
         if (!pedido) return nuevos
@@ -3743,6 +3750,12 @@ function CreateEntrada({
       return
     }
 
+    if (isTraslado && !guardarBorrador && !String(formData.tipo_envio || '').trim()) {
+      setTipoEnvioError(true)
+      notifyError('Selecciona el tipo de salida: traslado normal, envío cliente o envío provincia.')
+      return
+    }
+
     const nextDetailFieldErrors = {}
     details.forEach((detail) => {
       const productoId = String(detail?.productoId || '').trim()
@@ -3807,6 +3820,7 @@ function CreateEntrada({
           descripcion: String(formData.descripcion || '').trim(),
           urgente: Boolean(formData.urgente),
           descripcion_urgencia: formData.urgente ? String(formData.descripcion_urgencia || '').trim() : '',
+          tipo_envio: String(formData.tipo_envio || '').trim(),
           sucursal_solicitante_id: Number(formData.sucursalId),
           sucursal_proveedora_id: Number(formData.sucursalObjetivoId),
           recordatorio_destinatario_ids: reminderRecipientIds,
@@ -4438,6 +4452,28 @@ function CreateEntrada({
                                 {destinationBranches.map((branch) => (
                                   <option key={branch.id} value={branch.id}>
                                     {branch.nombre || `Sucursal ${branch.id}`}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                          )}
+                          {isTraslado && (
+                            <label className="create-user__field">
+                              <span>Tipo de salida</span>
+                              <select
+                                name="tipo_envio"
+                                value={formData.tipo_envio || ''}
+                                onChange={(event) => {
+                                  handleChange(event)
+                                  setTipoEnvioError(false)
+                                }}
+                                disabled={loading}
+                                className={tipoEnvioError ? 'create-salida__input--error' : ''}
+                              >
+                                <option value="">Selecciona el tipo de salida</option>
+                                {TIPO_ENVIO_OPTIONS.map((option) => (
+                                  <option key={option.value} value={option.value}>
+                                    {option.label}
                                   </option>
                                 ))}
                               </select>

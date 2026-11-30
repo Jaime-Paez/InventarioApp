@@ -217,6 +217,23 @@ class MovimientoInventarioStockRulesTests(TestCase):
         movimiento = self._create_movement(self._traslado_payload(tipo_envio="envio_provincia"))
         self.assertEqual(movimiento.tipo_envio, "envio_provincia")
 
+    def test_salida_de_pedido_usa_el_tipo_que_escogio_quien_pidio(self):
+        from movimientos.models import SolicitudTraslado, SolicitudTrasladoDetalle
+
+        solicitud = SolicitudTraslado.objects.create(
+            sucursal_solicitante=self.sucursal_secundaria,
+            sucursal_proveedora=self.sucursal,
+            fecha="2026-10-06",
+            no_documento="TR-PEDIDO-TIPO",
+            estado=SolicitudTraslado.Estados.APROBADA,
+            tipo_envio="envio_cliente",
+        )
+        SolicitudTrasladoDetalle.objects.create(solicitud=solicitud, producto=self.producto, cantidad=2)
+        movimiento = self._create_movement(
+            self._traslado_payload(tipo_envio="traslado_normal", solicitud_traslado_id=solicitud.id)
+        )
+        self.assertEqual(movimiento.tipo_envio, "envio_cliente")
+
     def test_salida_a_sucursal_exige_elegir_tipo(self):
         serializer = MovimientoInventarioSerializer(data=self._traslado_payload())
         self.assertFalse(serializer.is_valid())

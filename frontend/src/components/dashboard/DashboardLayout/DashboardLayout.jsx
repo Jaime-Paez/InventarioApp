@@ -93,7 +93,9 @@ function DashboardLayout({
   const handleSelect = (label) => {
     if (!labelHasAccess(label, permissionIndex, undefined, moduleScopeAccessIndex, isAdministrator)) return false
     setActiveItem(label)
-    setOpenTabs((prev) => (prev.includes(label) ? prev : [...prev, label]))
+    // Orden por uso: la que se abre va primera y las demas se recorren un
+    // lugar (la que se estaba usando queda segunda).
+    setOpenTabs((prev) => (prev[0] === label ? prev : [label, ...prev.filter((tab) => tab !== label)]))
     if (isMobileViewport) {
       setIsSidebarOpen(false)
     }
@@ -126,14 +128,12 @@ function DashboardLayout({
   // Si la pestana tiene ventanas con cambios sin guardar, se pregunta antes
   // de cerrarla (antes se cerraba y se perdia todo).
   // Orden de las pestañas que no estan seleccionadas (arrastrandolas); la
-  // activa conserva su lugar en la lista.
+  // activa sigue primera.
   const handleReorderTabs = (inactiveOrder) => {
     setOpenTabs((prev) => {
-      const activeIndex = prev.indexOf(activeItem)
       const rest = inactiveOrder.filter((tab) => prev.includes(tab) && tab !== activeItem)
       prev.forEach((tab) => { if (tab !== activeItem && !rest.includes(tab)) rest.push(tab) })
-      if (activeIndex === -1) return rest
-      return [...rest.slice(0, activeIndex), activeItem, ...rest.slice(activeIndex)]
+      return prev.includes(activeItem) ? [activeItem, ...rest] : rest
     })
   }
 
@@ -149,8 +149,9 @@ function DashboardLayout({
     setOpenTabs((prev) => {
       const filteredTabs = prev.filter((tab) => tab !== label)
 
+      // Al cerrar la activa se vuelve a la que se uso antes (la primera).
       if (label === activeItem) {
-        setActiveItem(filteredTabs[filteredTabs.length - 1] || '')
+        setActiveItem(filteredTabs[0] || '')
       }
 
       return filteredTabs

@@ -1057,6 +1057,13 @@ function CreateSalida({
       ) || null,
     [formData.solicitudTrasladoId, solicitudesTraslado]
   )
+  // El tipo de salida lo escoge la sucursal que pidio: si el pedido lo trae,
+  // se usa ese y no se puede cambiar aqui.
+  const pedidoTipoEnvio = String(selectedSolicitudTraslado?.tipo_envio || '').trim()
+  useEffect(() => {
+    if (!pedidoTipoEnvio) return
+    setFormData((prev) => (prev.tipo_envio === pedidoTipoEnvio ? prev : { ...prev, tipo_envio: pedidoTipoEnvio }))
+  }, [pedidoTipoEnvio])
   const selectedSolicitudDoc = String(
     selectedSolicitudTraslado?.no_documento || selectedSolicitudTraslado?.id || ''
   ).trim()
@@ -4084,7 +4091,7 @@ function CreateSalida({
                                     name="tipo_envio"
                                     value={formData.tipo_envio || ''}
                                     onChange={handleChange}
-                                    disabled={loading}
+                                    disabled={loading || Boolean(pedidoTipoEnvio)}
                                     required
                                     className={formSubmitted && !formData.tipo_envio ? 'create-salida__input--invalid' : undefined}
                                   >
@@ -4093,6 +4100,11 @@ function CreateSalida({
                                       <option key={option.value} value={option.value}>{option.label}</option>
                                     ))}
                                   </select>
+                                  {pedidoTipoEnvio && (
+                                    <small style={{ opacity: 0.75 }}>
+                                      {`Lo escogió ${String(selectedSolicitudTraslado?.sucursal_solicitante || 'la sucursal que pidió').trim()} en su pedido`}
+                                    </small>
+                                  )}
                                 </label>
                               )}
 

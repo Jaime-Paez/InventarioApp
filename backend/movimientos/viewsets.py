@@ -3678,6 +3678,7 @@ class MovimientoInventarioViewSet(viewsets.ModelViewSet):
                 "descripcion",
                 "urgente",
                 "descripcion_urgencia",
+                "tipo_envio",
                 "detalles",
                 "recordatorio_destinatario_ids",
             )

@@ -519,6 +519,7 @@ class SolicitudTrasladoSerializer(serializers.ModelSerializer):
             "fecha",
             "descripcion",
             "urgente",
+            "tipo_envio",
             "estado",
             "estado_label",
             "sucursal_solicitante",
@@ -1198,8 +1199,12 @@ class MovimientoInventarioSerializer(serializers.ModelSerializer):
 
         # Tipo de salida a sucursal: solo en salidas de traslado y obligatorio
         # al crearlas (sin valor por defecto); en el resto queda vacio. Las
-        # salidas anteriores sin tipo se pueden seguir editando.
+        # salidas anteriores sin tipo se pueden seguir editando. Si viene de un
+        # pedido, manda el tipo que escogio la sucursal que pidio.
         if not is_entry and subtipo_key == "traslado":
+            pedido_tipo_envio = str(getattr(solicitud_traslado, "tipo_envio", "") or "").strip()
+            if pedido_tipo_envio and (is_create or "tipo_envio" in attrs):
+                attrs["tipo_envio"] = pedido_tipo_envio
             tipo_envio = str(
                 attrs.get("tipo_envio", getattr(self.instance, "tipo_envio", "")) or ""
             ).strip()
