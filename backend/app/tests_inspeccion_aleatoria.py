@@ -1785,6 +1785,25 @@ class NoEncontradoPorUbicacionTests(InspeccionAleatoriaBaseTestCase):
         self.assertEqual(response.status_code, 200, response.data)
         self.assertTrue(InspeccionAleatoriaItem.objects.filter(pk=recount.pk).exists())
 
+    def test_si_hubo_otra_diferencia_sigue_en_el_reconteo(self):
+        # Contaron 1 donde el sistema tenia 5 y en la otra ubicacion no lo
+        # encontraron: ubicar lo de TEMPORAL no resuelve la primera diferencia.
+        from inventario.por_ubicar import get_temporal_subdivision
+
+        inspection = self._crear_inspeccion()
+        self._responder(inspection, [
+            {"key": "a", "subdivision_id": self.sub_a.id, "cantidad": 1},
+            {"key": "b", "subdivision_id": self.sub_b.id, "cantidad": None, "no_encontrado": True},
+        ])
+        item = inspection.items.get()
+        response = self.admin_client.post(f"{BASE_URL}/items/{item.id}/verificar/", {"accion": "recontar"}, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        recount = InspeccionAleatoriaItem.objects.get(reconteo_de=item)
+        temporal = get_temporal_subdivision(self.sucursal.id, create=False)
+        response = self._mover(temporal, self.sub_b, 3)
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertTrue(InspeccionAleatoriaItem.objects.filter(pk=recount.pk).exists())
+
     def test_no_encontrado_en_todas_es_no_encontrado(self):
         inspection = self._crear_inspeccion()
         self._responder(inspection, [

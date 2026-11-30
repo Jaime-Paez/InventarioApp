@@ -3063,6 +3063,21 @@ def _temporal_pending_qty(item):
     )
 
 
+def _has_difference_besides_temporal(item):
+    """El conteo tuvo diferencia en alguna ubicacion que no es la que se mando
+    a TEMPORAL por "No lo encontre"."""
+    for entry in item.conteo_ubicaciones or []:
+        if not isinstance(entry, dict) or _normalize_int(entry.get("a_temporal"), 0) > 0:
+            continue
+        if entry.get("no_encontrado"):
+            return True
+        contada = entry.get("cantidad_contada")
+        sistema = entry.get("cantidad_sistema")
+        if contada is not None and sistema is not None and _normalize_int(contada, 0) != _normalize_int(sistema, 0):
+            return True
+    return False
+
+
 def drop_recounts_located_from_temporal(*, sucursal_id, producto_ids, actor_user=None):
     """Un administrador saco de TEMPORAL (desde Inventario) todo lo de un
     producto que estaba ahi por "No lo encontre": ya lo encontro y ubico, asi
@@ -3103,6 +3118,11 @@ def drop_recounts_located_from_temporal(*, sucursal_id, producto_ids, actor_user
             continue
         source = item.reconteo_de
         if source is None or _temporal_pending_qty(source) <= 0:
+            continue
+        # Si en otra ubicacion tambien hubo diferencia (p. ej. contaron 1 y el
+        # sistema tenia 10), el reconteo sigue haciendo falta: ubicar lo de
+        # TEMPORAL no resuelve esa otra diferencia.
+        if _has_difference_besides_temporal(source):
             continue
         code = _normalize_text(getattr(item.inspeccion, "codigo", ""))
         note = (
