@@ -1639,16 +1639,14 @@
 .imp-alternos-hover-card__table--oem {
   table-layout: fixed;
   width: 100%;
-  /* En pantallas angostas no se aprietan las columnas: la tarjeta se
-     desplaza a lo ancho (ver el scroll de .imp-alternos-hover-card--oem). */
-  min-width: 1090px;
 }
 
-/* Si la tabla no alcanza (muchas coincidencias o pantalla chica), se
-   desplaza dentro de la tarjeta, con los titulos fijos arriba. */
+/* Si la tabla no alcanza a lo alto (muchas coincidencias), se desplaza
+   dentro de la tarjeta con los titulos fijos arriba. Solo vertical. */
 .imp-alternos-hover-card.imp-alternos-hover-card--oem {
   max-height: min(70vh, 640px);
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .imp-alternos-hover-card__table--oem thead th {
