@@ -6654,7 +6654,7 @@ function SugerenciaTabla({ token, casa, rows, setRows, referenciaDecisions = {},
           {oemMatchesHover.matches.length ? (
             <table className="imp-alternos-hover-card__table imp-alternos-hover-card__table--oem">
               <thead>
-                <tr><th>Código</th><th>Nombre</th><th>Referencia</th><th>OEM</th><th>Casa comercial</th><th>PVP</th><th>PVP + IVA</th></tr>
+                <tr><th>Código</th><th>Nombre</th><th>Referencia</th><th>OEM</th><th>Casa comercial</th><th>PVP</th><th>PVP + IVA</th><th>Stock</th><th>Vend. 90 d</th></tr>
               </thead>
               <tbody>
                 {oemMatchesHover.matches.map((p, i) => {
@@ -6710,6 +6710,7 @@ function SugerenciaTabla({ token, casa, rows, setRows, referenciaDecisions = {},
                       <td title={(p.casas_comerciales_nombres || []).join(', ')}>{(p.casas_comerciales_nombres || []).join(', ') || '-'}</td>
                       <td>{p.precio != null ? `$${Number(p.precio).toFixed(2)}` : '-'}</td>
                       <td>{p.precio_con_iva != null ? `$${Number(p.precio_con_iva).toFixed(2)}` : '-'}</td>
+                      <StockVentasCells producto={p} />
                     </tr>
                   )
                 })}
@@ -6816,7 +6817,7 @@ function CoincidenciasInfo({ matches, onPick, elegida = -1, oemElegido = '', onP
           ) : lista.length ? (
             <table className="imp-alternos-hover-card__table imp-alternos-hover-card__table--oem">
               <thead>
-                <tr><th>Código</th><th>Nombre</th><th>Referencia</th><th>OEM</th><th>Casa comercial</th><th>PVP</th><th>PVP + IVA</th></tr>
+                <tr><th>Código</th><th>Nombre</th><th>Referencia</th><th>OEM</th><th>Casa comercial</th><th>PVP</th><th>PVP + IVA</th><th>Stock</th><th>Vend. 90 d</th></tr>
               </thead>
               <tbody>
                 {lista.map((p, i) => (
@@ -6841,6 +6842,7 @@ function CoincidenciasInfo({ matches, onPick, elegida = -1, oemElegido = '', onP
                     <td>{(p.casas_comerciales_nombres || []).join(', ') || '-'}</td>
                     <td>{p.precio != null ? `$${Number(p.precio).toFixed(2)}` : '-'}</td>
                     <td>{p.precio_con_iva != null ? `$${Number(p.precio_con_iva).toFixed(2)}` : '-'}</td>
+                    <StockVentasCells producto={p} />
                   </tr>
                 ))}
               </tbody>
@@ -6851,6 +6853,23 @@ function CoincidenciasInfo({ matches, onPick, elegida = -1, oemElegido = '', onP
         </div>,
         getPortalRoot()
       )}
+    </>
+  )
+}
+
+// Stock en todas las sucursales (detalle por sucursal al pasar el mouse) y
+// lo vendido en 90 dias de una coincidencia: para decidir cuanto traer.
+function StockVentasCells({ producto }) {
+  const stock = producto?.stock
+  const detalle = (Array.isArray(producto?.stock_sucursales) ? producto.stock_sucursales : [])
+    .map((entry) => `${entry.sucursal}: ${entry.cantidad}`)
+    .join(' · ')
+  return (
+    <>
+      <td className="imp-alternos-hover-card__num" data-title={detalle || (stock === 0 ? 'Sin stock en ninguna sucursal' : undefined)}>
+        {stock == null ? '-' : stock}
+      </td>
+      <td className="imp-alternos-hover-card__num">{producto?.ventas_90d == null ? '-' : producto.ventas_90d}</td>
     </>
   )
 }
@@ -10629,13 +10648,34 @@ function EditImportacionModal({ open, imp: impProp, token, onClose, onSaved, onO
                                           </span>
                                         )
                                       })()}
-                                      <span
-                                        className="imp-table-cell-tip"
-                                        onMouseEnter={(e) => showCellHover(e, String(item.cantidad ?? ''), 'Cant. Sug.')}
-                                        onMouseLeave={hideCellHover}
-                                      >
-                                        <span className="imp-table-cell-text" style={{ textAlign: 'center', fontWeight: 600 }}>{item.cantidad}</span>
-                                      </span>
+                                      {(() => {
+                                        // Debajo: stock y vendido en 90 dias de sus equivalentes
+                                        // (coincidencias por OEM / codigo base), para decidir la
+                                        // cantidad aproximada sin abrir la "i".
+                                        const vistos = new Set()
+                                        let stockEq = 0
+                                        let ventasEq = 0
+                                        let hayDatos = false
+                                        ;(coincidenciasByKey[item._key] || []).forEach((m) => {
+                                          if (!m?.producto_id || vistos.has(m.producto_id)) return
+                                          vistos.add(m.producto_id)
+                                          if (m.stock != null) { hayDatos = true; stockEq += Number(m.stock) || 0 }
+                                          if (m.ventas_90d != null) { hayDatos = true; ventasEq += Number(m.ventas_90d) || 0 }
+                                        })
+                                        const resumen = hayDatos ? `Stock equivalentes: ${stockEq} · vendidos en 90 días: ${ventasEq}` : ''
+                                        return (
+                                          <span
+                                            className="imp-table-cell-tip"
+                                            onMouseEnter={(e) => showCellHover(e, [String(item.cantidad ?? ''), resumen].filter(Boolean).join(' · '), 'Cant. Sug.')}
+                                            onMouseLeave={hideCellHover}
+                                          >
+                                            <span className="imp-table-cell-text" style={{ textAlign: 'center', fontWeight: 600 }}>{item.cantidad}</span>
+                                            {hayDatos && (
+                                              <small className="imp-cantsug-eq">{`Eq. ${stockEq} · vend. ${ventasEq}`}</small>
+                                            )}
+                                          </span>
+                                        )
+                                      })()}
                                       {eliminado ? <span className="imp-table-cell-text" style={{ textAlign: 'center' }}>-</span> : (
                                       <span>
                                         <input

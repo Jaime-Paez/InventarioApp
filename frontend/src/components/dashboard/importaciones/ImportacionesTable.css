@@ -3164,3 +3164,22 @@ body.app-theme-dark .imp-receive-footer-hint {
 .dashboard-shell.dark .imp-details__grupo-badge { background: rgba(148, 163, 184, 0.18); color: #cbd5e1; }
 .imp-details__productos-row--hijo > span { background: rgba(148, 163, 184, 0.08); font-size: 0.92em; }
 .dashboard-shell.dark .imp-details__productos-row--hijo > span { background: rgba(148, 163, 184, 0.06); }
+
+/* Stock y vendido en 90 dias en las coincidencias por OEM. */
+.imp-alternos-hover-card__num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Bajo "Cant. Sug.": stock y vendido en 90 dias de sus equivalentes. */
+.imp-cantsug-eq {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.7rem;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--color-text-secondary, #6b7280);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}

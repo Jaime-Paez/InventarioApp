@@ -20,7 +20,8 @@ from usuarios.permissions import ImportacionesModulePermission
 from usuarios.sucursal_scope import get_allowed_sucursal_ids, get_readable_sucursal_ids
 from usuarios.utils import is_app_admin
 
-from django.db.models import F, Func, Prefetch, Q
+from django.db.models import F, Func, Prefetch, Q, Sum
+from collections import defaultdict
 
 from app.models import ReminderState
 from casa_comercial.models import CasaComercial
@@ -620,7 +621,76 @@ def _match_rows(rows, casa_comercial_id, on_progress=None, solo_coincidencias=Fa
 
         if on_progress and (i % 10 == 0 or i == total_rows):
             on_progress(i / total_rows)
+    _attach_stock_y_ventas(parsed)
     return parsed
+
+
+VENTAS_DIAS = 90
+
+
+def _attach_stock_y_ventas(parsed):
+    """Para decidir cuanto traer: a cada coincidencia (y a sus alternos) le
+    agrega su stock en todas las sucursales (con el detalle por sucursal) y
+    lo vendido en los ultimos 90 dias. Dos consultas para todas las filas."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from movimientos.models import DetalleMovimiento
+
+    payloads = []
+    for row in parsed:
+        for match in row.get("oem_matches") or []:
+            payloads.append(match)
+            payloads.extend(match.get("alternos") or [])
+    ids = {int(p["producto_id"]) for p in payloads if p.get("producto_id")}
+    ids |= {int(row["matched_producto_id"]) for row in parsed if row.get("matched_producto_id")}
+    if not ids:
+        return
+    stock = defaultdict(lambda: {"total": 0, "por_sucursal": {}})
+    for item in (
+        Inventario.objects.filter(producto_id__in=sorted(ids), cantidad__gt=0)
+        .values("producto_id", "subdivision__division__bodega__sucursal__nombre")
+        .annotate(total=Sum("cantidad"))
+    ):
+        entry = stock[int(item["producto_id"])]
+        nombre = str(item["subdivision__division__bodega__sucursal__nombre"] or "").strip() or "Sucursal"
+        cantidad = int(item["total"] or 0)
+        entry["total"] += cantidad
+        entry["por_sucursal"][nombre] = entry["por_sucursal"].get(nombre, 0) + cantidad
+    desde = timezone.localdate() - timedelta(days=VENTAS_DIAS)
+    ventas = {
+        int(item["producto_id"]): int(item["total"] or 0)
+        for item in DetalleMovimiento.objects.filter(
+            producto_id__in=sorted(ids),
+            movimiento_inventario__tipo_movimiento__nombre__istartswith="sal",
+            movimiento_inventario__sub_tipo_movimiento__nombre__iexact="venta",
+            movimiento_inventario__fecha__gte=desde,
+        )
+        .values("producto_id")
+        .annotate(total=Sum("cantidad"))
+    }
+
+    def datos(pid):
+        entry = stock.get(int(pid)) or {"total": 0, "por_sucursal": {}}
+        return {
+            "stock": entry["total"],
+            "stock_sucursales": [
+                {"sucursal": nombre, "cantidad": cantidad}
+                for nombre, cantidad in sorted(entry["por_sucursal"].items())
+            ],
+            "ventas_90d": ventas.get(int(pid), 0),
+        }
+
+    for payload in payloads:
+        if payload.get("producto_id"):
+            payload.update(datos(payload["producto_id"]))
+    for row in parsed:
+        if row.get("matched_producto_id"):
+            info = datos(row["matched_producto_id"])
+            row["matched_stock"] = info["stock"]
+            row["matched_stock_sucursales"] = info["stock_sucursales"]
+            row["matched_ventas_90d"] = info["ventas_90d"]
 
 
 def _run_parse_excel_job(job_id, file_bytes, casa_comercial_id):
