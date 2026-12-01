@@ -172,14 +172,15 @@
   /* Color propio: heredado salia casi invisible en modo oscuro. */
   color: var(--color-text-primary, #181818);
 }
-.dashboard-shell.dark .caja-mes__label { color: var(--color-text-dark, #f3f4f6); }
+.dashboard-shell.dark .caja-mes__label,
+.dashboard-shell.dark .caja-mes__btn { color: #f3f4f6; }
 .caja-mes__btn {
   display: grid;
   place-items: center;
   width: 32px;
   height: 32px;
-  border: 1px solid var(--surface-border, rgba(0, 0, 0, 0.15));
-  border-radius: 50%;
+  border: 0;
+  border-radius: 8px;
   background: transparent;
   color: inherit;
   cursor: pointer;

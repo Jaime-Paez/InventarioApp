@@ -517,11 +517,11 @@ function CajaChicaPage({ token, user, moduleActions, isTabActive, onTitleSwitche
                           </button>
                         </div>
                         <div className="caja-mes caja-header__centro" role="group" aria-label="Mes">
-                          <button type="button" className="caja-mes__btn" onClick={() => cambiarMes(-1)} aria-label="Mes anterior" title="Mes anterior">
+                          <button type="button" className="caja-mes__btn" onClick={() => cambiarMes(-1)} aria-label="Mes anterior" data-title="Mes anterior">
                             <i className="pi pi-chevron-left" />
                           </button>
                           <span className="caja-mes__label" aria-live="polite">{monthLabel(mesFiltro)}</span>
-                          <button type="button" className="caja-mes__btn" onClick={() => cambiarMes(1)} disabled={esMesActual} aria-label="Mes siguiente" title="Mes siguiente">
+                          <button type="button" className="caja-mes__btn" onClick={() => cambiarMes(1)} disabled={esMesActual} aria-label="Mes siguiente" data-title="Mes siguiente">
                             <i className="pi pi-chevron-right" />
                           </button>
                         </div>
