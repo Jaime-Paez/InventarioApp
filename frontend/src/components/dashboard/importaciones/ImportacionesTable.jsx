@@ -10704,7 +10704,21 @@ function EditImportacionModal({ open, imp: impProp, token, onClose, onSaved, onO
                                       })()}
                                       <span
                                         className="imp-table-cell-tip"
-                                        onMouseEnter={(e) => showCellHover(e, String(item.cantidad ?? ''), 'Cant. Sug.')}
+                                        onMouseEnter={(e) => {
+                                          // En la celda solo va la cantidad sugerida; al pasar el
+                                          // mouse, lo de sus equivalentes (coincidencias por OEM),
+                                          // un dato por linea.
+                                          const eq = totalesEquivalentes(coincidenciasByKey[item._key])
+                                          showCellHover(e, [
+                                            `Sugerida: ${item.cantidad ?? '-'}`,
+                                            ...(eq.hayDatos ? [
+                                              `Stock de equivalentes: ${eq.stock}`,
+                                              `Vendidos en 90 días: ${eq.ventas}`,
+                                              `En camino: ${eq.enCamino}`,
+                                              `Solicitado: ${eq.solicitado}`,
+                                            ] : []),
+                                          ], 'Cant. Sug.')
+                                        }}
                                         onMouseLeave={hideCellHover}
                                       >
                                         <span className="imp-table-cell-text" style={{ textAlign: 'center', fontWeight: 600 }}>{item.cantidad}</span>
