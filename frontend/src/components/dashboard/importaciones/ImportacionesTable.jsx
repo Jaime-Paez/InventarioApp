@@ -10699,31 +10699,13 @@ function EditImportacionModal({ open, imp: impProp, token, onClose, onSaved, onO
                                           </span>
                                         )
                                       })()}
-                                      {(() => {
-                                        // Debajo: stock y vendido en 90 dias de sus equivalentes
-                                        // (coincidencias por OEM / codigo base), para decidir la
-                                        // cantidad aproximada sin abrir la "i".
-                                        const eq = totalesEquivalentes(coincidenciasByKey[item._key])
-                                        const { hayDatos } = eq
-                                        const stockEq = eq.stock
-                                        const ventasEq = eq.ventas
-                                        const vienenEq = eq.enCamino + eq.solicitado
-                                        const resumen = hayDatos
-                                          ? `Stock equivalentes: ${stockEq} · vendidos en 90 días: ${ventasEq} · en camino: ${eq.enCamino} · solicitado: ${eq.solicitado}`
-                                          : ''
-                                        return (
-                                          <span
-                                            className="imp-table-cell-tip"
-                                            onMouseEnter={(e) => showCellHover(e, [String(item.cantidad ?? ''), resumen].filter(Boolean).join(' · '), 'Cant. Sug.')}
-                                            onMouseLeave={hideCellHover}
-                                          >
-                                            <span className="imp-table-cell-text" style={{ textAlign: 'center', fontWeight: 600 }}>{item.cantidad}</span>
-                                            {hayDatos && (
-                                              <small className="imp-cantsug-eq">{`Eq. ${stockEq} · vend. ${ventasEq}${vienenEq ? ` · vienen ${vienenEq}` : ''}`}</small>
-                                            )}
-                                          </span>
-                                        )
-                                      })()}
+                                      <span
+                                        className="imp-table-cell-tip"
+                                        onMouseEnter={(e) => showCellHover(e, String(item.cantidad ?? ''), 'Cant. Sug.')}
+                                        onMouseLeave={hideCellHover}
+                                      >
+                                        <span className="imp-table-cell-text" style={{ textAlign: 'center', fontWeight: 600 }}>{item.cantidad}</span>
+                                      </span>
                                       {eliminado ? <span className="imp-table-cell-text" style={{ textAlign: 'center' }}>-</span> : (
                                       <span>
                                         <input
