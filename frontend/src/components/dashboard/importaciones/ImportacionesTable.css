@@ -1840,12 +1840,12 @@
 }
 
 .dashboard-shell.dark .importaciones-aceptados__row--no-catalogo {
-  background: color-mix(in srgb, #f59e0b 24%, transparent) !important;
+  background: color-mix(in srgb, #f59e0b 11%, transparent) !important;
   box-shadow: inset 3px 0 0 0 #fbbf24;
 }
 
 .dashboard-shell.dark .importaciones-aceptados__row--no-catalogo:hover {
-  background: color-mix(in srgb, #f59e0b 32%, transparent) !important;
+  background: color-mix(in srgb, #f59e0b 17%, transparent) !important;
 }
 
 .importaciones-aceptados__row--nuevo {
@@ -1858,7 +1858,7 @@
 }
 
 .dashboard-shell.dark .importaciones-aceptados__row--nuevo {
-  background: color-mix(in srgb, #f59e0b 11%, transparent) !important;
+  background: color-mix(in srgb, #f59e0b 7%, transparent) !important;
   box-shadow: inset 3px 0 0 0 color-mix(in srgb, #fbbf24 55%, transparent);
 }
 
@@ -2159,12 +2159,12 @@
 }
 
 .dashboard-shell.dark .users-datatable .p-datatable-tbody > tr.imp-row--borrador > td {
-  background: color-mix(in srgb, #f59e0b 14%, var(--table-color-dark)) !important;
-  border-bottom-color: color-mix(in srgb, #f59e0b 30%, var(--color-border-dark)) !important;
+  background: color-mix(in srgb, #f59e0b 5%, var(--table-color-dark)) !important;
+  border-bottom-color: var(--color-border-dark) !important;
 }
 
 .dashboard-shell.dark .users-datatable .p-datatable-tbody > tr.imp-row--borrador:hover > td {
-  background: color-mix(in srgb, #f59e0b 22%, var(--table-color-dark-hover)) !important;
+  background: color-mix(in srgb, #f59e0b 10%, var(--table-color-dark-hover)) !important;
 }
 
 /* Cotizacion (Verificar) rows in the main importaciones DataTable */
@@ -2178,12 +2178,12 @@
 }
 
 .dashboard-shell.dark .users-datatable .p-datatable-tbody > tr.imp-row--cotizacion > td {
-  background: color-mix(in srgb, #eab308 44%, var(--table-color-dark)) !important;
-  border-bottom-color: color-mix(in srgb, #eab308 32%, var(--color-border-dark)) !important;
+  background: color-mix(in srgb, #eab308 8%, var(--table-color-dark)) !important;
+  border-bottom-color: var(--color-border-dark) !important;
 }
 
 .dashboard-shell.dark .users-datatable .p-datatable-tbody > tr.imp-row--cotizacion:hover > td {
-  background: color-mix(in srgb, #eab308 54%, var(--table-color-dark-hover)) !important;
+  background: color-mix(in srgb, #eab308 14%, var(--table-color-dark-hover)) !important;
 }
 
 /* Confirmacion rows in the main importaciones DataTable */
@@ -2197,12 +2197,12 @@
 }
 
 .dashboard-shell.dark .users-datatable .p-datatable-tbody > tr.imp-row--confirmacion > td {
-  background: color-mix(in srgb, #7c3aed 14%, var(--table-color-dark)) !important;
-  border-bottom-color: color-mix(in srgb, #7c3aed 28%, var(--color-border-dark)) !important;
+  background: color-mix(in srgb, #7c3aed 8%, var(--table-color-dark)) !important;
+  border-bottom-color: var(--color-border-dark) !important;
 }
 
 .dashboard-shell.dark .users-datatable .p-datatable-tbody > tr.imp-row--confirmacion:hover > td {
-  background: color-mix(in srgb, #7c3aed 22%, var(--table-color-dark-hover)) !important;
+  background: color-mix(in srgb, #7c3aed 14%, var(--table-color-dark-hover)) !important;
 }
 
 .users-datatable .p-datatable-tbody > tr.imp-row--confirmacion-realizada > td {
@@ -3251,3 +3251,83 @@ body.app-theme-dark .imp-receive-footer-hint {
   white-space: nowrap;
   overflow: visible;
 }
+
+/* ===== Modo oscuro de Importaciones: legible y sin bloques de color ===== */
+
+/* Lista: el texto de las filas de color va claro y el estado se marca con
+   una franja a la izquierda en vez de pintar toda la fila. */
+.dashboard-shell.dark .users-datatable .p-datatable-tbody > tr.imp-row--borrador > td,
+.dashboard-shell.dark .users-datatable .p-datatable-tbody > tr.imp-row--cotizacion > td,
+.dashboard-shell.dark .users-datatable .p-datatable-tbody > tr.imp-row--confirmacion > td {
+  color: #e5e7eb;
+}
+.dashboard-shell.dark .users-datatable .p-datatable-tbody > tr.imp-row--borrador > td:first-child { box-shadow: inset 3px 0 0 #f59e0b; }
+.dashboard-shell.dark .users-datatable .p-datatable-tbody > tr.imp-row--cotizacion > td:first-child { box-shadow: inset 3px 0 0 #eab308; }
+.dashboard-shell.dark .users-datatable .p-datatable-tbody > tr.imp-row--confirmacion > td:first-child { box-shadow: inset 3px 0 0 #8b5cf6; }
+
+/* Etiqueta de estado de la lista: colores claros sobre fondo oscuro. */
+.dashboard-shell.dark .imp-estado-badge--borrador { color: #cbd5e1 !important; background: rgba(148, 163, 184, 0.18) !important; }
+.dashboard-shell.dark .imp-estado-badge--cotizacion { color: #fde68a !important; background: rgba(234, 179, 8, 0.2) !important; }
+.dashboard-shell.dark .imp-estado-badge--confirmacion { color: #c4b5fd !important; background: rgba(139, 92, 246, 0.2) !important; }
+.dashboard-shell.dark .imp-estado-badge--en_camino { color: #fdba74 !important; background: rgba(249, 115, 22, 0.18) !important; }
+.dashboard-shell.dark .imp-estado-badge--importada { color: #86efac !important; background: rgba(34, 197, 94, 0.18) !important; }
+
+/* Contadores de la sugerencia/verificacion: la caja y los chips dejan el
+   fondo claro (se veia como un bloque blanco). */
+.dashboard-shell.dark .imp-groups-box,
+body.app-theme-dark .imp-groups-box {
+  background: var(--table-color-dark) !important;
+  border-color: var(--color-border-dark) !important;
+}
+.dashboard-shell.dark .imp-groups-box [data-tone],
+body.app-theme-dark .imp-groups-box [data-tone] { border: 1px solid transparent !important; }
+.dashboard-shell.dark .imp-groups-box [data-tone="neutral"],
+body.app-theme-dark .imp-groups-box [data-tone="neutral"] { background: rgba(148, 163, 184, 0.16) !important; color: #e2e8f0 !important; border-color: rgba(148, 163, 184, 0.35) !important; }
+.dashboard-shell.dark .imp-groups-box [data-tone="amber"],
+body.app-theme-dark .imp-groups-box [data-tone="amber"] { background: rgba(245, 158, 11, 0.16) !important; color: #fcd34d !important; border-color: rgba(245, 158, 11, 0.4) !important; }
+.dashboard-shell.dark .imp-groups-box [data-tone="yellow"],
+body.app-theme-dark .imp-groups-box [data-tone="yellow"] { background: rgba(234, 179, 8, 0.16) !important; color: #fde047 !important; border-color: rgba(234, 179, 8, 0.4) !important; }
+.dashboard-shell.dark .imp-groups-box [data-tone="green"],
+body.app-theme-dark .imp-groups-box [data-tone="green"] { background: rgba(34, 197, 94, 0.16) !important; color: #86efac !important; border-color: rgba(34, 197, 94, 0.4) !important; }
+.dashboard-shell.dark .imp-groups-box [data-tone="teal"],
+body.app-theme-dark .imp-groups-box [data-tone="teal"] { background: rgba(20, 184, 166, 0.16) !important; color: #5eead4 !important; border-color: rgba(20, 184, 166, 0.4) !important; }
+.dashboard-shell.dark .imp-groups-box [data-tone="orange"],
+body.app-theme-dark .imp-groups-box [data-tone="orange"] { background: rgba(249, 115, 22, 0.16) !important; color: #fdba74 !important; border-color: rgba(249, 115, 22, 0.4) !important; }
+.dashboard-shell.dark .imp-groups-box [data-tone="indigo"],
+body.app-theme-dark .imp-groups-box [data-tone="indigo"] { background: rgba(99, 102, 241, 0.18) !important; color: #c7d2fe !important; border-color: rgba(99, 102, 241, 0.45) !important; }
+.dashboard-shell.dark .imp-groups-box [data-tone="red"],
+body.app-theme-dark .imp-groups-box [data-tone="red"] { background: rgba(239, 68, 68, 0.16) !important; color: #fca5a5 !important; border-color: rgba(239, 68, 68, 0.4) !important; }
+
+/* Verificacion en modo oscuro: agregados con tinte suave (la franja de la
+   izquierda ya marca el color). */
+.dashboard-shell.dark .importaciones-modal__products-table .create-user__locations-row.imp-verificar__row--agregado {
+  background: color-mix(in srgb, #22c55e 11%, transparent);
+  box-shadow: inset 3px 0 0 0 #22c55e;
+}
+.dashboard-shell.dark .importaciones-modal__products-table .create-user__locations-row.imp-verificar__row--agregado-nuevo {
+  background: color-mix(in srgb, #14b8a6 12%, transparent);
+  box-shadow: inset 3px 0 0 0 #14b8a6;
+}
+
+/* Ventanas de Importaciones en modo oscuro: las variables "claras" que usan
+   los estilos en linea (superficie, fondo, borde) pasan a tonos oscuros. */
+.dashboard-shell.dark .imp-dark-scope,
+body.app-theme-dark .imp-dark-scope {
+  --color-surface: #2a2a2c;
+  --color-bg: var(--table-color-dark);
+  --color-border: var(--color-border-dark);
+  --color-primary-light: rgba(59, 130, 246, 0.14);
+  --color-success-bg: var(--color-success-bg-dark);
+  --color-success-border: var(--color-success-border-dark);
+}
+
+/* Revision de la sugerencia: filas de color con tinte translucido y franja,
+   en vez de amarillo/lila claro con letra blanca. */
+.dashboard-shell.dark .imp-review-row,
+body.app-theme-dark .imp-review-row { color: #e5e7eb; }
+.dashboard-shell.dark .imp-review-row--par, body.app-theme-dark .imp-review-row--par { background: #262628 !important; }
+.dashboard-shell.dark .imp-review-row--impar, body.app-theme-dark .imp-review-row--impar { background: var(--table-color-dark) !important; }
+.dashboard-shell.dark .imp-review-row--sugerido, body.app-theme-dark .imp-review-row--sugerido { background: rgba(234, 179, 8, 0.14) !important; box-shadow: inset 3px 0 0 #eab308; }
+.dashboard-shell.dark .imp-review-row--casa, body.app-theme-dark .imp-review-row--casa { background: rgba(249, 115, 22, 0.14) !important; box-shadow: inset 3px 0 0 #f97316; }
+.dashboard-shell.dark .imp-review-row--conflicto, body.app-theme-dark .imp-review-row--conflicto { background: rgba(245, 158, 11, 0.1) !important; box-shadow: inset 3px 0 0 #f59e0b; }
+.dashboard-shell.dark .imp-review-row--nuevo, body.app-theme-dark .imp-review-row--nuevo { background: rgba(99, 102, 241, 0.14) !important; box-shadow: inset 3px 0 0 #818cf8; }

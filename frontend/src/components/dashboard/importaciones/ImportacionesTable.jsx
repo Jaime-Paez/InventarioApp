@@ -2988,7 +2988,7 @@ function FechaImportacionDialog({ imp, token, campo, label, onClose, onSaved, no
   }
   return createPortal(
     <div
-      className="create-user__overlay"
+      className="create-user__overlay imp-dark-scope"
       role="dialog"
       aria-modal="true"
       style={{ zIndex: 3000, pointerEvents: 'auto', background: 'rgba(15, 23, 42, 0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
@@ -3555,7 +3555,7 @@ function ImportacionDetailsModal({ imp: impProp, token, onClose, onSaved, module
   const etapaTitulo = imp.estado === 'importada' ? 'Importada' : imp.estado === 'en_camino' ? 'En camino' : badge.label
 
   const modal = createPortal(
-    <div className="create-user__overlay" role="dialog" aria-modal="true" style={{ padding: '16px' }}>
+    <div className="create-user__overlay imp-dark-scope" role="dialog" aria-modal="true" style={{ padding: '16px' }}>
       <Toast ref={toastRef} />
       <div
         ref={modalRef}
@@ -4310,7 +4310,7 @@ function ImportacionDetailsModal({ imp: impProp, token, onClose, onSaved, module
       )}
       {trackerEditingField && createPortal(
         <div
-          className="create-user__overlay"
+          className="create-user__overlay imp-dark-scope"
           role="dialog"
           aria-modal="true"
           style={{ zIndex: 3000, pointerEvents: 'auto', background: 'rgba(15, 23, 42, 0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
@@ -4956,6 +4956,9 @@ const deriveSuggestedCodigo = (row, casaCodigo) => {
 // agregadoExiste, agregadoNuevo, quitado }.
 // `repetidos`: codigos en mas de una fila ([{ codigo, referencias, keys }]);
 // `onIrRepetidos`: lleva a esas filas (como en la sugerencia).
+// Tono de cada contador: en modo oscuro el fondo claro pasa a uno
+// translucido del mismo color (ver .imp-groups-box en el CSS).
+const TONO_CHIP = { '#ffffff': 'neutral', '#fef3c7': 'amber', '#dcfce7': 'green', '#ccfbf1': 'teal' }
 function VerificacionGroupsSummary({ conteo, chipProps, repetidos = [], onIrRepetidos }) {
   const enLista = (conteo.catalogo || 0) + (conteo.noExiste || 0) + (conteo.agregadoExiste || 0) + (conteo.agregadoNuevo || 0)
   const quitados = conteo.quitado || 0
@@ -4972,10 +4975,10 @@ function VerificacionGroupsSummary({ conteo, chipProps, repetidos = [], onIrRepe
   return (
     <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'stretch' }}>
       {enLista > 0 && (
-        <div style={{ ...caja, flex: '1 1 auto' }}>
+        <div className="imp-groups-box" style={{ ...caja, flex: '1 1 auto' }}>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {chips.filter(([key]) => conteo[key] > 0).map(([key, texto, label, colores]) => (
-              <span key={key} {...chipProps(key, label)} title={`Clic: ir a ${label}`} style={{ ...chip, ...colores }}>
+              <span key={key} {...chipProps(key, label)} data-title={`Clic: ir a ${label}`} data-tone={TONO_CHIP[colores.background] || 'neutral'} style={{ ...chip, ...colores }}>
                 {texto}
               </span>
             ))}
@@ -4983,7 +4986,7 @@ function VerificacionGroupsSummary({ conteo, chipProps, repetidos = [], onIrRepe
         </div>
       )}
       {repetidos.length > 0 && (
-        <div style={caja}>
+        <div className="imp-groups-box" style={caja}>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <span
               role="button"
@@ -4998,7 +5001,7 @@ function VerificacionGroupsSummary({ conteo, chipProps, repetidos = [], onIrRepe
                 }
               }}
               data-title={`Clic: ir a los repetidos (${repetidos.map((grupo) => (grupo.referencias.length ? `${grupo.codigo}: ${grupo.referencias.join(', ')}` : grupo.codigo)).join(' · ')}). Pasan por todas las etapas, cada fila con su referencia, cantidad y precio; solo en el inventario se suman.`}
-              style={{ ...chip, background: '#fef3c7', color: '#92400e', border: '1px solid #fcd34d' }}
+              data-tone="amber" style={{ ...chip, background: '#fef3c7', color: '#92400e', border: '1px solid #fcd34d' }}
             >
               {plural(repetidos.length, 'repetido', 'repetidos')}
             </span>
@@ -5006,9 +5009,9 @@ function VerificacionGroupsSummary({ conteo, chipProps, repetidos = [], onIrRepe
         </div>
       )}
       {quitados > 0 && (
-        <div style={caja}>
+        <div className="imp-groups-box" style={caja}>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <span {...chipProps('quitado', 'los quitados')} title="Clic: ir a los quitados (no pasan a confirmación)" style={{ ...chip, background: '#fee2e2', color: '#b91c1c', border: '1px solid #fca5a5' }}>
+            <span {...chipProps('quitado', 'los quitados')} data-title="Clic: ir a los quitados (no pasan a confirmación)" data-tone="red" style={{ ...chip, background: '#fee2e2', color: '#b91c1c', border: '1px solid #fca5a5' }}>
               {plural(quitados, 'no pasa a confirmación', 'no pasan a confirmación')}
             </span>
           </div>
@@ -5031,25 +5034,25 @@ function ImportGroupsSummary({ vinculados = 0, oem = 0, otraCasa = 0, codigoNuev
   return (
     <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'stretch' }}>
       {completos > 0 && (
-        <div style={{ ...caja, flex: '1 1 auto', justifyContent: 'center' }}>
+        <div className="imp-groups-box" style={{ ...caja, flex: '1 1 auto', justifyContent: 'center' }}>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {vinculados > 0 && (
-              <span {...chipProps('vinculados', 'los vinculados al catálogo')} title="Clic: ir a los vinculados al catálogo" style={{ ...chip, background: '#dcfce7', color: '#15803d' }}>
+              <span {...chipProps('vinculados', 'los vinculados al catálogo')} data-title="Clic: ir a los vinculados al catálogo" data-tone="green" style={{ ...chip, background: '#dcfce7', color: '#15803d' }}>
                 {vinculados} vinculado{vinculados !== 1 ? 's' : ''} al catálogo
               </span>
             )}
             {oem > 0 && (
-              <span {...chipProps('oem', 'los productos con código sugerido')} title="Clic: ir a ellos." style={{ ...chip, background: '#fef9c3', color: '#854d0e', border: '1px solid #fde047' }}>
+              <span {...chipProps('oem', 'los productos con código sugerido')} data-title="Clic: ir a ellos." data-tone="yellow" style={{ ...chip, background: '#fef9c3', color: '#854d0e', border: '1px solid #fde047' }}>
                 {oem} coinciden solo por OEM
               </span>
             )}
             {otraCasa > 0 && (
-              <span {...chipProps('otraCasa', 'los que ya existen en otra casa')} title="Clic: ir a ellos." style={{ ...chip, background: '#ffedd5', color: '#9a3412', border: '1px solid #fdba74' }}>
+              <span {...chipProps('otraCasa', 'los que ya existen en otra casa')} data-title="Clic: ir a ellos." data-tone="orange" style={{ ...chip, background: '#ffedd5', color: '#9a3412', border: '1px solid #fdba74' }}>
                 {otraCasa} coinciden por referencia o código
               </span>
             )}
             {codigoNuevo > 0 && (
-              <span {...chipProps('codigoNuevo', 'los productos nuevos con código')} title="Clic: ir a los productos nuevos que ya tienen código (todavía no están en el sistema)" style={{ ...chip, background: '#e0e7ff', color: '#3730a3', border: '1px solid #a5b4fc' }}>
+              <span {...chipProps('codigoNuevo', 'los productos nuevos con código')} data-title="Clic: ir a los productos nuevos que ya tienen código (todavía no están en el sistema)" data-tone="indigo" style={{ ...chip, background: '#e0e7ff', color: '#3730a3', border: '1px solid #a5b4fc' }}>
                 {codigoNuevo} nuevo{codigoNuevo !== 1 ? 's' : ''} con código
               </span>
             )}
@@ -5057,12 +5060,12 @@ function ImportGroupsSummary({ vinculados = 0, oem = 0, otraCasa = 0, codigoNuev
         </div>
       )}
       {repetidos.length > 0 && (
-        <div style={{ ...caja, justifyContent: 'center' }}>
+        <div className="imp-groups-box" style={{ ...caja, justifyContent: 'center' }}>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <span
               {...chipProps('repetidos', 'los productos repetidos')}
               data-title={`Clic: ir a los repetidos (${repetidos.map((grupo) => (grupo.referencias.length ? `${grupo.codigo}: ${grupo.referencias.join(', ')}` : grupo.codigo)).join(' · ')}). Puedes pedir la cotización así: pasan por todas las etapas, cada fila con su referencia, cantidad y precio; solo en el inventario se suman.`}
-              style={{ ...chip, background: '#fef3c7', color: '#92400e', border: '1px solid #fcd34d' }}
+              data-tone="amber" style={{ ...chip, background: '#fef3c7', color: '#92400e', border: '1px solid #fcd34d' }}
             >
               {repetidos.length} repetido{repetidos.length !== 1 ? 's' : ''}
             </span>
@@ -5070,10 +5073,10 @@ function ImportGroupsSummary({ vinculados = 0, oem = 0, otraCasa = 0, codigoNuev
         </div>
       )}
       {noEncontrados > 0 && (
-        <div style={{ ...caja, justifyContent: 'center' }}>
+        <div className="imp-groups-box" style={{ ...caja, justifyContent: 'center' }}>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {sinCatalogo > 0 && (
-              <span {...chipProps('sinCatalogo', 'los productos sin código')} title="Clic: ir a los productos sin código" style={{ ...chip, background: '#f1f5f9', color: '#64748b' }}>
+              <span {...chipProps('sinCatalogo', 'los productos sin código')} data-title="Clic: ir a los productos sin código" data-tone="neutral" style={{ ...chip, background: '#f1f5f9', color: '#64748b' }}>
                 {sinCatalogo} sin código
               </span>
             )}
@@ -5082,7 +5085,7 @@ function ImportGroupsSummary({ vinculados = 0, oem = 0, otraCasa = 0, codigoNuev
                 type="button"
                 className="imp-excel-review__quitar-todos"
                 onClick={() => setConfirmarQuitar(true)}
-                title="Quita de la sugerencia todos los productos que no tienen código"
+                data-title="Quita de la sugerencia todos los productos que no tienen código"
               >
                 <X size={13} /> Quitar todos
               </button>
@@ -6388,7 +6391,7 @@ function SugerenciaTabla({ token, casa, rows, setRows, referenciaDecisions = {},
                               <tr
                                 key={row.fila_excel}
                                 data-review-pos={pos}
-                                className={reviewHasQuery && hit ? 'imp-search-hit' : undefined}
+                                className={`imp-review-row imp-review-row--${isCasaConflict ? 'casa' : isSuggested ? 'sugerido' : conflict && decision === undefined ? 'conflicto' : REVIEW_GROUPS.codigoNuevo(row) ? 'nuevo' : i % 2 === 0 ? 'par' : 'impar'}${reviewHasQuery && hit ? ' imp-search-hit' : ''}`}
                                 style={{
                                   borderBottom: '1px solid var(--color-border, #e2e8f0)',
                                   background: isCasaConflict
@@ -7600,7 +7603,7 @@ function ImportacionExcelModal({ token, onClose, onCreated, isTabActive, modo = 
     <>
       <Toast ref={toastRef} />
       <div
-        className="create-user__overlay"
+        className="create-user__overlay imp-dark-scope"
         role="dialog"
         aria-modal="true"
         style={{ padding: `${VIEWPORT_PADDING}px`, zIndex: 2100 }}
@@ -10159,7 +10162,7 @@ function EditImportacionModal({ open, imp: impProp, token, onClose, onSaved, onO
   return (
     <>
       <Toast ref={toastRef} baseZIndex={12100} />
-      <div className="create-user__overlay" role="dialog" aria-modal="true" style={{ padding: `${VIEWPORT_PADDING}px` }}>
+      <div className="create-user__overlay imp-dark-scope" role="dialog" aria-modal="true" style={{ padding: `${VIEWPORT_PADDING}px` }}>
         <div
           ref={modalRef}
           className="create-user__modal"
@@ -11727,7 +11730,8 @@ function ImportacionesTable({ token, user, moduleActions, status: statusProp, is
         type={clickable ? 'button' : undefined}
         onMouseDown={clickable ? (e) => e.stopPropagation() : undefined}
         onClick={clickable ? (e) => { e.stopPropagation(); handleOpenEnCamino(rowData.en_camino_id) } : undefined}
-        title={clickable ? 'Ver importación en camino' : undefined}
+        data-title={clickable ? 'Ver importación en camino' : undefined}
+        className={`imp-estado-badge imp-estado-badge--${isEnCaminoConfirmada ? 'en_camino' : rowData?.estado || 'otro'}`}
         style={{
           fontWeight: 600, padding: '2px 9px', borderRadius: 999, background: badge.bg, color: badge.color,
           border: badge.border, whiteSpace: 'nowrap', cursor: clickable ? 'pointer' : 'default',
