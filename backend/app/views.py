@@ -1733,6 +1733,7 @@ def _serialize_random_inspection_item(item, *, hide_expected=False, live_expecte
     location_payload = getattr(item, "_inspection_location_payload", None) or {}
     locations = location_payload.get("ubicaciones_bodega", []) or []
     location_text = _normalize_text(location_payload.get("ubicacion_bodega"))
+    equivalents = location_payload.get("equivalentes", []) or []
     expected = int(item.cantidad_esperada or 0) if live_expected is None else int(live_expected)
     conteo_ubicaciones = item.conteo_ubicaciones if isinstance(item.conteo_ubicaciones, list) else []
     if hide_expected:
@@ -1796,6 +1797,7 @@ def _serialize_random_inspection_item(item, *, hide_expected=False, live_expecte
         ),
         "ubicacion_bodega": location_text,
         "ubicaciones_bodega": locations,
+        "equivalentes": equivalents,
         "cantidad_esperada": expected,
         "cantidad_esperada_inicial": (
             int(item.cantidad_esperada_inicial)
@@ -1954,6 +1956,8 @@ def _attach_random_inspection_locations(items, *, division_id=None, subdivision_
     # lo encontrado en una ubicacion nueva se perdia al mandar a reconteo.
     previous_found = _previous_count_found_subdivisions(inspection_items)
 
+    equivalents_map = _inspection_equivalents(target_keys)
+
     for item in inspection_items:
         key = (int(item.sucursal_id), int(item.producto_id))
         locations = list(stocked_map.get(key) or empty_map.get(key, []))
@@ -2008,9 +2012,136 @@ def _attach_random_inspection_locations(items, *, division_id=None, subdivision_
                 for location in locations
             ),
             "ubicaciones_bodega": locations,
+            "equivalentes": equivalents_map.get(key, []),
         }
 
     return inspection_items
+
+
+_CODIGO_BASE_RE = re.compile(r"^\s*([A-Za-z]+\d+)([A-Za-z]*)(-[^\s]+)?\s*$")
+
+
+def _codigo_base_key(codigo):
+    """(base, sufijo) de un codigo como P0359RX-P -> ("P0359", "-P"): lo que
+    cambia entre casas comerciales son las letras del medio (RX, MS, V...)."""
+    match = _CODIGO_BASE_RE.match(str(codigo or ""))
+    if not match:
+        return None
+    return match.group(1).upper(), (match.group(3) or "").upper()
+
+
+def _inspection_equivalents(target_keys):
+    """{(sucursal_id, producto_id): [equivalente]}: productos del mismo repuesto
+    en otra casa comercial que tienen stock en esa sucursal, para que si no
+    encuentran el repuesto sepan donde mas buscarlo. Primero los que comparten
+    OEM; si no hay ninguno con stock, los del mismo codigo base y tamano
+    (P0359RX-P ~ P0359MS-P). Se ignoran inactivos y ubicaciones que no son un
+    lugar fisico (SIN UBICACION, POR UBICAR)."""
+    from inventario.models import Inventario
+    from productos.models import OEMProducto, Producto
+
+    product_ids = {product_id for _, product_id in target_keys}
+    branch_ids = {branch_id for branch_id, _ in target_keys}
+
+    oems_by_product = {}
+    oem_rows = list(
+        OEMProducto.objects.filter(producto_id__in=product_ids).values_list("producto_id", "oem_id")
+    )
+    for product_id, oem_id in oem_rows:
+        oems_by_product.setdefault(product_id, set()).add(oem_id)
+    products_by_oem = {}
+    if oem_rows:
+        for product_id, oem_id in OEMProducto.objects.filter(
+            oem_id__in={oem_id for _, oem_id in oem_rows}, producto__activo=True
+        ).values_list("producto_id", "oem_id"):
+            products_by_oem.setdefault(oem_id, set()).add(product_id)
+
+    # Codigo base: candidatos por prefijo de codigo.
+    keys_by_product = {}
+    for producto in Producto.objects.filter(id__in=product_ids).only("id", "codigo"):
+        key = _codigo_base_key(producto.codigo)
+        if key:
+            keys_by_product[producto.id] = key
+    bases = {base for base, _ in keys_by_product.values()}
+    products_by_base = {}
+    if bases:
+        prefix_filter = Q()
+        for base in bases:
+            prefix_filter |= Q(codigo__istartswith=base)
+        for producto in Producto.objects.filter(prefix_filter, activo=True).only("id", "codigo"):
+            key = _codigo_base_key(producto.codigo)
+            if key:
+                products_by_base.setdefault(key, set()).add(producto.id)
+
+    related_by_product = {}
+    for product_id in product_ids:
+        by_oem = set()
+        for oem_id in oems_by_product.get(product_id, set()):
+            by_oem |= products_by_oem.get(oem_id, set())
+        by_oem.discard(product_id)
+        by_code = set(products_by_base.get(keys_by_product.get(product_id), set()))
+        by_code.discard(product_id)
+        related_by_product[product_id] = (by_oem, by_code)
+
+    all_related = set()
+    for by_oem, by_code in related_by_product.values():
+        all_related |= by_oem | by_code
+    if not all_related:
+        return {}
+
+    stock_rows = (
+        Inventario.objects.filter(
+            producto_id__in=all_related,
+            cantidad__gt=0,
+            subdivision__division__bodega__sucursal_id__in=branch_ids,
+        )
+        .exclude(subdivision__division__nombre__iregex=r"^\s*(sin ubicaci[oó]n|por ubicar)\s*$")
+        .select_related("producto", "subdivision__division__bodega")
+        .order_by(
+            "producto__codigo",
+            "subdivision__division__bodega__nombre",
+            "subdivision__division__nombre",
+            "subdivision__nombre",
+        )
+    )
+    stock_by_branch_product = {}
+    for row in stock_rows:
+        branch_id = int(row.subdivision.division.bodega.sucursal_id)
+        stock_by_branch_product.setdefault((branch_id, int(row.producto_id)), []).append(row)
+
+    def build(branch_id, ids, criterio):
+        entries = []
+        for equivalent_id in sorted(ids):
+            rows = stock_by_branch_product.get((branch_id, equivalent_id), [])
+            if not rows:
+                continue
+            producto = rows[0].producto
+            entries.append(
+                {
+                    "producto_id": int(equivalent_id),
+                    "codigo": _normalize_text(producto.codigo),
+                    "nombre": _normalize_text(producto.nombre),
+                    "criterio": criterio,
+                    "ubicaciones": [
+                        {
+                            "subdivision_id": int(row.subdivision_id),
+                            "division_id": int(row.subdivision.division_id),
+                            "label": _subdivision_label(row.subdivision),
+                            "cantidad": int(row.cantidad),
+                        }
+                        for row in rows
+                    ],
+                }
+            )
+        return entries
+
+    result = {}
+    for branch_id, product_id in target_keys:
+        by_oem, by_code = related_by_product.get(product_id, (set(), set()))
+        entries = build(branch_id, by_oem, "oem") or build(branch_id, by_code, "codigo")
+        if entries:
+            result[(branch_id, product_id)] = entries
+    return result
 
 
 def _previous_count_found_subdivisions(inspection_items):

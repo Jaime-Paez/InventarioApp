@@ -7324,6 +7324,18 @@ function QuickActions({
                                       .join(', ') || 'otra fila'}`}
                                   </small>
                                 )}
+                                {/* No lo encontro: el mismo repuesto de otra casa comercial (mismo
+                                    OEM o mismo codigo base) tiene ubicacion; puede estar ahi. */}
+                                {notFoundHere && Array.isArray(row?.equivalentes) && row.equivalentes.length > 0 && (
+                                  <small className="quick-actions__inspection-row-other">
+                                    {`Revisa si está en otra casa comercial: ${row.equivalentes
+                                      .map((equivalente) => `${equivalente.codigo} en ${(equivalente.ubicaciones || [])
+                                        .map((location) => String(location?.label || '').trim())
+                                        .filter(Boolean)
+                                        .join(', ')}`)
+                                      .join(' · ')}`}
+                                  </small>
+                                )}
                               </span>
                               <span className="quick-actions__inspection-row-location">
                                 <i className="pi pi-map-marker" aria-hidden="true" />
