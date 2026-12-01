@@ -8938,14 +8938,14 @@ function EditImportacionModal({ open, imp: impProp, token, onClose, onSaved, onO
   }
 
   // Verificacion: plantilla vacía para la fábrica, con las columnas que lee
-  // aplicarExcelFabrica (Código, Referencia u OEM, y Precio).
+  // aplicarExcelFabrica (Código, Referencia u OEM, y Precio Aprox.); las plantillas viejas con "Precio" se siguen aceptando.
   const handleDownloadPlantillaPrecios = async () => {
     try {
       const XLSXStyle = (await import('xlsx-js-style')).default
       const bt = { style: 'thin', color: { rgb: 'D1D5DB' } }
       const hdr = { font: { bold: true, color: { rgb: 'FFFFFF' }, sz: 10 }, fill: { fgColor: { rgb: '1e3a5f' }, patternType: 'solid' }, alignment: { horizontal: 'center', vertical: 'center' }, border: { top: bt, bottom: { style: 'medium', color: { rgb: '2563EB' } }, left: bt, right: bt } }
       const precioHdr = { ...hdr, fill: { fgColor: { rgb: '15803d' }, patternType: 'solid' }, border: { ...hdr.border, bottom: { style: 'medium', color: { rgb: '166534' } } } }
-      const worksheet = XLSXStyle.utils.aoa_to_sheet([['Código', 'Referencia', 'OEM', 'Precio', 'Cantidad']])
+      const worksheet = XLSXStyle.utils.aoa_to_sheet([['Código', 'Referencia', 'OEM', 'Precio Aprox.', 'Cantidad']])
       ;['A1', 'B1', 'C1', 'E1'].forEach((ref) => { worksheet[ref].s = hdr })
       worksheet.D1.s = precioHdr
       worksheet['!cols'] = [{ wch: 16 }, { wch: 18 }, { wch: 18 }, { wch: 12 }, { wch: 12 }]
@@ -8954,7 +8954,7 @@ function EditImportacionModal({ open, imp: impProp, token, onClose, onSaved, onO
         ['Cómo llenar la plantilla'],
         ['1. Una fila por producto, en la hoja "Precios".'],
         ['2. Llena al menos uno: Código, Referencia u OEM (se busca en ese orden).'],
-        ['3. Precio: el PVP aproximado, con punto o coma decimal (ej. 12.50).'],
+        ['3. Precio Aprox.: el PVP aproximado (no el PVP JP), con punto o coma decimal (ej. 12.50).'],
         ['   Cantidad (opcional): la cantidad aproximada. Si la dejas vacía, el producto queda sin cantidad (no en 0).'],
         ['4. No repitas productos. Los de la importación que no pongas quedan tachados (No se pidió); los que no estén en la importación se agregan.'],
         ['5. Súbelo con Excel → Subir Excel en la verificación y luego guarda.'],
@@ -9301,9 +9301,9 @@ function EditImportacionModal({ open, imp: impProp, token, onClose, onSaved, onO
       const comentIdx = headerIdx('Comentario')
       const estadoIdx = headerIdx('Estado')
       if (isVerificar && cantIdx === -1) {
-        const precioFabIdx = headerIdx('Precio', 'PVP APROX.', 'PVP', 'Precio est.')
+        const precioFabIdx = headerIdx('Precio Aprox.', 'Precio Aprox', 'Precio', 'PVP APROX.', 'PVP', 'Precio est.')
         if (precioFabIdx === -1 || (codigoIdx === -1 && refIdx === -1 && oemIdx === -1)) {
-          toastRef.current?.show({ severity: 'error', summary: 'Error', detail: 'El Excel debe ser el descargado de esta verificación o traer las columnas Código, Referencia u OEM, y Precio.', life: 6000 })
+          toastRef.current?.show({ severity: 'error', summary: 'Error', detail: 'El Excel debe ser el descargado de esta verificación o traer las columnas Código, Referencia u OEM, y Precio Aprox.', life: 6000 })
           return
         }
         await aplicarExcelFabrica({ rawRows, codigoIdx, refIdx, oemIdx, precioIdx: precioFabIdx, cantidadIdx: cantSugIdx, xlsx })
