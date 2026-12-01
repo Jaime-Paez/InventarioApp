@@ -19,6 +19,7 @@ import {
   fetchRemindersFromBackend,
 } from '../common/reminders/remindersStorage'
 import { API_URL, authFetch } from '../../../utils/api'
+import useMovimientoSearchOptions from './useMovimientoSearchOptions'
 import { formatDate } from '../../../utils/dateFormat'
 import { tableLayoutStore } from '../../../utils/tableLayoutStore'
 import { attachAutoExpandColumns, autoFitTableColumns, makeWidthStateHandlers } from '../../../utils/autoFitColumns'
@@ -143,6 +144,7 @@ const createInitialFilters = () => ({
 
 const initialSearchCriteria = {
   no_documento: '',
+  factura_referencia: '',
   producto_codigo: '',
   fecha_desde: '',
   fecha_hasta: '',
@@ -152,6 +154,7 @@ const initialSearchCriteria = {
   sucursal_objetivo: '',
   total_min: '',
   total_max: '',
+  legado: '',
   funcional: '',
 }
 
@@ -243,6 +246,7 @@ function EntradasTable({
   const [subtypeFilter, setSubtypeFilter] = useState('all')
   const [searchCriteria, setSearchCriteria] = useState(initialSearchCriteria)
   const [showSearchModal, setShowSearchModal] = useState(false)
+  const searchOptions = useMovimientoSearchOptions(token, 'entrada', showSearchModal)
   const [processedRows, setProcessedRows] = useState(null)
   const [searchPosition, setSearchPosition] = useState({ x: 0, y: 0 })
   const [searchSize, setSearchSize] = useState({ width: 720, height: 520 })
@@ -372,6 +376,7 @@ function EntradasTable({
     }
 
     addIfPresent('no_documento', criteria?.no_documento)
+    addIfPresent('factura_referencia', criteria?.factura_referencia)
     addIfPresent('producto_codigo', criteria?.producto_codigo)
     addIfPresent('fecha_desde', criteria?.fecha_desde)
     addIfPresent('fecha_hasta', criteria?.fecha_hasta)
@@ -381,6 +386,12 @@ function EntradasTable({
     addIfPresent('sucursal_objetivo', criteria?.sucursal_objetivo)
     addIfPresent('total_min', criteria?.total_min)
     addIfPresent('total_max', criteria?.total_max)
+
+    // Registros previos a Kava: 'si' solo esos, 'no' los oculta.
+    const legadoValue = String(criteria?.legado ?? '').trim().toLowerCase()
+    if (legadoValue === 'si' || legadoValue === 'no') {
+      params.set('legado', legadoValue)
+    }
 
     const funcionalValue = String(criteria?.funcional ?? '').trim().toLowerCase()
     if (funcionalValue === 'si' || funcionalValue === 'no') {
@@ -1354,6 +1365,9 @@ function EntradasTable({
     })
   }
 
+  // Filtros de la busqueda avanzada aplicados (se ven en el boton Buscar).
+  const activeSearchCount = Object.values(lastSearchRef.current || {}).filter((value) => String(value ?? '').trim() !== '').length
+
   const focusSearch = () => {
     setSearchCriteria({ ...lastSearchRef.current })
     setShowSearchModal(true)
@@ -1535,7 +1549,7 @@ function EntradasTable({
           {canCreate && (
             <Button label="Crear" icon="pi pi-plus" className="users-topbtn users-topbtn--create" onClick={handleOpenCreateModal} type="button" />
           )}
-          <Button label="Buscar" icon="pi pi-search" className="users-topbtn users-topbtn--search" onClick={focusSearch} type="button" />
+          <Button label={activeSearchCount ? `Buscar (${activeSearchCount})` : 'Buscar'} icon="pi pi-search" className="users-topbtn users-topbtn--search" onClick={focusSearch} type="button" data-title={activeSearchCount ? `${activeSearchCount} filtro${activeSearchCount === 1 ? '' : 's'} de búsqueda avanzada aplicado${activeSearchCount === 1 ? '' : 's'}` : undefined} />
           <div className="entradas-type-filter" role="group" aria-label="Filtros de tipo de entrada">
             {SUBTYPE_FILTERS.map((option) => {
               const active = subtypeFilter === option.key
@@ -1876,18 +1890,29 @@ function EntradasTable({
                       <input
                         name="no_documento"
                         type="text"
-                        placeholder="Ej: FAC-001"
+                        placeholder="Ej: TR-9OCT-NOR-3"
                         value={searchCriteria.no_documento}
                         onChange={handleSearchInputChange}
                       />
                     </label>
 
                     <label className="create-user__field">
-                      <span>Codigo producto</span>
+                      <span>No. de documento</span>
+                      <input
+                        name="factura_referencia"
+                        type="text"
+                        placeholder="Ej: FAC-001"
+                        value={searchCriteria.factura_referencia}
+                        onChange={handleSearchInputChange}
+                      />
+                    </label>
+
+                    <label className="create-user__field">
+                      <span>Producto</span>
                       <input
                         name="producto_codigo"
                         type="text"
-                        placeholder="Ej: ABC-123"
+                        placeholder="Código, nombre, OEM o referencia"
                         value={searchCriteria.producto_codigo}
                         onChange={handleSearchInputChange}
                       />
@@ -1898,6 +1923,8 @@ function EntradasTable({
                       <input
                         name="sucursal"
                         type="text"
+                        list="entradas-busqueda-sucursales"
+                        autoComplete="off"
                         placeholder="Ej: Matriz"
                         value={searchCriteria.sucursal}
                         onChange={handleSearchInputChange}
@@ -1929,6 +1956,8 @@ function EntradasTable({
                       <input
                         name="sub_tipo"
                         type="text"
+                        list="entradas-busqueda-subtipos"
+                        autoComplete="off"
                         placeholder="Ej: Venta, Devolución"
                         value={searchCriteria.sub_tipo}
                         onChange={handleSearchInputChange}
@@ -1940,6 +1969,8 @@ function EntradasTable({
                       <input
                         name="estado"
                         type="text"
+                        list="entradas-busqueda-estados"
+                        autoComplete="off"
                         placeholder="Ej: Facturado"
                         value={searchCriteria.estado}
                         onChange={handleSearchInputChange}
@@ -1951,6 +1982,8 @@ function EntradasTable({
                       <input
                         name="sucursal_objetivo"
                         type="text"
+                        list="entradas-busqueda-sucursales"
+                        autoComplete="off"
                         placeholder="Ej: Tumbaco"
                         value={searchCriteria.sucursal_objetivo}
                         onChange={handleSearchInputChange}
@@ -1967,6 +2000,19 @@ function EntradasTable({
                         <option value="">Todos</option>
                         <option value="si">Si</option>
                         <option value="no">No</option>
+                      </select>
+                    </label>
+
+                    <label className="create-user__field">
+                      <span>Registros previos a Kava</span>
+                      <select
+                        name="legado"
+                        value={searchCriteria.legado}
+                        onChange={handleSearchInputChange}
+                      >
+                        <option value="">Todos</option>
+                        <option value="si">Solo previos a Kava</option>
+                        <option value="no">Sin previos a Kava</option>
                       </select>
                     </label>
 
@@ -1990,6 +2036,15 @@ function EntradasTable({
                       />
                     </label>
                   </div>
+                  <datalist id="entradas-busqueda-sucursales">
+                    {searchOptions.sucursales.map((nombre) => <option key={nombre} value={nombre} />)}
+                  </datalist>
+                  <datalist id="entradas-busqueda-subtipos">
+                    {searchOptions.subtipos.map((nombre) => <option key={nombre} value={nombre} />)}
+                  </datalist>
+                  <datalist id="entradas-busqueda-estados">
+                    {searchOptions.estados.map((nombre) => <option key={nombre} value={nombre} />)}
+                  </datalist>
                 </section>
               </div>
 

@@ -581,7 +581,7 @@ class MovimientoInventarioTablaTests(APITestCase):
             },
         )
 
-    def _create_movement(self):
+    def _create_movement(self, no_documento="SAL-TAB-001", es_legado=False):
         movimiento = MovimientoInventario.objects.create(
             sucursal=self.sucursal,
             sucursal_objetivo=self.sucursal_destino,
@@ -589,7 +589,8 @@ class MovimientoInventarioTablaTests(APITestCase):
             sub_tipo_movimiento=self.subtipo_venta,
             estado_movimiento=self.estado_vendido,
             fecha="2026-04-15",
-            no_documento="SAL-TAB-001",
+            no_documento=no_documento,
+            es_legado=es_legado,
             funcional=True,
             descripcion="Salida de prueba para tabla",
         )
@@ -660,6 +661,33 @@ class MovimientoInventarioTablaTests(APITestCase):
         self.assertTrue(row["es_solicitud_traslado"])
         self.assertEqual(row["no_documento"], "TRA-TAB-001")
         self.assertEqual(row["detalles"][0]["producto_codigo"], "PR-TAB-001")
+
+    def test_tabla_filtra_registros_previos_a_kava(self):
+        actual = self._create_movement()
+        self._create_movement(no_documento="SAL-PREVIO-1", es_legado=True)
+        url = reverse("movimientos-movimiento-inventario-tabla")
+
+        solo_previos = self.client.get(url, {"tipo": "salida", "legado": "si"})
+        self.assertEqual([r["no_documento"] for r in solo_previos.data["results"]], ["SAL-PREVIO-1"])
+
+        sin_previos = self.client.get(url, {"tipo": "salida", "legado": "no"})
+        self.assertEqual([r["no_documento"] for r in sin_previos.data["results"]], [actual.no_documento])
+
+    def test_tabla_solo_previos_no_muestra_solicitudes_de_traslado(self):
+        self._create_transfer_request()
+        response = self.client.get(
+            reverse("movimientos-movimiento-inventario-tabla"),
+            {"tipo": "entrada", "legado": "si"},
+        )
+        self.assertEqual(response.data["count"], 0)
+
+    def test_tabla_busca_producto_por_nombre(self):
+        self._create_movement()
+        response = self.client.get(
+            reverse("movimientos-movimiento-inventario-tabla"),
+            {"tipo": "salida", "producto_codigo": "tabla b"},
+        )
+        self.assertEqual(response.data["count"], 1)
 
 
 class CancelPendingTransferRequestsTests(TestCase):

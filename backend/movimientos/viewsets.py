@@ -597,6 +597,11 @@ class MovimientoInventarioViewSet(viewsets.ModelViewSet):
         if self._resolve_funcional_value(params.get("funcional")) is False:
             return []
 
+        # Las solicitudes de traslado son siempre de Kava: con "solo previos
+        # a Kava" no se muestra ninguna.
+        if self._resolve_funcional_value(params.get("legado")) is True:
+            return []
+
         detail_total_expr = ExpressionWrapper(
             F("detalles__cantidad") * F("detalles__valor"),
             output_field=DecimalField(max_digits=14, decimal_places=2),
@@ -704,7 +709,9 @@ class MovimientoInventarioViewSet(viewsets.ModelViewSet):
         producto_codigo = (params.get("producto_codigo") or "").strip()
         if producto_codigo:
             matching_solicitud_ids = SolicitudTrasladoDetalle.objects.filter(
-                producto__codigo__icontains=producto_codigo
+                Q(producto__codigo__icontains=producto_codigo)
+                | Q(producto__nombre__icontains=producto_codigo)
+                | Q(producto_id__in=matching_product_ids(producto_codigo))
             ).values_list("solicitud_id", flat=True)
             queryset = queryset.filter(pk__in=matching_solicitud_ids)
 
@@ -745,6 +752,11 @@ class MovimientoInventarioViewSet(viewsets.ModelViewSet):
             return []
 
         if self._resolve_funcional_value(params.get("funcional")) is False:
+            return []
+
+        # Las solicitudes de traslado son siempre de Kava: con "solo previos
+        # a Kava" no se muestra ninguna.
+        if self._resolve_funcional_value(params.get("legado")) is True:
             return []
 
         detail_total_expr = ExpressionWrapper(
@@ -825,6 +837,15 @@ class MovimientoInventarioViewSet(viewsets.ModelViewSet):
                 | Q(sucursal_proveedora__nombre__icontains=search_term)
                 | Q(pk__in=matching_solicitud_ids)
             )
+
+        producto_codigo = (params.get("producto_codigo") or "").strip()
+        if producto_codigo:
+            matching_solicitud_ids = SolicitudTrasladoDetalle.objects.filter(
+                Q(producto__codigo__icontains=producto_codigo)
+                | Q(producto__nombre__icontains=producto_codigo)
+                | Q(producto_id__in=matching_product_ids(producto_codigo))
+            ).values_list("solicitud_id", flat=True)
+            queryset = queryset.filter(pk__in=matching_solicitud_ids)
 
         return self._serialize_solicitud_table_rows(queryset, perspective="salida")
 
@@ -999,12 +1020,22 @@ class MovimientoInventarioViewSet(viewsets.ModelViewSet):
                 search_query |= Q(sub_tipo_movimiento__nombre__icontains="trasl")
             queryset = queryset.filter(search_query)
 
+        # Producto: por codigo, nombre, OEM o referencia.
         producto_codigo = (params.get("producto_codigo") or "").strip()
         if producto_codigo:
             matching_movement_ids = DetalleMovimiento.objects.filter(
-                producto__codigo__icontains=producto_codigo
+                Q(producto__codigo__icontains=producto_codigo)
+                | Q(producto__nombre__icontains=producto_codigo)
+                | Q(producto_id__in=matching_product_ids(producto_codigo))
             ).values_list("movimiento_inventario_id", flat=True)
             queryset = queryset.filter(pk__in=matching_movement_ids)
+
+        # Registros previos a Kava (migrados del sistema anterior).
+        legado = self._resolve_funcional_value(params.get("legado"))
+        if legado is True:
+            queryset = queryset.filter(es_legado=True)
+        elif legado is False:
+            queryset = queryset.filter(es_legado=False)
 
         total_min = (params.get("total_min") or "").strip()
         if total_min:

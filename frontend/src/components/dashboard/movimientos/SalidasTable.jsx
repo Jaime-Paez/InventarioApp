@@ -15,6 +15,7 @@ import '../admin/UsersTable/UsersTable.css'
 import '../solicitudes/CreateSolicitud/CreateSolicitud.css'
 import useModalAnimation from '../common/useModalAnimation'
 import { API_URL, authFetch } from '../../../utils/api'
+import useMovimientoSearchOptions from './useMovimientoSearchOptions'
 import { formatDate } from '../../../utils/dateFormat'
 import { tableLayoutStore } from '../../../utils/tableLayoutStore'
 import { attachAutoExpandColumns, autoFitTableColumns, makeWidthStateHandlers } from '../../../utils/autoFitColumns'
@@ -135,6 +136,7 @@ const initialSearchCriteria = {
   sucursal_objetivo: '',
   total_min: '',
   total_max: '',
+  legado: '',
   cliente_texto: '',
 }
 
@@ -224,6 +226,7 @@ function SalidasTable({
   const [subtypeFilter, setSubtypeFilter] = useState('all')
   const [searchCriteria, setSearchCriteria] = useState(initialSearchCriteria)
   const [showSearchModal, setShowSearchModal] = useState(false)
+  const searchOptions = useMovimientoSearchOptions(token, 'salida', showSearchModal)
   const [processedRows, setProcessedRows] = useState(null)
   const [searchPosition, setSearchPosition] = useState({ x: 0, y: 0 })
   const [searchSize, setSearchSize] = useState({ width: 720, height: 560 })
@@ -362,6 +365,12 @@ function SalidasTable({
     addIfPresent('sucursal_objetivo', criteria?.sucursal_objetivo)
     addIfPresent('total_min', criteria?.total_min)
     addIfPresent('total_max', criteria?.total_max)
+
+    // Registros previos a Kava: 'si' solo esos, 'no' los oculta.
+    const legadoValue = String(criteria?.legado ?? '').trim().toLowerCase()
+    if (legadoValue === 'si' || legadoValue === 'no') {
+      params.set('legado', legadoValue)
+    }
     addIfPresent('cliente_texto', criteria?.cliente_texto)
 
     if (subtype && subtype !== 'all') {
@@ -1355,6 +1364,9 @@ function SalidasTable({
     })
   }
 
+  // Filtros de la busqueda avanzada aplicados (se ven en el boton Buscar).
+  const activeSearchCount = Object.values(lastSearchRef.current || {}).filter((value) => String(value ?? '').trim() !== '').length
+
   const focusSearch = () => {
     setSearchCriteria({ ...lastSearchRef.current })
     setClienteQuery('')
@@ -1573,7 +1585,7 @@ function SalidasTable({
           {canCreate && (
             <Button label="Crear" icon="pi pi-plus" className="users-topbtn users-topbtn--create" onClick={handleOpenCreateModal} type="button" />
           )}
-          <Button label="Buscar" icon="pi pi-search" className="users-topbtn users-topbtn--search" onClick={focusSearch} type="button" />
+          <Button label={activeSearchCount ? `Buscar (${activeSearchCount})` : 'Buscar'} icon="pi pi-search" className="users-topbtn users-topbtn--search" onClick={focusSearch} type="button" data-title={activeSearchCount ? `${activeSearchCount} filtro${activeSearchCount === 1 ? '' : 's'} de búsqueda avanzada aplicado${activeSearchCount === 1 ? '' : 's'}` : undefined} />
           <div className="salidas-type-filter" role="group" aria-label="Filtros de tipo de salida">
             {SUBTYPE_FILTERS.map((option) => {
               const active = subtypeFilter === option.key
@@ -1893,11 +1905,11 @@ function SalidasTable({
                     </label>
 
                     <label className="create-user__field">
-                      <span>Codigo producto</span>
+                      <span>Producto</span>
                       <input
                         name="producto_codigo"
                         type="text"
-                        placeholder="Ej: ABC-123"
+                        placeholder="Código, nombre, OEM o referencia"
                         value={searchCriteria.producto_codigo}
                         onChange={handleSearchInputChange}
                       />
@@ -1908,6 +1920,8 @@ function SalidasTable({
                       <input
                         name="sucursal"
                         type="text"
+                        list="salidas-busqueda-sucursales"
+                        autoComplete="off"
                         placeholder="Ej: Matriz"
                         value={searchCriteria.sucursal}
                         onChange={handleSearchInputChange}
@@ -1939,6 +1953,8 @@ function SalidasTable({
                       <input
                         name="sub_tipo"
                         type="text"
+                        list="salidas-busqueda-subtipos"
+                        autoComplete="off"
                         placeholder="Ej: Venta, Devolución"
                         value={searchCriteria.sub_tipo}
                         onChange={handleSearchInputChange}
@@ -1950,6 +1966,8 @@ function SalidasTable({
                       <input
                         name="estado"
                         type="text"
+                        list="salidas-busqueda-estados"
+                        autoComplete="off"
                         placeholder="Ej: Facturado"
                         value={searchCriteria.estado}
                         onChange={handleSearchInputChange}
@@ -1961,10 +1979,25 @@ function SalidasTable({
                       <input
                         name="sucursal_objetivo"
                         type="text"
+                        list="salidas-busqueda-sucursales"
+                        autoComplete="off"
                         placeholder="Ej: Norte"
                         value={searchCriteria.sucursal_objetivo}
                         onChange={handleSearchInputChange}
                       />
+                    </label>
+
+                    <label className="create-user__field">
+                      <span>Registros previos a Kava</span>
+                      <select
+                        name="legado"
+                        value={searchCriteria.legado}
+                        onChange={handleSearchInputChange}
+                      >
+                        <option value="">Todos</option>
+                        <option value="si">Solo previos a Kava</option>
+                        <option value="no">Sin previos a Kava</option>
+                      </select>
                     </label>
 
                     <label className="create-user__field">
@@ -2049,6 +2082,15 @@ function SalidasTable({
                       </div>
                     </label>
                   </div>
+                  <datalist id="salidas-busqueda-sucursales">
+                    {searchOptions.sucursales.map((nombre) => <option key={nombre} value={nombre} />)}
+                  </datalist>
+                  <datalist id="salidas-busqueda-subtipos">
+                    {searchOptions.subtipos.map((nombre) => <option key={nombre} value={nombre} />)}
+                  </datalist>
+                  <datalist id="salidas-busqueda-estados">
+                    {searchOptions.estados.map((nombre) => <option key={nombre} value={nombre} />)}
+                  </datalist>
                 </section>
               </div>
 
