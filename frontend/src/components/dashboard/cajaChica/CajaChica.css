@@ -169,7 +169,10 @@
   font-size: var(--font-size-sm);
   font-weight: 700;
   white-space: nowrap;
+  /* Color propio: heredado salia casi invisible en modo oscuro. */
+  color: var(--color-text-primary, #181818);
 }
+.dashboard-shell.dark .caja-mes__label { color: var(--color-text-dark, #f3f4f6); }
 .caja-mes__btn {
   display: grid;
   place-items: center;
