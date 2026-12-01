@@ -8313,7 +8313,10 @@ function EditImportacionModal({ open, imp: impProp, token, onClose, onSaved, onO
       if (d.producto?.id) {
         const vez = (vecesProducto.get(d.producto.id) || 0) + 1
         vecesProducto.set(d.producto.id, vez)
-        return { _key: vez > 1 ? `${d.producto.id}~${vez}` : String(d.producto.id), _detalleId: d.id ?? null, orden: d.orden, producto: d.producto, referencia: d.referencia || '', cantidad: String(d.cantidad ?? ''), comentario: d.comentario || '', _solId: solId, seleccionado: d.seleccionado, quitado: Boolean(d.quitado), precio_pvp_snapshot: d.precio_pvp_snapshot, precio_casa: d.precio_casa || '', ...confirmed }
+        // El OEM escogido (o quitado) en la "i" tambien se carga en los
+        // productos del catalogo: si no, al volver a guardar se juntaban otra
+        // vez todos los OEM del grupo y salia el error de OEM repetido.
+        return { _key: vez > 1 ? `${d.producto.id}~${vez}` : String(d.producto.id), _detalleId: d.id ?? null, orden: d.orden, producto: d.producto, oem: d.oem || '', oem_quitado: Boolean(d.oem_quitado), referencia: d.referencia || '', cantidad: String(d.cantidad ?? ''), comentario: d.comentario || '', _solId: solId, seleccionado: d.seleccionado, quitado: Boolean(d.quitado), precio_pvp_snapshot: d.precio_pvp_snapshot, precio_casa: d.precio_casa || '', ...confirmed }
       }
       return {
         _key: 'sc_' + (d.id ?? i), _detalleId: d.id ?? null, orden: d.orden, producto: null,
