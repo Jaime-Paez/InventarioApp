@@ -3209,6 +3209,21 @@ def _has_difference_besides_temporal(item):
     return False
 
 
+def release_orphaned_recount_source(sender, instance, **kwargs):
+    """post_delete de un item: si era el reconteo de otro conteo y ese conteo
+    sigue "Enviado a reconteo" sin ningun otro reconteo, vuelve a Pendientes
+    (si no, no aparece en ningun lado para decidir y el mapa queda naranja)."""
+    source_id = getattr(instance, "reconteo_de_id", None)
+    if not source_id:
+        return
+    if InspeccionAleatoriaItem.objects.filter(reconteo_de_id=source_id).exists():
+        return
+    estados = InspeccionAleatoriaItem.EstadosVerificacion
+    InspeccionAleatoriaItem.objects.filter(
+        pk=source_id, verificacion_estado=estados.RECONTEO
+    ).update(verificacion_estado=estados.PENDIENTE, updated_at=timezone.now())
+
+
 def drop_recounts_located_from_temporal(*, sucursal_id, producto_ids, actor_user=None):
     """Un administrador saco de TEMPORAL (desde Inventario) todo lo de un
     producto que estaba ahi por "No lo encontre": ya lo encontro y ubico, asi
@@ -3258,11 +3273,21 @@ def drop_recounts_located_from_temporal(*, sucursal_id, producto_ids, actor_user
         code = _normalize_text(getattr(item.inspeccion, "codigo", ""))
         note = (
             f"[Sistema] Lo ubicaron desde Inventario (salio de TEMPORAL): "
-            f"se quito del reconteo {code}."
+            f"se quito del reconteo {code}. Era la unica diferencia: queda resuelto."
         )
         current_note = _normalize_text(source.nota_verificacion)
         source.nota_verificacion = f"{current_note}\n{note}".strip() if current_note else note
-        source.save(update_fields=["nota_verificacion", "updated_at"])
+        # La unica diferencia era lo de TEMPORAL y ya se ubico: el conteo queda
+        # resuelto (sin tocar stock: ya se movio desde Inventario). Si se
+        # quedara "Enviado a reconteo" sin reconteo, no se podria resolver.
+        update_fields = ["nota_verificacion", "updated_at"]
+        if source.verificacion_estado == InspeccionAleatoriaItem.EstadosVerificacion.RECONTEO:
+            source.verificacion_estado = InspeccionAleatoriaItem.EstadosVerificacion.APROBADA
+            source.verificado_en = timezone.now()
+            if getattr(actor_user, "is_authenticated", False):
+                source.verificado_por = actor_user
+            update_fields += ["verificacion_estado", "verificado_en", "verificado_por"]
+        source.save(update_fields=update_fields)
         _record_random_inspection_audit(
             source,
             actor_user,

@@ -1778,6 +1778,17 @@ class NoEncontradoPorUbicacionTests(InspeccionAleatoriaBaseTestCase):
         self.assertFalse(InspeccionAleatoriaItem.objects.filter(pk=recount.pk).exists())
         item.refresh_from_db()
         self.assertIn("ubicaron desde Inventario", item.nota_verificacion)
+        # Era la unica diferencia: el conteo queda resuelto, no "Enviado a
+        # reconteo" sin reconteo (no se podria resolver en ningun lado).
+        self.assertEqual(item.verificacion_estado, "aprobada")
+
+    def test_si_se_borra_el_reconteo_el_conteo_vuelve_a_pendientes(self):
+        item, recount, _temporal = self._reconteo_con_temporal()
+        item.refresh_from_db()
+        self.assertEqual(item.verificacion_estado, "reconteo")
+        recount.delete()
+        item.refresh_from_db()
+        self.assertEqual(item.verificacion_estado, "pendiente")
 
     def test_si_queda_algo_en_temporal_sigue_en_el_reconteo(self):
         item, recount, temporal = self._reconteo_con_temporal()

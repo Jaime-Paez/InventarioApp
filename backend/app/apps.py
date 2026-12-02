@@ -18,3 +18,17 @@ class AppConfig(AppConfig):
             sender=ReminderState,
             dispatch_uid="app.invalidate_reminders_cache",
         )
+
+        from django.db.models.signals import post_delete
+
+        from .models import InspeccionAleatoriaItem
+        from .views import release_orphaned_recount_source
+
+        # Si se borra el reconteo de un producto (cualquier camino), el conteo
+        # original no puede quedarse "Enviado a reconteo" sin reconteo: vuelve
+        # a Pendientes para que administracion decida.
+        post_delete.connect(
+            release_orphaned_recount_source,
+            sender=InspeccionAleatoriaItem,
+            dispatch_uid="app.release_orphaned_recount_source",
+        )
