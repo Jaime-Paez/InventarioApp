@@ -2123,3 +2123,93 @@ class AvisoDiferenciaGrandeTests(InspeccionAleatoriaBaseTestCase):
         config.umbral_aviso_porcentaje = 0
         config.save()
         self.assertEqual(self._enviar(105, 100).status_code, 409)
+
+
+class ContadoAlIngresarTests(InspeccionAleatoriaBaseTestCase):
+    """Lo que entra por compra local o importacion ya se conto al recibirlo:
+    el mapa no lo vuelve a pedir y "ya contados" lo avisa."""
+
+    def setUp(self):
+        super().setUp()
+        from movimientos.models import DetalleMovimiento, MovimientoInventario
+        from tipos.models import EstadoMovimiento, EstadoProducto, SubTipoMovimiento, TipoMovimiento
+
+        self.DetalleMovimiento = DetalleMovimiento
+        self.MovimientoInventario = MovimientoInventario
+        self.tipo_entrada, _ = TipoMovimiento.objects.get_or_create(nombre="Entrada")
+        self.compra_local, _ = SubTipoMovimiento.objects.get_or_create(
+            tipo_movimiento=self.tipo_entrada, nombre="Compra local"
+        )
+        self.traslado, _ = SubTipoMovimiento.objects.get_or_create(
+            tipo_movimiento=self.tipo_entrada, nombre="Traslado"
+        )
+        self.recibido, _ = EstadoMovimiento.objects.get_or_create(nombre="Recibido")
+        self.estado_producto, _ = EstadoProducto.objects.get_or_create(nombre="Disponible")
+        self._doc = 0
+
+    def _ingresar(self, producto, cantidad, subtipo=None, es_legado=False):
+        self._doc += 1
+        movimiento = self.MovimientoInventario.objects.create(
+            sucursal=self.sucursal,
+            tipo_movimiento=self.tipo_entrada,
+            sub_tipo_movimiento=subtipo or self.compra_local,
+            estado_movimiento=self.recibido,
+            fecha=timezone.localdate(),
+            no_documento=f"CL-T-{self._doc}",
+            es_legado=es_legado,
+        )
+        self.DetalleMovimiento.objects.create(
+            movimiento_inventario=movimiento,
+            producto=producto,
+            cantidad=cantidad,
+            estado_producto=self.estado_producto,
+            valor=Decimal("1"),
+            valor_total=Decimal(cantidad),
+        )
+
+    def _mapa(self):
+        response = self.admin_client.get(
+            f"{BASE_URL}/admin/croquis/", {"sucursal_id": self.sucursal.id}
+        )
+        self.assertEqual(response.status_code, 200, response.data)
+        division = next(d for d in response.data["divisiones"] if d["id"] == self.division.id)
+        subdivision = division["subdivisiones"][0]
+        return division, subdivision
+
+    def test_compra_local_cuenta_como_contado_en_el_mapa(self):
+        self._ingresar(self.producto, 10)
+        division, subdivision = self._mapa()
+        contados = {p["producto_id"]: p for p in subdivision["contados_lista"]}
+        self.assertIn(self.producto.id, contados)
+        resultado = contados[self.producto.id]["resultado"]
+        self.assertTrue(resultado["resuelto"])
+        self.assertEqual(resultado["ingreso"]["documento"], "CL-T-1")
+        self.assertEqual([p["producto_id"] for p in subdivision["pendientes"]], [self.producto_2.id])
+        self.assertEqual(division["contados"], 1)
+        self.assertEqual(division["en_revision"], 0)
+
+    def test_si_hay_stock_de_antes_sin_contar_sigue_faltando(self):
+        # Hay 10 en el sistema y solo entraron 3: las otras 7 nadie las conto.
+        self._ingresar(self.producto, 3)
+        _, subdivision = self._mapa()
+        self.assertIn(self.producto.id, [p["producto_id"] for p in subdivision["pendientes"]])
+
+    def test_traslados_y_registros_previos_no_cuentan(self):
+        self._ingresar(self.producto, 10, subtipo=self.traslado)
+        self._ingresar(self.producto_2, 4, es_legado=True)
+        _, subdivision = self._mapa()
+        self.assertEqual(
+            sorted(p["producto_id"] for p in subdivision["pendientes"]),
+            sorted([self.producto.id, self.producto_2.id]),
+        )
+
+    def test_ya_contados_avisa_lo_contado_al_ingresar(self):
+        self._ingresar(self.producto, 10)
+        response = self.admin_client.post(
+            f"{BASE_URL}/admin/ya-contados/",
+            {"sucursal_id": self.sucursal.id, "producto_ids": [self.producto.id, self.producto_2.id]},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["contados_ids"], [self.producto.id])
+        self.assertIn("Contado al ingresar", response.data["productos"][0]["donde"])

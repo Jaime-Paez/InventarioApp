@@ -6626,6 +6626,78 @@ def _parse_optional_date(value):
         return None
 
 
+def _products_counted_on_entry(sucursal_id, *, desde=None, hasta=None):
+    """Productos que ya se contaron al ingresar (compra local o importacion
+    recibida en la sucursal): al recibir se cuenta todo lo que llega, asi que
+    no hace falta volver a mandarlos a contar en la revision.
+
+    Solo vale si todo el stock que hay hoy en la sucursal salio de esos
+    ingresos (lo ingresado >= stock actual). Si quedan unidades de antes que
+    nadie conto, el producto sigue faltando.
+
+    Devuelve {producto_id: {"cantidad", "fecha", "documento", "subtipo"}} con
+    el ingreso mas reciente de cada producto.
+    """
+    from movimientos.models import DetalleMovimiento
+
+    details = DetalleMovimiento.objects.filter(
+        movimiento_inventario__sucursal_id=sucursal_id,
+        movimiento_inventario__es_legado=False,
+        movimiento_inventario__tipo_movimiento__nombre__istartswith="ent",
+        movimiento_inventario__estado_movimiento__nombre__iexact="recibido",
+    ).filter(
+        Q(movimiento_inventario__sub_tipo_movimiento__nombre__icontains="compra")
+        | Q(movimiento_inventario__sub_tipo_movimiento__nombre__icontains="importaci")
+    )
+    if desde:
+        details = details.filter(movimiento_inventario__fecha__gte=desde)
+    if hasta:
+        details = details.filter(movimiento_inventario__fecha__lte=hasta)
+
+    entries = {}
+    for producto_id, cantidad, fecha, documento, subtipo, movimiento_id in details.values_list(
+        "producto_id",
+        "cantidad",
+        "movimiento_inventario__fecha",
+        "movimiento_inventario__no_documento",
+        "movimiento_inventario__sub_tipo_movimiento__nombre",
+        "movimiento_inventario_id",
+    ):
+        product_id = _normalize_int(producto_id, 0)
+        entry = entries.setdefault(
+            product_id,
+            {"cantidad": 0, "fecha": None, "documento": "", "subtipo": "", "_orden": None},
+        )
+        entry["cantidad"] += _normalize_int(cantidad, 0)
+        orden = (fecha, _normalize_int(movimiento_id, 0))
+        if entry["_orden"] is None or orden > entry["_orden"]:
+            entry["_orden"] = orden
+            entry["fecha"] = fecha
+            entry["documento"] = _normalize_text(documento)
+            entry["subtipo"] = _normalize_text(subtipo)
+    if not entries:
+        return {}
+
+    stock = dict(
+        Inventario.objects.filter(
+            producto_id__in=list(entries),
+            cantidad__gt=0,
+            subdivision__division__bodega__sucursal_id=sucursal_id,
+        )
+        .values("producto_id")
+        .annotate(total=Sum("cantidad"))
+        .values_list("producto_id", "total")
+    )
+    counted = {}
+    for product_id, entry in entries.items():
+        total = _normalize_int(stock.get(product_id), 0)
+        if total <= 0 or entry["cantidad"] < total:
+            continue
+        entry.pop("_orden", None)
+        counted[product_id] = entry
+    return counted
+
+
 class RandomInspectionCoverageMapAPIView(APIView):
     """Croquis de conteo por sucursal: por percha (division) y nivel
     (subdivision), cuantos productos con stock hay y cuantos ya se contaron.
@@ -6792,6 +6864,8 @@ class RandomInspectionCoverageMapAPIView(APIView):
                 return result["cantidad_contada"] == result["cantidad_sistema"]
             return bool(result["coincide"])
 
+        counted_on_entry = _products_counted_on_entry(sucursal_id, desde=desde, hasta=hasta)
+
         bodegas = list(
             Bodega.objects.filter(sucursal_id=sucursal_id).order_by("nombre", "id")
         )
@@ -6855,6 +6929,31 @@ class RandomInspectionCoverageMapAPIView(APIView):
                 # unidades estan en TEMPORAL hasta que aparezca).
                 is_counted = False
                 product_payload["no_encontrado"] = True
+            if not is_counted and not product_payload.get("no_encontrado") and product_id in counted_on_entry:
+                # Lo que entro por compra local o importacion ya se conto al
+                # recibirlo: no se vuelve a mandar a contar.
+                entry = counted_on_entry[product_id]
+                is_counted = True
+                when = None
+                resultado = {
+                    "verificacion": "ingreso",
+                    "resuelto": True,
+                    "coincide": True,
+                    "no_encontrado": False,
+                    "cantidad_contada": None,
+                    "cantidad_sistema": None,
+                    "por_ubicacion": False,
+                    "revisor": "",
+                    "revisado_en": "",
+                    "ingreso": {
+                        "subtipo": entry["subtipo"],
+                        "documento": entry["documento"],
+                        "fecha": entry["fecha"].isoformat() if entry["fecha"] else "",
+                    },
+                    "item_id": None,
+                    "inspeccion_id": None,
+                    "inspeccion_codigo": "",
+                }
             if is_counted:
                 division["contados"] += 1
                 subdivision["contados"] += 1
@@ -6998,7 +7097,39 @@ class RandomInspectionRecentlyCountedAPIView(APIView):
                 if current is None or row["revisado_en"] > current["revisado_en"]:
                     latest_by_product[pid] = row
 
+            # Lo que entro por compra local o importacion se conto al recibirlo.
+            missing_ids = set(product_ids) - set(latest_by_product)
+            if missing_ids:
+                on_entry = _products_counted_on_entry(sucursal_id, desde=timezone.localtime(since).date())
+                entry_ids = missing_ids & set(on_entry)
+                if entry_ids:
+                    from productos.models import Producto
+
+                    names = {
+                        int(pid): (codigo, nombre)
+                        for pid, codigo, nombre in Producto.objects.filter(id__in=sorted(entry_ids)).values_list(
+                            "id", "codigo", "nombre"
+                        )
+                    }
+                    for pid in entry_ids:
+                        entry = on_entry[pid]
+                        fecha = entry["fecha"]
+                        codigo, nombre = names.get(pid, ("", ""))
+                        latest_by_product[pid] = {
+                            "producto_id": pid,
+                            "producto__codigo": codigo,
+                            "producto__nombre": nombre,
+                            "revisado_en": timezone.make_aware(datetime.combine(fecha, dt_time(12, 0)))
+                            if fecha
+                            else since,
+                            "ingreso": entry,
+                        }
+
         def where(row):
+            if row.get("ingreso"):
+                entry = row["ingreso"]
+                detalle = " ".join(part for part in (entry["subtipo"], entry["documento"]) if part)
+                return f"Contado al ingresar ({detalle})" if detalle else "Contado al ingresar"
             if row["inspeccion__es_por_subdivision"]:
                 return " / ".join(
                     part for part in (
@@ -7011,6 +7142,8 @@ class RandomInspectionRecentlyCountedAPIView(APIView):
             return "Toda la sucursal"
 
         def who(row):
+            if row.get("ingreso"):
+                return ""
             name = " ".join(
                 part for part in (
                     _normalize_text(row["inspeccion__usuario__first_name"]),

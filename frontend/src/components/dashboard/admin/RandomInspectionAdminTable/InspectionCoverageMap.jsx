@@ -68,6 +68,13 @@ const VERIFICATION_LABEL = {
 
 const describeResult = (result) => {
   if (!result) return ''
+  // Entro por compra local o importacion: se conto al recibirlo.
+  if (result.ingreso) {
+    const detalle = [result.ingreso.subtipo, result.ingreso.documento].filter(Boolean).join(' ')
+    const [y, m, d] = String(result.ingreso.fecha || '').split('-')
+    const fecha = y && m && d ? ` · ${d}/${m}/${y}` : ''
+    return `Contado al ingresar${detalle ? ` (${detalle})` : ''}${fecha}`
+  }
   // Diferencia ya resuelta: queda bien, solo con el valor final (lo contado
   // si se ajusto; lo del sistema si se rechazo el ajuste).
   if (result.resuelto) {
