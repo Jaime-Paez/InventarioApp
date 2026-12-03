@@ -33,7 +33,8 @@ NON_FUNCTIONAL_RETURN_RATIO_WEIGHT = 0.9
 INACTIVITY_REFERENCE_MONTHS = 6.0
 MAX_INACTIVITY_PENALTY = 0.08
 DEFAULT_AUTO_COMMENT_STARS = 3
-RATING_FORMULA_VERSION = "v2_weighted"
+RATING_FORMULA_VERSION = "v3_devoluciones"
+MAX_RATING = 5.0
 
 AUTO_COMMENT_POSITIVE_TOKENS = {
     "excelente",
@@ -159,8 +160,11 @@ def build_producto_rating_summary(producto):
     sold_quantity = int(sales_stats.get("sold_quantity") or 0)
     last_sale_date = sales_stats.get("last_sale_date")
 
+    # Devoluciones de ventas: entran al inventario (Entrada / Devolucion).
+    # Las salidas por devolucion (al proveedor) no cuentan para la calificacion.
     returns_stats = DetalleMovimiento.objects.filter(
         producto_id=producto.id,
+        movimiento_inventario__tipo_movimiento__nombre__istartswith="ent",
         movimiento_inventario__sub_tipo_movimiento__nombre__icontains="devol",
     ).aggregate(
         returns_count=Count("movimiento_inventario_id", distinct=True),
@@ -218,12 +222,19 @@ def build_producto_rating_summary(producto):
         1.0,
     ) * MAX_INACTIVITY_PENALTY
 
-    normalized_rating = (
-        (comment_score * COMMENTS_WEIGHT)
-        + (operational_score * MOVEMENTS_WEIGHT)
-        - inactivity_penalty
-    )
-    rating = _normalize_rating(normalized_rating * 5.0)
+    # Formula vigente: todo repuesto empieza con 5 estrellas y baja segun la
+    # proporcion de unidades devueltas sobre las vendidas.
+    #   1 vendido, 1 devuelto  -> 100% devuelto -> 0 estrellas
+    #   10 vendidos, 1 devuelto -> 10% devuelto  -> 4.5 estrellas
+    # Sin ventas ni devoluciones se queda en 5. Los comentarios se muestran
+    # aparte y no cambian la calificacion.
+    if returned_quantity <= 0:
+        return_ratio = 0.0
+    elif sold_quantity <= 0:
+        return_ratio = 1.0
+    else:
+        return_ratio = _clamp(float(returned_quantity) / float(sold_quantity), 0.0, 1.0)
+    rating = _normalize_rating(MAX_RATING * (1.0 - return_ratio))
     if rating is None:
         rating = 0.0
 
@@ -242,8 +253,9 @@ def build_producto_rating_summary(producto):
         "negative_comments": negative_count,
         "negative_ratio": round(negative_ratio, 3),
         "negative_penalty": round(non_functional_ratio * NON_FUNCTIONAL_RETURN_RATIO_WEIGHT, 3),
-        "comments_weight": COMMENTS_WEIGHT,
-        "movements_weight": MOVEMENTS_WEIGHT,
+        "comments_weight": 0.0,
+        "movements_weight": 1.0,
+        "return_ratio": round(return_ratio, 3),
         "comment_confidence": round(comment_confidence, 3),
         "comment_score": round(comment_score, 3),
         "operational_score": round(operational_score, 3),
@@ -258,7 +270,7 @@ def build_producto_rating_summary(producto):
         "non_functional_returned_quantity": non_functional_returned_quantity,
         "non_functional_ratio": round(non_functional_ratio, 3),
         "last_return_date": last_return_date.isoformat() if isinstance(last_return_date, date) else None,
-        "return_penalty": 0.0,
+        "return_penalty": round(MAX_RATING * return_ratio, 3),
         "months_without_sales": months_without_sales,
         "inactivity_penalty": round(inactivity_penalty, 3),
         "computed_at": timezone.now().isoformat(),

@@ -149,19 +149,19 @@ function ProductoRatingTab({
         value: toNumber(ratingSummary?.comment_count, comments.length),
       },
       {
-        key: 'returns',
-        label: 'Devoluciones',
-        value: toNumber(ratingSummary?.returns_count, 0),
+        key: 'sold',
+        label: 'Unid. vendidas',
+        value: toNumber(ratingSummary?.sold_quantity, 0),
       },
       {
-        key: 'nonFunctionalReturns',
-        label: 'Dev. no funcionales',
-        value: toNumber(ratingSummary?.non_functional_returns_count, 0),
+        key: 'returned',
+        label: 'Unid. devueltas',
+        value: toNumber(ratingSummary?.returned_quantity, 0),
       },
       {
-        key: 'sales',
-        label: 'Ventas',
-        value: toNumber(ratingSummary?.sales_count, 0),
+        key: 'returnRatio',
+        label: '% devuelto',
+        value: `${Math.round(toNumber(ratingSummary?.return_ratio, 0) * 100)}%`,
       },
     ],
     [comments.length, ratingSummary]
@@ -195,7 +195,7 @@ function ProductoRatingTab({
         </div>
 
         <p className="producto-rating-tab__rule-note">
-          Regla activa: la calificacion final usa formula ponderada (75% comentarios y 25% señales automaticas). Las devoluciones no funcionales penalizan el bloque operativo y las ventas lo fortalecen.
+          Regla activa: todo repuesto empieza con 5 estrellas y baja segun las devoluciones de sus ventas. Calificacion = 5 × (1 − unidades devueltas / unidades vendidas). Ej.: 10 vendidas y 1 devuelta = 4.5; 1 vendida y 1 devuelta = 0. Los comentarios no cambian la calificacion.
         </p>
       </section>
 
