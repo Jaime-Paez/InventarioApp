@@ -2832,3 +2832,72 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
   min-height: 80px;
   box-sizing: border-box;
 }
+
+/* Ubicaciones que ya tiene el producto: tarjetas tocables con el estilo de la app. */
+.inspection-admin__ubicar-existing {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+}
+
+.inspection-admin__ubicar-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.inspection-admin__ubicar-chip > span {
+  min-width: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.inspection-admin__ubicar-chip > strong {
+  flex: 0 0 auto;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-border) 55%, transparent);
+  font-size: 0.85rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.inspection-admin__ubicar-chip:hover:not(:disabled) {
+  border-color: #86c79a;
+  background: #f0f9f3;
+}
+
+.inspection-admin__ubicar-chip.is-active {
+  border-color: #86c79a;
+  background: #e8f6ed;
+  color: #1f6b3a;
+}
+
+.inspection-admin__ubicar-chip.is-active > strong {
+  background: #cdebd7;
+}
+
+.inspection-admin__ubicar-chip:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.quick-actions__inspection-overlay.dark .inspection-admin__ubicar-chip,
+.inspection-admin__dialog.dark .inspection-admin__ubicar-chip {
+  border-color: var(--color-border-dark, #384451);
+  background: rgba(255, 255, 255, 0.04);
+  color: #fff;
+}
