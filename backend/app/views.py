@@ -7606,11 +7606,11 @@ class RandomInspectionAdminInProgressAPIView(APIView):
                         "sucursales": sorted(set(branch_names.get(int(inspection.id), []))),
                         "productos": int(inspection.n_productos or 0),
                         "estado": str(inspection.estado or ""),
-                        # completada = ya termino de contar (espera verificacion);
-                        # en_revision = contando ahora; sin_iniciar = nadie abrio.
+                        # completada = el conteo ya se ENVIO (llegar al resumen no
+                        # cuenta); en_revision = contando ahora; sin_iniciar = nadie abrio.
                         "avance": (
                             "completada"
-                            if inspection.conteo_revelado or inspection.borrador_fase == "resumen"
+                            if inspection.estado == InspeccionAleatoriaDiaria.Estados.COMPLETADA
                             else "en_revision"
                             if inspection.borrador_version > 0 or inspection.borrador_paso_actual > 0
                             else "sin_iniciar"
