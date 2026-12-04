@@ -3106,3 +3106,9 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
   width: auto;
   min-width: 120px;
 }
+
+.inspection-admin__por-encontrar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

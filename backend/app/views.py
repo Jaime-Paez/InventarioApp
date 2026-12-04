@@ -7793,6 +7793,8 @@ class RandomInspectionAdminPorEncontrarAPIView(APIView):
             )
         if _normalize_text(request.data.get("accion")).lower() == "ubicar":
             return self._ubicar(request, sucursal_id, producto_id)
+        if _normalize_text(request.data.get("accion")).lower() == "perdido":
+            return self._perdido(request, sucursal_id, producto_id)
         confirmar = request.data.get("confirmar")
         confirmar = True if confirmar is None else str(confirmar).strip().lower() in {"1", "true", "si", "yes"}
         if confirmar:
@@ -7805,6 +7807,56 @@ class RandomInspectionAdminPorEncontrarAPIView(APIView):
             TemporalConfirmado.objects.filter(sucursal_id=sucursal_id, producto_id=producto_id).delete()
         return Response({"ok": True, "confirmado": confirmar}, status=status.HTTP_200_OK)
 
+
+    def _perdido(self, request, sucursal_id, producto_id):
+        """El administrador da por perdido lo que esta en TEMPORAL: se descuenta
+        del inventario (queda como baja) y el producto sale de esta lista."""
+        from types import SimpleNamespace
+
+        from inventario.por_ubicar import get_temporal_subdivision
+
+        with transaction.atomic():
+            temporal = get_temporal_subdivision(sucursal_id, create=False)
+            available = 0
+            if temporal is not None:
+                available = sum(
+                    int(value or 0)
+                    for value in Inventario.objects.select_for_update()
+                    .filter(producto_id=producto_id, subdivision_id=int(temporal.id), cantidad__gt=0)
+                    .values_list("cantidad", flat=True)
+                )
+            if available <= 0:
+                return Response(
+                    {"detail": "Este producto ya no tiene unidades en TEMPORAL."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            removed = _take_from_temporal(
+                SimpleNamespace(sucursal_id=sucursal_id, producto_id=producto_id), available
+            )
+            registrar_ajuste_inventario(
+                producto_id=producto_id,
+                sucursal_id=sucursal_id,
+                diferencia=-int(removed),
+                motivo="Por encontrar: dado por perdido",
+                usuario=request.user,
+            )
+            TemporalConfirmado.objects.filter(sucursal_id=sucursal_id, producto_id=producto_id).delete()
+            last_item = (
+                InspeccionAleatoriaItem.objects.filter(sucursal_id=sucursal_id, producto_id=producto_id)
+                .order_by("-id")
+                .first()
+            )
+            if last_item is not None:
+                _record_random_inspection_audit(
+                    last_item,
+                    request.user,
+                    f"Por encontrar: {removed} u. dadas por perdidas (se descontaron de TEMPORAL).",
+                    {"cantidad": int(removed), "perdido": True},
+                )
+            drop_recounts_located_from_temporal(
+                sucursal_id=sucursal_id, producto_ids=[producto_id], actor_user=request.user
+            )
+        return Response({"ok": True, "cantidad": int(removed)}, status=status.HTTP_200_OK)
 
     def _ubicar(self, request, sucursal_id, producto_id):
         """El administrador saca de TEMPORAL la cantidad que quiera y la pone

@@ -372,6 +372,8 @@ function RandomInspectionAdminTable({
   const [ubicarOptions, setUbicarOptions] = useState({ loading: false, error: false, options: [] })
   const [ubicarForm, setUbicarForm] = useState({ bodega: '', division: '', subdivision: '', cantidad: '' })
   const [ubicarSaving, setUbicarSaving] = useState(false)
+  const [perdidoRow, setPerdidoRow] = useState(null)
+  const [perdidoSaving, setPerdidoSaving] = useState(false)
   // Ubicaciones que el producto ya tiene en la sucursal (referencia para ubicarlo).
   const [ubicarExisting, setUbicarExisting] = useState({ loading: false, items: [] })
   const [expandedRevisionId, setExpandedRevisionId] = useState('')
@@ -1258,6 +1260,34 @@ function RandomInspectionAdminTable({
       setUbicarSaving(false)
     }
   }, [loadPorEncontrar, loadPorEncontrarCount, loadSummary, notifyError, token, ubicarForm, ubicarRow])
+
+  const submitPerdido = useCallback(async () => {
+    if (!perdidoRow) return
+    setPerdidoSaving(true)
+    try {
+      const response = await authFetch(
+        `${API_URL}/recordatorios/inspeccion-aleatoria/admin/por-encontrar/`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ accion: 'perdido', sucursal_id: perdidoRow.sucursal_id, producto_id: perdidoRow.producto_id }),
+        },
+        token
+      )
+      const payload = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        throw new Error(String(payload?.detail || '').trim() || 'No se pudo dar por perdido el producto.')
+      }
+      setPerdidoRow(null)
+      await loadPorEncontrar({ silent: true })
+      void loadPorEncontrarCount()
+      void loadSummary({ silent: true })
+    } catch (error) {
+      notifyError(error?.message || 'No se pudo dar por perdido el producto.')
+    } finally {
+      setPerdidoSaving(false)
+    }
+  }, [loadPorEncontrar, loadPorEncontrarCount, loadSummary, notifyError, perdidoRow, token])
 
   useEffect(() => {
     if (view === 'por_encontrar') void loadPorEncontrar()
@@ -2793,18 +2823,54 @@ function RandomInspectionAdminTable({
               style={{ width: '1%', whiteSpace: 'nowrap' }}
               body={(row) => {
                 return canUpdate ? (
-                  <button
-                    type="button"
-                    className="inspection-admin__action inspection-admin__action--approve"
-                    onClick={() => openUbicar(row)}
-                  >
-                    Ubicar
-                  </button>
+                  <div className="inspection-admin__por-encontrar-actions">
+                    <button
+                      type="button"
+                      className="inspection-admin__action inspection-admin__action--approve"
+                      onClick={() => openUbicar(row)}
+                    >
+                      Ubicar
+                    </button>
+                    <button
+                      type="button"
+                      className="inspection-admin__action inspection-admin__action--reject"
+                      onClick={() => setPerdidoRow(row)}
+                    >
+                      Perdido
+                    </button>
+                  </div>
                 ) : null
               }}
             />,
             })}
           </DataTable>
+        </div>
+      )}
+
+      {perdidoRow && (
+        <div className="inspection-admin__dialog-overlay" onMouseDown={() => { if (!perdidoSaving) setPerdidoRow(null) }}>
+          <div className="inspection-admin__dialog" role="dialog" aria-modal="true" aria-label="Dar por perdido" onMouseDown={(event) => event.stopPropagation()}>
+            <header className="inspection-admin__dialog-head">
+              <div>
+                <h4>{String(perdidoRow?.producto_codigo || '').trim()}</h4>
+                <p>{String(perdidoRow?.producto_nombre || '').trim()}</p>
+              </div>
+              <button type="button" className="inspection-admin__dialog-close" aria-label="Cerrar" onClick={() => setPerdidoRow(null)} disabled={perdidoSaving}>
+                <X size={16} />
+              </button>
+            </header>
+            <div className="inspection-admin__dialog-body">
+              <p>{`¿Dar por perdido? Las ${toCount(perdidoRow?.cantidad)} u. de TEMPORAL se descuentan del inventario de ${String(perdidoRow?.sucursal_nombre || 'la sucursal').trim()} y el producto sale de esta lista.`}</p>
+            </div>
+            <div className="inspection-admin__dialog-actions">
+              <button type="button" className="create-user__action create-user__action--cancel" onClick={() => setPerdidoRow(null)} disabled={perdidoSaving}>
+                Cancelar
+              </button>
+              <button type="button" className="create-user__action create-user__action--primary" onClick={() => void submitPerdido()} disabled={perdidoSaving}>
+                {perdidoSaving ? 'Guardando...' : 'Dar por perdido'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
@@ -2969,36 +3035,36 @@ function RandomInspectionAdminTable({
         // Solo para mostrar: lo que paso a TEMPORAL al contar se esperaba ahi
         // ("se esperaba 1 y no lo encontro"); el ajuste sigue usando `expected`.
         const expectedShown = expected + enTemporal
-        // Se marca sola solo si el faltante es grande; si no, la marca el admin.
-        const bigShortfall = Number.isFinite(confirmed) ? getBigShortfall(expected, confirmed, configData) : 0
-        const aTemporal = draft?.aTemporal ?? bigShortfall > 0
         const locations = Array.isArray(item?.ubicaciones_conteo) ? item.ubicaciones_conteo : []
         // Ubicaciones originales que el admin quito: quedan en 0 (se vacian).
         const removedIds = Array.isArray(draft?.removed) ? draft.removed.map(String) : []
-        const perLocationValues = verifiableLocations.map((location) => {
+        const baseLocationValues = verifiableLocations.map((location) => {
           const isRemoved = removedIds.includes(String(location.subdivision_id))
           const raw = isRemoved ? '0' : String(perLocationDraft?.[String(location.subdivision_id)] ?? '').trim()
           const value = Number.parseInt(raw, 10)
-          const toTemporal = !isRemoved && aTemporal && notFoundCandidates.locations.some((candidate) => String(candidate.subdivision_id) === String(location.subdivision_id)) && value === 0
-          return {
-            ...location,
-            raw,
-            removed: isRemoved,
-            value: Number.isFinite(value) ? value : null,
-            toTemporal,
-            delta: toTemporal ? 0 : Number.isFinite(value) ? value - Number(location.cantidad_sistema) : null,
-          }
+          return { ...location, raw, removed: isRemoved, value: Number.isFinite(value) ? value : null }
         })
         const extras = Array.isArray(draft?.extras) ? draft.extras : []
         const extrasTotal = extras.reduce((total, extra) => total + (Number(extra.cantidad) || 0), 0)
         const singleLocationId = !perLocationDraft && locations?.[0]?.subdivision_id != null && locations.length === 1 ? String(locations[0].subdivision_id) : ''
         const singleRemoved = Boolean(singleLocationId) && removedIds.includes(singleLocationId)
         const confirmedBase = singleRemoved ? 0 : perLocationDraft
-          ? (perLocationValues.every((location) => location.value != null)
-            ? perLocationValues.reduce((total, location) => total + location.value, 0)
+          ? (baseLocationValues.every((location) => location.value != null)
+            ? baseLocationValues.reduce((total, location) => total + location.value, 0)
             : Number.NaN)
           : Number.parseInt(String(draft?.cantidad ?? '').trim(), 10)
         const confirmed = confirmedBase + extrasTotal
+        // Se marca sola solo si el faltante es grande; si no, la marca el admin.
+        const bigShortfall = Number.isFinite(confirmed) ? getBigShortfall(expected, confirmed, configData) : 0
+        const aTemporal = draft?.aTemporal ?? bigShortfall > 0
+        const perLocationValues = baseLocationValues.map((location) => {
+          const toTemporal = !location.removed && aTemporal && notFoundCandidates.locations.some((candidate) => String(candidate.subdivision_id) === String(location.subdivision_id)) && location.value === 0
+          return {
+            ...location,
+            toTemporal,
+            delta: toTemporal ? 0 : location.value != null ? location.value - Number(location.cantidad_sistema) : null,
+          }
+        })
         const busy = verifyWizardSubmitting || verifyWizardLoading
         return (
           <div
