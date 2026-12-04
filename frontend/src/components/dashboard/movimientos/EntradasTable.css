@@ -372,3 +372,5 @@
   }
 }
 
+.entradas-enviado-filter { min-width: 220px; max-width: 320px; border-radius: 12px; }
+.entradas-enviado-filter .p-multiselect-label { font-weight: 600; }

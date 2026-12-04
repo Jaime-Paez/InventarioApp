@@ -605,6 +605,10 @@ class MovimientoInventarioViewSet(viewsets.ModelViewSet):
         if sub_tipo_text and "trasl" not in sub_tipo_text:
             return []
 
+        # El filtro "Enviado a" es solo de compras locales.
+        if self._parse_enviado_a_ids():
+            return []
+
         if self._resolve_funcional_value(params.get("funcional")) is False:
             return []
 
@@ -929,6 +933,10 @@ class MovimientoInventarioViewSet(viewsets.ModelViewSet):
             )
         return cache[prefix]
 
+    def _parse_enviado_a_ids(self):
+        raw = (self.request.query_params.get("enviado_a_ids") or "").strip()
+        return [int(part) for part in raw.split(",") if part.strip().isdigit()]
+
     def get_queryset(self):
         # total_monto se calcula con una subconsulta correlacionada (no con
         # un Sum() por JOIN) a proposito: combinar select_related (que ya
@@ -1008,6 +1016,25 @@ class MovimientoInventarioViewSet(viewsets.ModelViewSet):
             queryset = queryset.filter(
                 sucursal_objetivo__nombre__icontains=sucursal_objetivo
             )
+
+        # Compras locales enviadas a alguna de estas sucursales (ids separados
+        # por coma): por envio de importacion o por solicitud de traslado.
+        enviado_a_ids = self._parse_enviado_a_ids()
+        if enviado_a_ids:
+            from importaciones.models import ImportacionEnvioDetalle
+
+            por_envio = ImportacionEnvioDetalle.objects.filter(
+                envio__sucursal_id__in=enviado_a_ids, envio__compra_local_id__isnull=False
+            ).values("envio__compra_local_id")
+            por_traslado = (
+                SolicitudTrasladoDetalle.objects.filter(
+                    solicitud__sucursal_solicitante_id__in=enviado_a_ids,
+                    solicitud__compra_local_id__isnull=False,
+                )
+                .exclude(solicitud__estado=SolicitudTraslado.Estados.CANCELADA)
+                .values("solicitud__compra_local_id")
+            )
+            queryset = queryset.filter(Q(pk__in=por_envio) | Q(pk__in=por_traslado))
 
         search_term = (params.get("search") or "").strip()
         if search_term:

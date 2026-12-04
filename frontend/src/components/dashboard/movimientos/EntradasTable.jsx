@@ -7,6 +7,7 @@ import { Tooltip } from 'primereact/tooltip'
 import { OverlayPanel } from 'primereact/overlaypanel'
 import { Checkbox } from 'primereact/checkbox'
 import { Button } from 'primereact/button'
+import { MultiSelect } from 'primereact/multiselect'
 
 import CreateEntrada from './CreateEntrada'
 import EntradaDetails from './EntradaDetails'
@@ -254,6 +255,10 @@ function EntradasTable({
   const [searchPosition, setSearchPosition] = useState({ x: 0, y: 0 })
   const [searchSize, setSearchSize] = useState({ width: 720, height: 520 })
   const lastSearchRef = useRef({ ...initialSearchCriteria })
+  // Compra local: filtro "Enviado a" (sucursales a las que se envio la compra).
+  const [enviadoAIds, setEnviadoAIds] = useState([])
+  const enviadoARef = useRef([])
+  const [enviadoABranches, setEnviadoABranches] = useState([])
   const SEARCH_PADDING = 12
   const normalizedCreateBranchIdRaw = String(createBranchId || '').trim()
   const normalizedCreateBranchId = (
@@ -431,6 +436,9 @@ function EntradasTable({
 
     if (subtype && subtype !== 'all') {
       params.set('subtipo', subtype)
+    }
+    if (subtype === 'compra_local' && enviadoARef.current.length) {
+      params.set('enviado_a_ids', enviadoARef.current.join(','))
     }
 
     if (branchContextId && branchContextId !== 'all') {
@@ -740,6 +748,8 @@ function EntradasTable({
     setSortField(null)
     setSortOrder(null)
     setSelectedRows([])
+    enviadoARef.current = []
+    setEnviadoAIds([])
 
     refreshData({
       page: 1,
@@ -808,6 +818,34 @@ function EntradasTable({
       tableSortField: nextSortField,
       tableSortOrder: normalizedSortOrder,
     })
+  }
+
+  // Sucursales para el filtro "Enviado a" (solo se piden al abrir Compra local).
+  useEffect(() => {
+    if (subtypeFilter !== 'compra_local' || !token || enviadoABranches.length) return
+    let cancelled = false
+    authFetch(`${API_URL}/inventario/sucursales/?modulo=movimientos_entradas`, {}, token)
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error('sucursales'))))
+      .then((data) => {
+        if (cancelled) return
+        const list = Array.isArray(data?.results) ? data.results : Array.isArray(data) ? data : []
+        setEnviadoABranches(
+          list
+            .map((branch) => ({ id: String(branch?.id), nombre: String(branch?.nombre || '').trim() }))
+            .filter((branch) => branch.id && branch.nombre)
+            .sort((left, right) => left.nombre.localeCompare(right.nombre, 'es', { numeric: true }))
+        )
+      })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [enviadoABranches.length, subtypeFilter, token])
+
+  const handleEnviadoAChange = (ids) => {
+    const next = Array.isArray(ids) ? ids.map(String) : []
+    enviadoARef.current = next
+    setEnviadoAIds(next)
+    setSelectedRows([])
+    refreshData({ page: 1 })
   }
 
   const handleSubtypeFilterChange = (nextSubtypeFilter) => {
@@ -1604,6 +1642,24 @@ function EntradasTable({
         >
           <i className="pi pi-refresh" />
         </button>
+
+        {subtypeFilter === 'compra_local' && (
+          <MultiSelect
+            value={enviadoAIds}
+            options={enviadoABranches}
+            optionLabel="nombre"
+            optionValue="id"
+            onChange={(event) => handleEnviadoAChange(event.value)}
+            placeholder="Enviado a: todas"
+            maxSelectedLabels={2}
+            selectedItemsLabel="{0} sucursales"
+            className="entradas-enviado-filter"
+            panelClassName="entradas-enviado-filter__panel"
+            appendTo={typeof document !== 'undefined' ? document.body : undefined}
+            showClear
+            filter={enviadoABranches.length > 6}
+          />
+        )}
 
         <button className="rounded-icon-btn" type="button" onClick={clearFilter} title="Limpiar filtros">
           <i className="pi pi-filter-slash" />
