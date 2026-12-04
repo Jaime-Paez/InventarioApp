@@ -4096,9 +4096,85 @@ function QuickActions({
     ),
     [randomInspectionReminders]
   )
-  const hasPendingReviews = pendingReviewReminders.length > 0
-  const pendingReviewsRef = useRef(null)
+  // El administrador ve todas las revisiones en curso (de cualquier usuario o
+  // sucursal) y escoge cual abrir; los demas ven solo las suyas.
+  const [adminReviewsInProgress, setAdminReviewsInProgress] = useState([])
   const [isPendingReviewsOpen, setIsPendingReviewsOpen] = useState(false)
+  const loadAdminReviewsInProgress = useCallback(async () => {
+    if (!token || !isAdministrator) {
+      setAdminReviewsInProgress([])
+      return
+    }
+    try {
+      const response = await authFetch(
+        `${API_URL}/recordatorios/inspeccion-aleatoria/admin/en-curso/`,
+        {},
+        token
+      )
+      if (!response.ok) return
+      const payload = await response.json().catch(() => ({}))
+      setAdminReviewsInProgress(parseApiList(payload))
+    } catch {
+      // Se conserva la lista anterior; se reintenta en el siguiente ciclo.
+    }
+  }, [isAdministrator, token])
+
+  useEffect(() => {
+    if (!token || !isAdministrator) {
+      setAdminReviewsInProgress([])
+      return undefined
+    }
+    void loadAdminReviewsInProgress()
+    const timerId = window.setInterval(() => void loadAdminReviewsInProgress(), 20000)
+    return () => window.clearInterval(timerId)
+  }, [isAdministrator, loadAdminReviewsInProgress, token])
+
+  useEffect(() => {
+    if (isPendingReviewsOpen) void loadAdminReviewsInProgress()
+  }, [isPendingReviewsOpen, loadAdminReviewsInProgress])
+
+  const pendingReviewItems = useMemo(() => {
+    if (isAdministrator) {
+      return adminReviewsInProgress.map((row) => ({
+        key: `admin-review-${normalizeId(row?.id)}`,
+        title: `Revisión de ${String(row?.usuario_nombre || '').trim() || 'usuario'}`,
+        metas: [
+          String(row?.descripcion || '').trim(),
+          Array.isArray(row?.sucursales) && row.sucursales.length
+            ? `Sucursal: ${row.sucursales.join(', ')}`
+            : '',
+          row?.fecha_programada ? `Fecha: ${formatDate(row.fecha_programada)}` : '',
+        ].filter(Boolean),
+        onOpen: () => {
+          if (typeof onOpenInventoryReviewSection === 'function') {
+            onOpenInventoryReviewSection(normalizeId(row?.id))
+          }
+        },
+      }))
+    }
+    return pendingReviewReminders.map((reminder) => {
+      const isVerify = normalizeId(reminder?.kind) === RANDOM_INSPECTION_VERIFY_KIND
+      const description = String(reminder?.description || '').trim()
+      const timestamp = getReminderTimestamp(reminder)
+      return {
+        key: `pending-review-${normalizeId(reminder?.id)}`,
+        title: isVerify ? 'Verificar inspección' : 'Inspección aleatoria',
+        metas: [
+          description,
+          Number.isFinite(timestamp) ? `Fecha: ${formatDate(new Date(timestamp).toISOString())}` : '',
+        ].filter(Boolean),
+        onOpen: () => void handleOpenRandomInspectionFromReminder(reminder),
+      }
+    })
+  }, [
+    adminReviewsInProgress,
+    handleOpenRandomInspectionFromReminder,
+    isAdministrator,
+    onOpenInventoryReviewSection,
+    pendingReviewReminders,
+  ])
+  const hasPendingReviews = pendingReviewItems.length > 0
+  const pendingReviewsRef = useRef(null)
   const inTransitPill = usePillExit(canOpenInTransitShipments && hasInTransitShipments)
   const pendingShipmentsPill = usePillExit(canDecideTransferRequest && hasPendingShipments)
   const pendingReviewsPill = usePillExit(hasPendingReviews)
@@ -4128,22 +4204,11 @@ function QuickActions({
   }, [isPendingReviewsOpen])
 
   const handlePendingReviewsClick = useCallback(() => {
-    // El administrador va a la seccion de Revision de inventario, donde ve todas
-    // las que estan en curso (de todos los usuarios y sucursales) y escoge cual abrir.
-    if (isAdministrator && typeof onOpenInventoryReviewSection === 'function') {
-      setIsPendingReviewsOpen(false)
-      if (onOpenInventoryReviewSection() !== false) return
-    }
-    // Con una sola revision se abre directo; con varias se elige en la lista.
-    if (pendingReviewReminders.length === 1) {
-      setIsPendingReviewsOpen(false)
-      void handleOpenRandomInspectionFromReminder(pendingReviewReminders[0])
-      return
-    }
+    // Siempre se abre la lista para escoger cual revision abrir.
     setIsInTransitShipmentsOpen(false)
     setIsPendingShipmentsOpen(false)
     setIsPendingReviewsOpen((open) => !open)
-  }, [handleOpenRandomInspectionFromReminder, isAdministrator, onOpenInventoryReviewSection, pendingReviewReminders])
+  }, [])
 
   // Los avisos del dock van siempre como icono + numero; el nombre sale al
   // pasar el mouse (data-title).
@@ -6840,7 +6905,7 @@ function QuickActions({
             >
               <ClipboardCheck className="quick-actions__pending-shipments-icon" aria-hidden="true" />
               <span className="quick-actions__pending-shipments-label">Revisión pendiente</span>
-              <span className="quick-actions__pending-shipments-count">{pendingReviewReminders.length}</span>
+              <span className="quick-actions__pending-shipments-count">{pendingReviewItems.length}</span>
             </button>
 
             {isPendingReviewsOpen && (
@@ -6849,32 +6914,21 @@ function QuickActions({
                   <strong>Revisiones pendientes</strong>
                 </div>
                 <div className="quick-actions__pending-shipments-list">
-                  {pendingReviewReminders.map((reminder) => {
-                    const reminderId = normalizeId(reminder?.id)
-                    const isVerify = normalizeId(reminder?.kind) === RANDOM_INSPECTION_VERIFY_KIND
-                    const description = String(reminder?.description || '').trim()
-                    const timestamp = getReminderTimestamp(reminder)
+                  {pendingReviewItems.map((item) => {
                     return (
                       <button
-                        key={`pending-review-${reminderId}`}
+                        key={item.key}
                         type="button"
                         className="quick-actions__pending-shipments-item"
                         onClick={() => {
                           setIsPendingReviewsOpen(false)
-                          void handleOpenRandomInspectionFromReminder(reminder)
+                          item.onOpen()
                         }}
                       >
-                        <span className="quick-actions__pending-shipments-item-title">
-                          {isVerify ? 'Verificar inspección' : 'Inspección aleatoria'}
-                        </span>
-                        {description && (
-                          <span className="quick-actions__pending-shipments-item-meta">{description}</span>
-                        )}
-                        {Number.isFinite(timestamp) && (
-                          <span className="quick-actions__pending-shipments-item-meta">
-                            Fecha: {formatDate(new Date(timestamp).toISOString())}
-                          </span>
-                        )}
+                        <span className="quick-actions__pending-shipments-item-title">{item.title}</span>
+                        {item.metas.map((meta) => (
+                          <span key={meta} className="quick-actions__pending-shipments-item-meta">{meta}</span>
+                        ))}
                       </button>
                     )
                   })}

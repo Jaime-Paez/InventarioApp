@@ -7528,6 +7528,60 @@ class RandomInspectionAdminRevisionsAPIView(APIView):
         )
 
 
+class RandomInspectionAdminInProgressAPIView(APIView):
+    """Todas las revisiones que estan en curso ahora (de todos los usuarios y
+    sucursales a los que el administrador tiene acceso), para escoger cual abrir."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        if not _can_verify_random_inspection(request.user):
+            return Response(
+                {"detail": "No tienes permiso para consultar inspecciones aleatorias."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        allowed_branch_ids = _get_allowed_inventory_branch_ids_for_user(request.user)
+        queryset = InspeccionAleatoriaDiaria.objects.exclude(
+            estado=InspeccionAleatoriaDiaria.Estados.COMPLETADA
+        ).filter(disculpada=False)
+        if allowed_branch_ids is not None:
+            queryset = queryset.filter(items__sucursal_id__in=sorted(allowed_branch_ids))
+        inspections = list(
+            queryset.select_related("usuario", "division__bodega", "subdivision__division__bodega")
+            .annotate(n_productos=Count("items", distinct=True))
+            .distinct()
+            .order_by("-fecha_programada", "-id")[:200]
+        )
+        branch_names = {}
+        if inspections:
+            for inspection_id, branch_name in InspeccionAleatoriaItem.objects.filter(
+                inspeccion_id__in=[inspection.id for inspection in inspections]
+            ).values_list("inspeccion_id", "sucursal__nombre").distinct():
+                if branch_name:
+                    branch_names.setdefault(int(inspection_id), []).append(str(branch_name))
+        return Response(
+            {
+                "results": [
+                    {
+                        "id": int(inspection.id),
+                        "codigo": _normalize_text(inspection.codigo) or f"#{int(inspection.id)}",
+                        "descripcion": _inspection_display_name(inspection),
+                        "fecha_programada": inspection.fecha_programada.isoformat()
+                        if inspection.fecha_programada
+                        else "",
+                        "usuario_nombre": _format_user_display_name(inspection.usuario),
+                        "sucursales": sorted(set(branch_names.get(int(inspection.id), []))),
+                        "productos": int(inspection.n_productos or 0),
+                        "estado": str(inspection.estado or ""),
+                    }
+                    for inspection in inspections
+                ],
+                "count": len(inspections),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
 class RandomInspectionAdminItemsAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
