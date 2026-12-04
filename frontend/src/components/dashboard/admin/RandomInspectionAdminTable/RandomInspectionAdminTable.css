@@ -2582,3 +2582,83 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
   font-size: 1rem;
   max-width: 160px;
 }
+
+/* Ubicar (Por encontrar): destino y cantidad en pasos claros. */
+.inspection-admin__dialog--ubicar { width: min(640px, 100%); }
+.inspection-admin__ubicar-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.inspection-admin__ubicar-facts > div { border: 1px solid #d6dbe1; border-radius: 12px; background: #f4f7fb; padding: 8px 12px; display: grid; gap: 2px; }
+.inspection-admin__ubicar-facts span { font-size: 0.82rem; color: #5d6878; }
+.inspection-admin__ubicar-facts strong { font-size: 1rem; }
+.inspection-admin__ubicar-step { display: grid; gap: 8px; }
+.inspection-admin__ubicar-step-title { font-weight: 800; font-size: 0.95rem; }
+.inspection-admin__ubicar-dest { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 12px; border: 1px dashed #aeb6c2; color: #5d6878; font-weight: 600; }
+.inspection-admin__ubicar-dest.is-ready { border-style: solid; border-color: #86c79a; background: #e8f6ed; color: #1f6b3a; }
+.inspection-admin__ubicar-qty-row { display: flex; align-items: center; gap: 8px; }
+.inspection-admin__ubicar-qty-row input { width: 110px; }
+.inspection-admin__ubicar-all { border: 1px solid #aeb6c2; background: #f4f7fb; border-radius: 10px; padding: 7px 12px; font-weight: 700; cursor: pointer; }
+.inspection-admin__ubicar-all:disabled { opacity: 0.5; cursor: default; }
+.inspection-admin__ubicar-hint { color: #5d6878; }
+
+.inspection-admin__add-location { display: grid; gap: 8px; }
+.inspection-admin__add-location-item { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border: 1px solid #86c79a; background: #e8f6ed; border-radius: 10px; }
+.inspection-admin__add-location-item span { flex: 1 1 auto; font-weight: 700; }
+
+/* Icono "i" con tarjeta al pasar el mouse (tabla sencilla). */
+.inspection-admin__info {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  vertical-align: middle;
+  cursor: help;
+  outline: none;
+}
+
+.inspection-admin__info > i {
+  font-size: 0.95rem;
+}
+
+.inspection-admin__info-card {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  z-index: 20;
+  width: min(360px, 80vw);
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  font-weight: 500;
+  text-transform: none;
+}
+
+.inspection-admin__info:hover .inspection-admin__info-card,
+.inspection-admin__info:focus .inspection-admin__info-card {
+  display: block;
+}
+
+.inspection-admin__info-card table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.inspection-admin__info-card th,
+.inspection-admin__info-card td {
+  padding: 4px 6px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.inspection-admin__info-card tr:last-child td {
+  border-bottom: none;
+}
+
+.inspection-admin__info-card td:first-child {
+  white-space: nowrap;
+  font-weight: 700;
+}

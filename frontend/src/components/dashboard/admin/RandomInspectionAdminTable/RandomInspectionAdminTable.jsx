@@ -1590,7 +1590,7 @@ function RandomInspectionAdminTable({
   // "No lo encontre": ubicaciones de la sucursal para reubicar el producto.
   const [relocateOptionsByBranch, setRelocateOptionsByBranch] = useState({})
   const currentVerifyItem = verifyWizardOpen ? verifyWizardItems[verifyWizardIndex] || null : null
-  const currentVerifyBranchId = currentVerifyItem?.no_encontrado ? normalizeId(currentVerifyItem?.sucursal_id) : ''
+  const currentVerifyBranchId = currentVerifyItem ? normalizeId(currentVerifyItem?.sucursal_id) : ''
   const relocateRequestedRef = useRef(new Set())
   useEffect(() => {
     if (!token || !currentVerifyBranchId || relocateRequestedRef.current.has(currentVerifyBranchId)) return
@@ -1651,8 +1651,9 @@ function RandomInspectionAdminTable({
         setVerifyWizardError('Ingresa una cantidad valida en cada ubicacion.')
         return
       }
-      body.cantidades_por_ubicacion = parsed
-      body.cantidad_confirmada = parsed.reduce((total, entry) => total + entry.cantidad, 0)
+      const extraEntries = (draft.extras || []).map((extra) => ({ subdivision_id: Number(extra.id), cantidad: Number(extra.cantidad), nueva: true }))
+      body.cantidades_por_ubicacion = [...parsed, ...extraEntries]
+      body.cantidad_confirmada = [...parsed, ...extraEntries].reduce((total, entry) => total + entry.cantidad, 0)
       const countedBySubdivision = getVerifiableLocations(item).reduce((acc, location) => {
         acc[Number(location.subdivision_id)] = Number.parseInt(String(location.cantidad_contada ?? 0), 10) || 0
         return acc
@@ -1664,7 +1665,9 @@ function RandomInspectionAdminTable({
         setVerifyWizardError('Debes ingresar una cantidad valida mayor o igual a cero.')
         return
       }
-      body.cantidad_confirmada = nextQty
+      const extraEntries = (draft?.extras || []).map((extra) => ({ subdivision_id: Number(extra.id), cantidad: Number(extra.cantidad), nueva: true }))
+      body.cantidad_confirmada = nextQty + extraEntries.reduce((total, entry) => total + entry.cantidad, 0)
+      if (extraEntries.length) body.cantidades_por_ubicacion = extraEntries
       const reportedQty = Number.parseInt(String(item?.cantidad_reportada ?? ''), 10)
       changedFromCount = Number.isFinite(reportedQty) && nextQty !== reportedQty
     }
@@ -2930,11 +2933,14 @@ function RandomInspectionAdminTable({
             delta: toTemporal ? 0 : Number.isFinite(value) ? value - Number(location.cantidad_sistema) : null,
           }
         })
-        const confirmed = perLocationDraft
+        const extras = Array.isArray(draft?.extras) ? draft.extras : []
+        const extrasTotal = extras.reduce((total, extra) => total + (Number(extra.cantidad) || 0), 0)
+        const confirmedBase = perLocationDraft
           ? (perLocationValues.every((location) => location.value != null)
             ? perLocationValues.reduce((total, location) => total + location.value, 0)
             : Number.NaN)
           : Number.parseInt(String(draft?.cantidad ?? '').trim(), 10)
+        const confirmed = confirmedBase + extrasTotal
         const temporalQty = getNotFoundToTemporalQty(item, { perLocation: perLocationDraft, confirmed, enabled: aTemporal })
         const adjustment = Number.isFinite(confirmed) ? confirmed + temporalQty - expected - (aTemporal ? 0 : enTemporal) : null
         const locations = Array.isArray(item?.ubicaciones_conteo) ? item.ubicaciones_conteo : []
@@ -3317,6 +3323,101 @@ function RandomInspectionAdminTable({
                             />
                           </label>
                           )}
+                          {(() => {
+                            // Agregar una ubicacion nueva donde aparecieron unidades.
+                            const allOptions = relocateState?.options || []
+                            const uniqueBy = (list, idKey, nameKey) => {
+                              const seen = new Map()
+                              list.forEach((option) => {
+                                if (option[idKey] && !seen.has(option[idKey])) seen.set(option[idKey], { id: option[idKey], nombre: option[nameKey] || '-' })
+                              })
+                              return [...seen.values()].sort((left, right) => left.nombre.localeCompare(right.nombre, 'es', { numeric: true }))
+                            }
+                            const bodegaOptions = uniqueBy(allOptions, 'bodegaId', 'bodegaNombre')
+                            const divisionOptions = uniqueBy(allOptions.filter((option) => option.bodegaId === draft.addBodega), 'divisionId', 'divisionNombre')
+                            const subdivisionOptions = allOptions
+                              .filter((option) => option.divisionId === draft.addDivision)
+                              .map((option) => ({ id: option.id, nombre: option.nombre || '-' }))
+                              .sort((left, right) => left.nombre.localeCompare(right.nombre, 'es', { numeric: true }))
+                            const loadingLabel = !relocateState || relocateState.loading ? 'Cargando...' : relocateState.error ? 'No se pudieron cargar' : null
+                            const patchDraft = (patch) => setVerifyWizardDrafts((prev) => ({ ...prev, [itemId]: { ...(prev[itemId] || {}), ...patch } }))
+                            const addQty = Number.parseInt(String(draft.addCantidad ?? '').trim(), 10)
+                            const canAdd = Boolean(draft.addSub) && Number.isFinite(addQty) && addQty > 0
+                            const addExtra = () => {
+                              if (!canAdd) return
+                              const option = allOptions.find((candidate) => candidate.id === draft.addSub)
+                              patchDraft({
+                                extras: [...extras, { id: draft.addSub, label: option?.label || '-', cantidad: addQty }],
+                                addBodega: '', addDivision: '', addSub: '', addCantidad: '',
+                              })
+                            }
+                            return (
+                              <div className="inspection-admin__relocate inspection-admin__add-location">
+                                <strong>Agregar ubicación</strong>
+                                <p>Si aparecieron unidades en otra ubicación, elígela y escribe cuántas: se suman ahí y al total confirmado.</p>
+                                {extras.map((extra) => (
+                                  <div key={`extra-${itemId}-${extra.id}`} className="inspection-admin__add-location-item">
+                                    <span>{extra.label}</span>
+                                    <strong>{`+${extra.cantidad}`}</strong>
+                                    <button
+                                      type="button"
+                                      className="inspection-admin__dialog-close"
+                                      aria-label="Quitar ubicación"
+                                      onClick={() => patchDraft({ extras: extras.filter((candidate) => candidate.id !== extra.id) })}
+                                      disabled={busy}
+                                    >
+                                      <X size={14} />
+                                    </button>
+                                  </div>
+                                ))}
+                                <div className="inspection-admin__relocate-cascade">
+                                  <CascadeDropdown
+                                    placeholder={loadingLabel || 'Bodega'}
+                                    searchPlaceholder="Buscar bodega"
+                                    options={bodegaOptions}
+                                    valueId={draft.addBodega || ''}
+                                    getOptionLabel={(option) => option.nombre}
+                                    onSelect={(option) => patchDraft({ addBodega: option.id, addDivision: '', addSub: '' })}
+                                    disabled={busy || Boolean(loadingLabel)}
+                                    emptyMessage="No hay ubicaciones en esta sucursal."
+                                  />
+                                  <CascadeDropdown
+                                    placeholder="División"
+                                    searchPlaceholder="Buscar división"
+                                    options={divisionOptions}
+                                    valueId={draft.addDivision || ''}
+                                    getOptionLabel={(option) => option.nombre}
+                                    onSelect={(option) => patchDraft({ addDivision: option.id, addSub: '' })}
+                                    disabled={busy || !draft.addBodega}
+                                    emptyMessage="Elige primero la bodega."
+                                  />
+                                  <CascadeDropdown
+                                    placeholder="Subdivisión"
+                                    searchPlaceholder="Buscar subdivisión"
+                                    options={subdivisionOptions}
+                                    valueId={draft.addSub || ''}
+                                    getOptionLabel={(option) => option.nombre}
+                                    onSelect={(option) => patchDraft({ addSub: option.id })}
+                                    disabled={busy || !draft.addDivision}
+                                    emptyMessage="Elige primero la división."
+                                  />
+                                </div>
+                                <div className="inspection-admin__ubicar-qty-row">
+                                  <input
+                                    type="text"
+                                    inputMode="numeric"
+                                    placeholder="Cantidad"
+                                    value={draft.addCantidad || ''}
+                                    onChange={(event) => patchDraft({ addCantidad: String(event.target.value || '').replace(/\D+/g, '').slice(0, 5) })}
+                                    disabled={busy}
+                                  />
+                                  <button type="button" className="inspection-admin__ubicar-all" onClick={addExtra} disabled={busy || !canAdd}>
+                                    Agregar
+                                  </button>
+                                </div>
+                              </div>
+                            )
+                          })()}
                           {hasNotFoundCandidates && (
                             <div className="inspection-admin__temporal">
                               <label className="inspection-admin__temporal-check">
@@ -3330,7 +3431,23 @@ function RandomInspectionAdminTable({
                                   disabled={busy}
                                 />
                                 <span>
-                                  <strong>Lo que NO SE ENCONTRÓ va a pasar a POR ENCONTRAR</strong>
+                                  <strong>
+                                    Lo que NO SE ENCONTRÓ va a pasar a POR ENCONTRAR
+                                    <span className="inspection-admin__info" tabIndex={0} aria-label="Más información">
+                                      <i className="pi pi-info-circle" aria-hidden="true" />
+                                      <span className="inspection-admin__info-card" role="tooltip">
+                                        <table>
+                                          <thead>
+                                            <tr><th>Casilla</th><th>Qué pasa</th></tr>
+                                          </thead>
+                                          <tbody>
+                                            <tr><td>Marcada (sí)</td><td>Pasa a la pestaña &quot;Por encontrar&quot; y queda pendiente de ponerle ubicación. El total no cambia.</td></tr>
+                                            <tr><td>Desmarcada (no)</td><td>Se descuenta del inventario y queda como faltante abierto.</td></tr>
+                                          </tbody>
+                                        </table>
+                                      </span>
+                                    </span>
+                                  </strong>
                                 </span>
                               </label>
                             </div>
