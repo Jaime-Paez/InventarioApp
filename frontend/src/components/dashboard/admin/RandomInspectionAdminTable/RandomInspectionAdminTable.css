@@ -2606,6 +2606,13 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
 .inspection-admin__ubicar-hint { color: #5d6878; }
 
 .inspection-admin__add-location { display: grid; gap: 8px; }
+/* Agregar ubicacion no va en naranja (eso es de los avisos): sin caja de color. */
+.inspection-admin__relocate.inspection-admin__add-location,
+.quick-actions__inspection-overlay.dark .inspection-admin__relocate.inspection-admin__add-location {
+  padding: 0;
+  border: none;
+  background: transparent;
+}
 .inspection-admin__add-location-item { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border: 1px solid #86c79a; background: #e8f6ed; border-radius: 10px; }
 .inspection-admin__add-location-item span { flex: 1 1 auto; font-weight: 700; }
 
