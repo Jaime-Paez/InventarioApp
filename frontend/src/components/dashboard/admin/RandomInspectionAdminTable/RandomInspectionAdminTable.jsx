@@ -84,27 +84,6 @@ const getNotFoundCandidates = (item) => {
 // Valor del desplegable de sucursales para ver todas a la vez.
 const TODAS_BRANCHES = 'todas'
 
-const getNotFoundToTemporalQty = (item, { perLocation = null, confirmed = Number.NaN, enabled = true } = {}) => {
-  if (!enabled) return 0
-  const { verifiable, locations, whole, expected } = getNotFoundCandidates(item)
-  if (perLocation) {
-    return locations.reduce((total, location) => {
-      const value = Number.parseInt(String(perLocation[String(location.subdivision_id)] ?? '').trim(), 10)
-      return value === 0 ? total + Number(location.cantidad_sistema) : total
-    }, 0)
-  }
-  if (!Number.isFinite(confirmed)) return 0
-  if (verifiable.length) {
-    const counted = verifiable.reduce((total, location) => total + (Number.parseInt(String(location.cantidad_contada ?? 0), 10) || 0), 0)
-    if (confirmed !== counted) return 0
-    return locations
-      .filter((location) => (Number.parseInt(String(location.cantidad_contada ?? 0), 10) || 0) === 0)
-      .reduce((total, location) => total + Number(location.cantidad_sistema), 0)
-  }
-  const reported = Number.parseInt(String(item?.cantidad_reportada ?? 0), 10) || 0
-  return whole && confirmed === reported ? expected : 0
-}
-
 // Total correcto pero repartido distinto entre ubicaciones: solo se decide
 // si se aprueba el reparto del revisor o se deja como estaba.
 const isLocationChangeAwaitingDecision = (row) => (
@@ -2996,8 +2975,6 @@ function RandomInspectionAdminTable({
             : Number.NaN)
           : Number.parseInt(String(draft?.cantidad ?? '').trim(), 10)
         const confirmed = confirmedBase + extrasTotal
-        const temporalQty = getNotFoundToTemporalQty(item, { perLocation: perLocationDraft, confirmed, enabled: aTemporal })
-        const adjustment = Number.isFinite(confirmed) ? confirmed + temporalQty - expected - (aTemporal ? 0 : enTemporal) : null
         const locations = Array.isArray(item?.ubicaciones_conteo) ? item.ubicaciones_conteo : []
         const busy = verifyWizardSubmitting || verifyWizardLoading
         return (
@@ -3550,15 +3527,6 @@ function RandomInspectionAdminTable({
                                           </span>
                             </div>
                           )}
-                          <p className="quick-actions__inspection-stage-help">
-                            {adjustment == null
-                              ? 'Ingresa la cantidad real que hay en la sucursal.'
-                              : adjustment === 0
-                                ? (temporalQty
-                                  ? `El total queda igual: ${temporalQty} u. pasan a POR ENCONTRAR.`
-                                  : 'Con esta cantidad el inventario queda igual (coincide con lo esperado).')
-                                : `Al aprobar se ${adjustment > 0 ? 'sumarán' : 'restarán'} ${Math.abs(adjustment)} unidad(es) al inventario${temporalQty ? ` y ${temporalQty} u. pasan a POR ENCONTRAR` : ''}.`}
-                          </p>
                           <label className="quick-actions__inspection-note">
                             <span>Nota de verificación (opcional)</span>
                             <textarea

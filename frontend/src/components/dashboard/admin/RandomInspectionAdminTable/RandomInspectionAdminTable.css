@@ -3053,3 +3053,25 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
 .inspection-admin__ubicar-qty .inspection-admin__ubicar-qty-row input {
   font-size: 1.5rem;
 }
+
+/* Linea despues del total (antes de la casilla) y antes de la nota. */
+.inspection-admin__verify-locations {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.inspection-admin__temporal {
+  margin-bottom: 4px;
+}
+
+.inspection-admin__temporal ~ .quick-actions__inspection-note,
+.inspection-admin__verify-locations ~ .quick-actions__inspection-note {
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+}
+
+.quick-actions__inspection-overlay.dark .inspection-admin__verify-locations,
+.quick-actions__inspection-overlay.dark .inspection-admin__temporal ~ .quick-actions__inspection-note,
+.quick-actions__inspection-overlay.dark .inspection-admin__verify-locations ~ .quick-actions__inspection-note {
+  border-color: var(--color-border-dark, #384451);
+}
