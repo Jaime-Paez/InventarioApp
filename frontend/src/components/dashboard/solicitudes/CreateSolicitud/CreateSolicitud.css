@@ -10,7 +10,7 @@
     minmax(100px, 1.2fr)
     minmax(80px, 0.9fr)
     minmax(54px, 0.54fr)
-    minmax(56px, 0.56fr);
+    minmax(110px, 0.9fr);
   min-width: 0;
   padding: 6px 8px;
 }
@@ -703,7 +703,7 @@
     minmax(100px, 1.2fr)
     minmax(80px, 0.9fr)
     minmax(54px, 0.54fr)
-    minmax(56px, 0.56fr);
+    minmax(110px, 0.9fr);
 }
 
 .create-solicitud__inline-panel--casa {
@@ -775,4 +775,20 @@ body.app-theme-dark .create-solicitud__apoyo-chip {
   background: rgba(96, 165, 250, 0.16);
   border-color: rgba(96, 165, 250, 0.5);
   color: #bfdbfe;
+}
+
+/* El boton Agregar cabe entero dentro de su columna. */
+.create-solicitud__products-table .create-user__locations-cell--action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+  overflow: visible;
+}
+
+.create-solicitud__products-table .create-user__locations-cell--action .create-user__ghost {
+  width: 100%;
+  min-width: 0;
+  padding: 5px 8px;
+  white-space: nowrap;
 }
