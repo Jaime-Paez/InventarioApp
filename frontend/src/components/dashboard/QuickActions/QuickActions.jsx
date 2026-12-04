@@ -4147,7 +4147,7 @@ function QuickActions({
         ].filter(Boolean),
         badge: (() => {
           const base = {
-            completada: { label: 'Contado', tone: 'done' },
+            completada: { label: 'Completada', tone: 'done' },
             en_revision: { label: 'En curso', tone: 'active' },
             sin_iniciar: { label: 'Sin iniciar', tone: 'idle' },
           }[String(row?.avance || '')]
