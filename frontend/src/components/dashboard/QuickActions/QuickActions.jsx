@@ -4155,8 +4155,7 @@ function QuickActions({
           const total = Number(row?.conteo_max) || 0
           const numero = Number(row?.conteo_numero) || 0
           if (!total || !numero) return base
-          // Del 2.º conteo en adelante es un reintento (reconteo): 2/3 = reintento 1.
-          const detalle = numero > 1 ? `${numero}/${total} · reintento ${numero - 1}` : `${numero}/${total}`
+          const detalle = `${numero}/${total}`
           return { ...base, label: `${base.label} (${detalle})` }
         })(),
         onOpen: () => {
