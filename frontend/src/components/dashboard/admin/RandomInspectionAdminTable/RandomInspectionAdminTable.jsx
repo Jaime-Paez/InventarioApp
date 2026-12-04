@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom'
 import { ChevronLeft, ChevronRight, Loader2, Map as MapIcon, PackageCheck, Pencil, RefreshCw, Send, Settings, Wrench, X } from 'lucide-react'
 import { Button } from 'primereact/button'
 import { Column } from 'primereact/column'
+import ColumnsPanelButton from '../../common/ColumnsPanelButton'
+import { handleColReorder, pickColumns, useTableColumnPrefs } from '../../../../utils/useTableColumnPrefs'
 import { DataTable } from 'primereact/datatable'
 import Toast from '../../common/AppToast'
 import { API_URL, authFetch } from '../../../../utils/api'
@@ -300,6 +302,29 @@ const describeItemResolution = (row) => {
   return `stock ajustado de ${expected} a ${confirmed}`
 }
 
+// Campos de las dos tablas (clave -> titulo), en su orden original.
+const SUMMARY_COLUMNS = {
+  sucursal_nombre: 'Sucursal',
+  total_productos_inventario: 'Productos inventario',
+  productos_revisados: 'Productos revisados',
+  cobertura_porcentaje: 'Cobertura',
+  diferencias_reportadas: 'Diferencias',
+  pendientes_verificacion: 'Por verificar',
+  ultima_revision: 'Última revisión',
+  mapa: 'Mapa',
+}
+const SUMMARY_COLUMN_KEYS = Object.keys(SUMMARY_COLUMNS)
+const ITEMS_COLUMNS = {
+  codigo: 'Código',
+  fecha: 'Fecha',
+  revisor: 'Revisor',
+  productos: 'Productos',
+  diferencias: 'Diferencias',
+  estado: 'Estado',
+  resolucion: 'Resolución',
+}
+const ITEMS_COLUMN_KEYS = Object.keys(ITEMS_COLUMNS)
+
 function RandomInspectionAdminTable({
   token,
   moduleActions,
@@ -307,6 +332,8 @@ function RandomInspectionAdminTable({
   pendingReviewInspectionId,
   onPendingReviewInspectionHandled,
 }) {
+  const summaryColumnPrefs = useTableColumnPrefs('revisiones-resumen', SUMMARY_COLUMN_KEYS)
+  const itemsColumnPrefs = useTableColumnPrefs('revisiones-historial', ITEMS_COLUMN_KEYS)
   const toast = useRef(null)
   const canRead = moduleActions?.puede_leer ?? true
   const canUpdate = moduleActions?.puede_actualizar ?? true
@@ -2265,6 +2292,13 @@ function RandomInspectionAdminTable({
                   >
                     <i className="pi pi-refresh" />
                   </button>
+                  <ColumnsPanelButton
+                    idPrefix="revisiones-resumen"
+                    columns={summaryColumnPrefs.orderedKeys.map((key) => ({ key, header: SUMMARY_COLUMNS[key] }))}
+                    hidden={summaryColumnPrefs.hidden}
+                    onToggle={summaryColumnPrefs.toggle}
+                    onReset={summaryColumnPrefs.reset}
+                  />
                 </div>
               </div>
             )}
@@ -2278,6 +2312,8 @@ function RandomInspectionAdminTable({
             scrollable
             scrollHeight="flex"
             removableSort
+            reorderableColumns
+            onColReorder={handleColReorder(summaryColumnPrefs)}
             rowClassName={() => 'p-selectable-row'}
             onRowClick={(event) => {
               if (event.originalEvent?.target?.closest?.('button')) return
@@ -2286,20 +2322,21 @@ function RandomInspectionAdminTable({
               setView('diferencias')
             }}
           >
-            <Column
+            {pickColumns(summaryColumnPrefs, {
+            sucursal_nombre: <Column
               field="sucursal_nombre"
               header="Sucursal"
               sortable
               style={{ minWidth: '160px' }}
               body={(row) => String(row?.sucursal_nombre || `Sucursal ${row?.sucursal_id || '-'}`).trim()}
-            />
-            <Column field="total_productos_inventario" header="Productos inventario" sortable body={(row) => toCount(row?.total_productos_inventario)} />
-            <Column field="productos_revisados" header="Productos revisados" sortable body={(row) => toCount(row?.productos_revisados)} />
-            <Column field="cobertura_porcentaje" header="Cobertura" sortable body={(row) => formatPercent(row?.cobertura_porcentaje)} />
-            <Column field="diferencias_reportadas" header="Diferencias" sortable body={(row) => toCount(row?.diferencias_reportadas)} />
-            <Column field="pendientes_verificacion" header="Por verificar" sortable body={(row) => toCount(row?.pendientes_verificacion)} />
-            <Column field="ultima_revision" header="Última revisión" sortable body={(row) => formatDateTime(row?.ultima_revision)} />
-            <Column
+            />,
+            total_productos_inventario: <Column field="total_productos_inventario" header="Productos inventario" sortable body={(row) => toCount(row?.total_productos_inventario)} />,
+            productos_revisados: <Column field="productos_revisados" header="Productos revisados" sortable body={(row) => toCount(row?.productos_revisados)} />,
+            cobertura_porcentaje: <Column field="cobertura_porcentaje" header="Cobertura" sortable body={(row) => formatPercent(row?.cobertura_porcentaje)} />,
+            diferencias_reportadas: <Column field="diferencias_reportadas" header="Diferencias" sortable body={(row) => toCount(row?.diferencias_reportadas)} />,
+            pendientes_verificacion: <Column field="pendientes_verificacion" header="Por verificar" sortable body={(row) => toCount(row?.pendientes_verificacion)} />,
+            ultima_revision: <Column field="ultima_revision" header="Última revisión" sortable body={(row) => formatDateTime(row?.ultima_revision)} />,
+            mapa: <Column
               header="Mapa"
               style={{ width: '80px', textAlign: 'center' }}
               body={(row) => {
@@ -2322,7 +2359,8 @@ function RandomInspectionAdminTable({
                   </button>
                 )
               }}
-            />
+            />,
+            })}
           </DataTable>
         </div>
       )}
@@ -2377,6 +2415,13 @@ function RandomInspectionAdminTable({
                   >
                     <i className="pi pi-refresh" />
                   </button>
+                  <ColumnsPanelButton
+                    idPrefix="revisiones-historial"
+                    columns={itemsColumnPrefs.orderedKeys.map((key) => ({ key, header: ITEMS_COLUMNS[key] }))}
+                    hidden={itemsColumnPrefs.hidden}
+                    onToggle={itemsColumnPrefs.toggle}
+                    onReset={itemsColumnPrefs.reset}
+                  />
                 </div>
                 <div className="users-header__right">
                   <span className="users-header__count">{`Reg. ${itemsTotalCount}`}</span>
@@ -2395,6 +2440,8 @@ function RandomInspectionAdminTable({
             scrollable
             scrollHeight="flex"
             lazy
+            reorderableColumns
+            onColReorder={handleColReorder(itemsColumnPrefs)}
             paginator
             first={Math.max(0, (Math.min(itemsPage, itemsTotalPages) - 1) * itemsPageSize)}
             rows={itemsPageSize}
@@ -2414,7 +2461,9 @@ function RandomInspectionAdminTable({
               setExpandedRevisionId(normalizeId(event.data?.id))
             }}
           >
-            <Column
+            {/* Sin columna de acciones: la fila entera abre la revision. */}
+            {pickColumns(itemsColumnPrefs, {
+            codigo: <Column
               header="Código"
               style={{ minWidth: '220px' }}
               body={(revision) => (
@@ -2423,20 +2472,20 @@ function RandomInspectionAdminTable({
                   <span>{String(revision?.descripcion || '').trim()}</span>
                 </div>
               )}
-            />
-            <Column header="Fecha" body={(revision) => formatDateTime(revision?.completada_en || revision?.ultima_actividad || revision?.fecha_programada)} />
-            <Column header="Revisor" body={(revision) => String(revision?.usuario_nombre || '-').trim() || '-'} />
-            <Column header="Productos" body={(revision) => toCount(revision?.productos)} />
-            <Column header="Diferencias" body={(revision) => toCount(revision?.diferencias)} />
-            <Column
+            />,
+            fecha: <Column header="Fecha" body={(revision) => formatDateTime(revision?.completada_en || revision?.ultima_actividad || revision?.fecha_programada)} />,
+            revisor: <Column header="Revisor" body={(revision) => String(revision?.usuario_nombre || '-').trim() || '-'} />,
+            productos: <Column header="Productos" body={(revision) => toCount(revision?.productos)} />,
+            diferencias: <Column header="Diferencias" body={(revision) => toCount(revision?.diferencias)} />,
+            estado: <Column
               header="Estado"
               body={(revision) => {
                 const state = REVISION_STATES[revision?.estado_revision] || REVISION_STATES.revisada
                 return <span className={`transfer-issues-state transfer-issues-state--${state.chip}`}>{state.label}</span>
               }}
-            />
-            {/* Sin columna de acciones: la fila entera abre la revision. */}
-            <Column header="Resolución" body={(revision) => describeRevisionResolution(revision)} />
+            />,
+            resolucion: <Column header="Resolución" body={(revision) => describeRevisionResolution(revision)} />,
+            })}
           </DataTable>
         </div>
       )}

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { cloneElement, useCallback, useMemo, useState } from 'react'
 import { tableLayoutStore } from './tableLayoutStore'
 
 // Orden y campos visibles de una tabla, guardados por usuario en el servidor.
@@ -58,4 +58,19 @@ export function useTableColumnPrefs(tableKey, allKeys) {
   }, [storageKey])
 
   return { orderedKeys, visibleKeys, hidden: saved.hidden, toggle, setVisibleOrder, reset }
+}
+
+// Devuelve los <Column> visibles en el orden guardado. `elementsByKey`: { clave: <Column /> }.
+// Cada columna lleva `columnKey` para poder reconocerla al reordenar.
+export function pickColumns(prefs, elementsByKey) {
+  return prefs.visibleKeys
+    .filter((key) => elementsByKey[key])
+    .map((key) => cloneElement(elementsByKey[key], { key, columnKey: key }))
+}
+
+// onColReorder de PrimeReact -> orden guardado.
+export function handleColReorder(prefs) {
+  return (event) => {
+    prefs.setVisibleOrder((event?.columns || []).map((col) => col.props.columnKey || col.props.field))
+  }
 }

@@ -23,6 +23,8 @@ import {
   LiquidarDialog,
   MovimientoDialog,
 } from './CajaChicaDialogs'
+import ColumnsPanelButton from '../common/ColumnsPanelButton'
+import { handleColReorder, pickColumns, useTableColumnPrefs } from '../../../utils/useTableColumnPrefs'
 import { ESTADO_CHIP, TIPO_LABELS, currentMonth, formatMoney, monthLabel, monthRange, parseApiError, shiftMonth } from './cajaChicaUtils'
 
 // Nombre a mostrar de una caja: su sucursal o su taller (sin repetir
@@ -36,7 +38,21 @@ const nombreCaja = (c) => {
   return c.sucursal_nombre || c.nombre
 }
 
+// Campos de la tabla de movimientos (clave -> titulo), en su orden original.
+const CAJA_COLUMNS = {
+  fecha: 'Fecha',
+  tipo: 'Tipo',
+  descripcion: 'Detalle',
+  comprobante: 'Comprobante',
+  entrada: 'Entrada',
+  salida: 'Salida',
+  estado: 'Estado',
+  acciones: 'Acciones',
+}
+const CAJA_COLUMN_KEYS = Object.keys(CAJA_COLUMNS)
+
 function CajaChicaPage({ token, user, moduleActions, isTabActive, onTitleSwitcherChange, pendingOpenCajaId, onPendingOpenCajaHandled }) {
+  const cajaColumnPrefs = useTableColumnPrefs('caja-chica', CAJA_COLUMN_KEYS)
   const toast = useRef(null)
   const isAdmin = Boolean(
     user?.is_superuser || user?.is_staff || user?.es_administrador || String(user?.rol || '').trim().toLowerCase() === 'administrador'
@@ -515,6 +531,13 @@ function CajaChicaPage({ token, user, moduleActions, isTabActive, onTitleSwitche
                           <button className="rounded-icon-btn" type="button" onClick={loadMovimientos} disabled={loadingMovs} title="Recargar">
                             <i className="pi pi-refresh" />
                           </button>
+                          <ColumnsPanelButton
+                            idPrefix="caja-chica"
+                            columns={cajaColumnPrefs.orderedKeys.map((key) => ({ key, header: CAJA_COLUMNS[key] }))}
+                            hidden={cajaColumnPrefs.hidden}
+                            onToggle={cajaColumnPrefs.toggle}
+                            onReset={cajaColumnPrefs.reset}
+                          />
                         </div>
                         <div className="caja-mes caja-header__centro" role="group" aria-label="Mes">
                           <button type="button" className="caja-mes__btn" onClick={() => cambiarMes(-1)} aria-label="Mes anterior" data-title="Mes anterior">
@@ -545,10 +568,13 @@ function CajaChicaPage({ token, user, moduleActions, isTabActive, onTitleSwitche
                     rows={25}
                     rowsPerPageOptions={[10, 25, 50]}
                     removableSort
+                    reorderableColumns
+                    onColReorder={handleColReorder(cajaColumnPrefs)}
                     rowClassName={(m) => (m.estado === 'pendiente' ? 'caja-row--pendiente' : m.estado === 'rechazado' ? 'caja-row--rechazado' : '')}
                   >
-                    <Column field="fecha" header="Fecha" sortable style={{ minWidth: '100px' }} body={(m) => formatDate(m.fecha)} />
-                    <Column
+                    {pickColumns(cajaColumnPrefs, {
+                    fecha: <Column field="fecha" header="Fecha" sortable style={{ minWidth: '100px' }} body={(m) => formatDate(m.fecha)} />,
+                    tipo: <Column
                       field="tipo"
                       header="Tipo"
                       sortable
@@ -559,8 +585,8 @@ function CajaChicaPage({ token, user, moduleActions, isTabActive, onTitleSwitche
                           {m.de_anticipo && <small className="taller-muted"> (liquidación)</small>}
                         </>
                       )}
-                    />
-                    <Column
+                    />,
+                    descripcion: <Column
                       field="descripcion"
                       header="Detalle"
                       style={{ minWidth: '240px' }}
@@ -574,8 +600,8 @@ function CajaChicaPage({ token, user, moduleActions, isTabActive, onTitleSwitche
                           {m.liquidacion && <small className="taller-muted">{`Liquidado: gastó ${formatMoney(m.liquidacion.gastado)}`}</small>}
                         </div>
                       )}
-                    />
-                    <Column
+                    />,
+                    comprobante: <Column
                       field="comprobante_numero"
                       header="Comprobante"
                       style={{ minWidth: '140px' }}
@@ -584,11 +610,11 @@ function CajaChicaPage({ token, user, moduleActions, isTabActive, onTitleSwitche
                           {m.comprobante_label || '-'} {m.comprobante_numero}
                         </>
                       )}
-                    />
-                    <Column header="Entrada" alignHeader="center" headerClassName="caja-col--centro" bodyClassName="caja-col--centro" style={{ minWidth: '90px' }} body={(m) => <span className="caja-in">{m.es_entrada ? formatMoney(m.monto) : ''}</span>} />
-                    <Column header="Salida" alignHeader="center" headerClassName="caja-col--centro" bodyClassName="caja-col--centro" style={{ minWidth: '90px' }} body={(m) => <span className="caja-out">{m.es_entrada ? '' : formatMoney(m.monto)}</span>} />
-                    <Column field="estado" header="Estado" sortable alignHeader="center" headerClassName="caja-col--centro" bodyClassName="caja-col--centro" style={{ minWidth: '110px' }} body={(m) => <span className={`taller-chip taller-chip--${ESTADO_CHIP[m.estado] || 'cerrada'}`}>{m.estado_label}</span>} />
-                    <Column
+                    />,
+                    entrada: <Column header="Entrada" alignHeader="center" headerClassName="caja-col--centro" bodyClassName="caja-col--centro" style={{ minWidth: '90px' }} body={(m) => <span className="caja-in">{m.es_entrada ? formatMoney(m.monto) : ''}</span>} />,
+                    salida: <Column header="Salida" alignHeader="center" headerClassName="caja-col--centro" bodyClassName="caja-col--centro" style={{ minWidth: '90px' }} body={(m) => <span className="caja-out">{m.es_entrada ? '' : formatMoney(m.monto)}</span>} />,
+                    estado: <Column field="estado" header="Estado" sortable alignHeader="center" headerClassName="caja-col--centro" bodyClassName="caja-col--centro" style={{ minWidth: '110px' }} body={(m) => <span className={`taller-chip taller-chip--${ESTADO_CHIP[m.estado] || 'cerrada'}`}>{m.estado_label}</span>} />,
+                    acciones: <Column
                       header="Acciones"
                       alignHeader="center"
                       headerClassName="caja-col--centro"
@@ -613,7 +639,8 @@ function CajaChicaPage({ token, user, moduleActions, isTabActive, onTitleSwitche
                           </div>
                         )
                       }}
-                    />
+                    />,
+                    })}
                   </DataTable>
                 </div>
               )}
