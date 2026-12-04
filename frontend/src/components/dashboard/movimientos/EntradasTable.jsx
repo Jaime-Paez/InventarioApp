@@ -133,6 +133,7 @@ const COMPRA_LOCAL_COLUMN_ORDER = [
   'fecha',
   'no_documento',
   'sucursal_nombre',
+  'enviado_a_texto',
   'estado_nombre',
   'total',
   'funcional_label',
@@ -269,6 +270,7 @@ function EntradasTable({
       { nombrevar: 'sub_tipo_nombre', header: 'Tipo', filterPlaceholder: 'Buscar por tipo' },
       { nombrevar: 'sucursal_objetivo_nombre', header: 'Sucursal proveedora', filterPlaceholder: 'Buscar por sucursal proveedora' },
       { nombrevar: 'proveedor_nombre', header: 'Proveedor', filterPlaceholder: 'Buscar por proveedor' },
+      { nombrevar: 'enviado_a_texto', header: 'Enviado a', filterPlaceholder: 'Buscar por sucursal de envío' },
       { nombrevar: 'estado_nombre', header: 'Estado', filterPlaceholder: 'Buscar por estado' },
       { nombrevar: 'total', header: 'Total', filterPlaceholder: 'Buscar por total' },
       { nombrevar: 'funcional_label', header: 'Funcional', filterPlaceholder: 'Buscar por funcional' },
@@ -345,6 +347,9 @@ function EntradasTable({
           funcional_label: row?.funcional_label || (row?.funcional ? 'Si' : 'No'),
           productos,
           productos_resumen: buildMovementProductsSearchText(productos) || '-',
+          enviado_a_texto: Array.isArray(row?.compra_enviada_a) && row.compra_enviada_a.length
+            ? row.compra_enviada_a.map((e) => `${e.sucursal} (${e.cantidad})`).join(', ')
+            : '-',
           productos_codigos:
             productos.map((product) => product?.producto_codigo).filter(Boolean).join(', ') || '-',
           total,
@@ -1624,6 +1629,7 @@ function EntradasTable({
             'sucursal_nombre',
             'sub_tipo_nombre',
             'sucursal_objetivo_nombre',
+            'enviado_a_texto',
             'estado_nombre',
             'total',
             'funcional_label',
@@ -1695,7 +1701,7 @@ function EntradasTable({
                 field={field}
                 header={column.header}
                 body={bodyTemplate}
-                sortable={field !== 'productos_resumen'}
+                sortable={field !== 'productos_resumen' && field !== 'enviado_a_texto'}
                 reorderable
                 className={columnClassName(field)}
                 style={{ minWidth: field === 'productos_resumen' ? '180px' : '32px' }}

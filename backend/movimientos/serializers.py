@@ -828,6 +828,7 @@ class MovimientoInventarioSerializer(serializers.ModelSerializer):
     # otras sucursales; None si no aplica. Con 0 se oculta "Enviar a
     # sucursales"; con mas de 0 el listado muestra el indicador.
     compra_por_repartir = serializers.SerializerMethodField(read_only=True)
+    compra_enviada_a = serializers.SerializerMethodField(read_only=True)
 
     def get_es_sucursal_matriz(self, obj):
         from app.reposicion import central_branch_id
@@ -885,6 +886,28 @@ class MovimientoInventarioSerializer(serializers.ModelSerializer):
                 for pid, cantidad in comprado[mov_id].items()
             )
         return result
+
+    def get_compra_enviada_a(self, obj):
+        # A que sucursales se envio una compra local y cuantas unidades a cada
+        # una: lista [{"sucursal", "cantidad"}]; None si no es compra local.
+        if not isinstance(obj, MovimientoInventario) or obj.es_legado:
+            return None
+        if self._resolve_subtipo_key(obj.sub_tipo_movimiento) != "compra_local":
+            return None
+        from importaciones.models import ImportacionEnvioDetalle
+
+        totales = defaultdict(int)
+        for nombre, cantidad in ImportacionEnvioDetalle.objects.filter(
+            envio__compra_local_id=obj.pk
+        ).values_list("envio__sucursal__nombre", "cantidad"):
+            totales[nombre] += int(cantidad or 0)
+        for nombre, cantidad in SolicitudTrasladoDetalle.objects.filter(
+            solicitud__compra_local_id=obj.pk
+        ).exclude(
+            solicitud__estado=SolicitudTraslado.Estados.CANCELADA
+        ).values_list("solicitud__sucursal_solicitante__nombre", "cantidad"):
+            totales[nombre] += int(cantidad or 0)
+        return [{"sucursal": nombre, "cantidad": cant} for nombre, cant in sorted(totales.items())]
 
     def get_compra_por_repartir(self, obj):
         if not self._is_compra_local_repartible(obj):
@@ -1028,6 +1051,7 @@ class MovimientoInventarioSerializer(serializers.ModelSerializer):
             "faltantes_traslado",
             "es_sucursal_matriz",
             "compra_por_repartir",
+            "compra_enviada_a",
             "es_legado",
             "creado_por",
             "creado_por_nombre",
