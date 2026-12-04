@@ -1618,8 +1618,10 @@
 }
 
 .inspection-admin__verify-locations-total {
-  display: flex;
-  justify-content: space-between;
+  /* Mismas columnas que las tarjetas: el total queda a la altura de los inputs. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px;
+  gap: 12px;
   align-items: center;
   padding: 4px 12px;
   font-weight: 700;
@@ -1627,6 +1629,7 @@
 }
 
 .inspection-admin__verify-locations-total strong {
+  text-align: center;
   font-size: 1.3rem;
   font-variant-numeric: tabular-nums;
 }
@@ -2676,4 +2679,41 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
 .inspection-admin__info-card td:first-child {
   white-space: nowrap;
   font-weight: 700;
+}
+
+/* Ubicacion agregada y formulario para agregar, con el mismo formato de tarjeta. */
+.inspection-admin__verify-extra-qty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.inspection-admin__verify-extra-qty > strong {
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.inspection-admin__verify-location-field--add {
+  align-items: start;
+}
+
+.inspection-admin__verify-add-body {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.inspection-admin__verify-add-title {
+  font-size: 0.9rem;
+}
+
+.inspection-admin__verify-add-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.inspection-admin__verify-locations .inspection-admin__add-location-btn {
+  width: 100%;
+  justify-content: center;
 }

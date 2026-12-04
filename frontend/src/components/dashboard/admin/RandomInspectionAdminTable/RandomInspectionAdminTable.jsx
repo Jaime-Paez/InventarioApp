@@ -3325,9 +3325,10 @@ function RandomInspectionAdminTable({
                         </p>
                       ) : (
                         <>
-                          {perLocationDraft ? (
-                            <div className="inspection-admin__verify-locations">
-                              <p className="quick-actions__inspection-stage-kicker">Cantidad real confirmada por ubicación</p>
+                          <div className="inspection-admin__verify-locations">
+                            <p className="quick-actions__inspection-stage-kicker">Cantidad real confirmada por ubicación</p>
+                            {perLocationDraft ? (
+                              <>
                               {perLocationValues.map((location, index) => (
                                 <label key={`verify-confirm-${itemId}-${location.subdivision_id}`} className="inspection-admin__verify-location-field">
                                   <span>
@@ -3364,33 +3365,31 @@ function RandomInspectionAdminTable({
                                   />
                                 </label>
                               ))}
-                              <div className="inspection-admin__verify-locations-total">
-                                <span>Total confirmado</span>
-                                <strong>{Number.isFinite(confirmed) ? confirmed : '-'}</strong>
-                              </div>
-                            </div>
-                          ) : (
-                          <label className="quick-actions__inspection-count-field">
-                            <span>Cantidad real confirmada</span>
-                            <input
-                              type="text"
-                              inputMode="numeric"
-                              value={draft.cantidad}
-                              onChange={(event) => {
-                                const value = String(event.target.value || '').replace(/\D+/g, '').slice(0, 5)
-                                setVerifyWizardDrafts((prev) => ({ ...prev, [itemId]: { ...(prev[itemId] || {}), cantidad: value } }))
-                              }}
-                              onKeyDown={(event) => {
-                                if (event.key !== 'Enter') return
-                                event.preventDefault()
-                                void submitVerifyDecision('aprobar')
-                              }}
-                              disabled={busy}
-                              autoFocus
-                            />
-                          </label>
-                          )}
-                          {(() => {
+                              </>
+                            ) : (
+                              <label className="inspection-admin__verify-location-field">
+                                <span>
+                                  <strong>{String(item?.ubicacion_bodega || '').trim() || 'Cantidad real confirmada'}</strong>
+                                </span>
+                                <input
+                                  type="text"
+                                  inputMode="numeric"
+                                  value={draft.cantidad}
+                                  onChange={(event) => {
+                                    const value = String(event.target.value || '').replace(/\D+/g, '').slice(0, 5)
+                                    setVerifyWizardDrafts((prev) => ({ ...prev, [itemId]: { ...(prev[itemId] || {}), cantidad: value } }))
+                                  }}
+                                  onKeyDown={(event) => {
+                                    if (event.key !== 'Enter') return
+                                    event.preventDefault()
+                                    void submitVerifyDecision('aprobar')
+                                  }}
+                                  disabled={busy}
+                                  autoFocus
+                                />
+                              </label>
+                            )}
+                            {(() => {
                             // Agregar una ubicacion nueva donde aparecieron unidades.
                             const allOptions = relocateState?.options || []
                             const uniqueBy = (list, idKey, nameKey) => {
@@ -3419,20 +3418,25 @@ function RandomInspectionAdminTable({
                               })
                             }
                             return (
-                              <div className="inspection-admin__relocate inspection-admin__add-location">
+                              <>
                                 {extras.map((extra) => (
-                                  <div key={`extra-${itemId}-${extra.id}`} className="inspection-admin__add-location-item">
-                                    <span>{extra.label}</span>
-                                    <strong>{`+${extra.cantidad}`}</strong>
-                                    <button
-                                      type="button"
-                                      className="inspection-admin__dialog-close"
-                                      aria-label="Quitar ubicación"
-                                      onClick={() => patchDraft({ extras: extras.filter((candidate) => candidate.id !== extra.id) })}
-                                      disabled={busy}
-                                    >
-                                      <X size={14} />
-                                    </button>
+                                  <div key={`extra-${itemId}-${extra.id}`} className="inspection-admin__verify-location-field inspection-admin__verify-location-field--extra">
+                                    <span>
+                                      <strong>{extra.label}</strong>
+                                      <small>Ubicación agregada: se suma aquí</small>
+                                    </span>
+                                    <div className="inspection-admin__verify-extra-qty">
+                                      <strong>{`+${extra.cantidad}`}</strong>
+                                      <button
+                                        type="button"
+                                        className="inspection-admin__dialog-close"
+                                        aria-label="Quitar ubicación"
+                                        onClick={() => patchDraft({ extras: extras.filter((candidate) => candidate.id !== extra.id) })}
+                                        disabled={busy}
+                                      >
+                                        <X size={14} />
+                                      </button>
+                                    </div>
                                   </div>
                                 ))}
                                 {!draft.addOpen ? (
@@ -3446,64 +3450,71 @@ function RandomInspectionAdminTable({
                                     Agregar ubicación
                                   </button>
                                 ) : (
-                                  <>
-                                    <strong>Agregar ubicación</strong>
+                                  <div className="inspection-admin__verify-location-field inspection-admin__verify-location-field--add">
+                                    <div className="inspection-admin__verify-add-body">
+                                      <strong className="inspection-admin__verify-add-title">Agregar ubicación</strong>
                                       <div className="quick-actions__receive-location-row quick-actions__receive-location-row--review">
-                                      <ReceiveDropdown
-                                        label="Bodega"
-                                        value={draft.addBodega || ''}
-                                        placeholder={loadingLabel || 'Selecciona'}
-                                        options={bodegaOptions.map((option) => ({ value: option.id, label: option.nombre }))}
-                                        onSelect={(id) => patchDraft({ addBodega: id, addDivision: '', addSub: '' })}
-                                        disabled={busy || Boolean(loadingLabel)}
-                                        darkMode={isDarkTheme}
-                                        emptyMessage="No hay ubicaciones en esta sucursal."
-                                        searchPlaceholder="Buscar bodega"
-                                      />
-                                      <ReceiveDropdown
-                                        label="División"
-                                        value={draft.addDivision || ''}
-                                        placeholder="Selecciona"
-                                        options={divisionOptions.map((option) => ({ value: option.id, label: option.nombre }))}
-                                        onSelect={(id) => patchDraft({ addDivision: id, addSub: '' })}
-                                        disabled={busy || !draft.addBodega}
-                                        darkMode={isDarkTheme}
-                                        emptyMessage="Elige primero la bodega."
-                                        searchPlaceholder="Buscar división"
-                                      />
-                                      <ReceiveDropdown
-                                        label="Subdivisión"
-                                        value={draft.addSub || ''}
-                                        placeholder="Selecciona"
-                                        options={subdivisionOptions.map((option) => ({ value: option.id, label: option.nombre }))}
-                                        onSelect={(id) => patchDraft({ addSub: id })}
-                                        disabled={busy || !draft.addDivision}
-                                        darkMode={isDarkTheme}
-                                        emptyMessage="Elige primero la división."
-                                        searchPlaceholder="Buscar subdivisión"
-                                      />
+                                        <ReceiveDropdown
+                                          label="Bodega"
+                                          value={draft.addBodega || ''}
+                                          placeholder={loadingLabel || 'Selecciona'}
+                                          options={bodegaOptions.map((option) => ({ value: option.id, label: option.nombre }))}
+                                          onSelect={(id) => patchDraft({ addBodega: id, addDivision: '', addSub: '' })}
+                                          disabled={busy || Boolean(loadingLabel)}
+                                          darkMode={isDarkTheme}
+                                          emptyMessage="No hay ubicaciones en esta sucursal."
+                                          searchPlaceholder="Buscar bodega"
+                                        />
+                                        <ReceiveDropdown
+                                          label="División"
+                                          value={draft.addDivision || ''}
+                                          placeholder="Selecciona"
+                                          options={divisionOptions.map((option) => ({ value: option.id, label: option.nombre }))}
+                                          onSelect={(id) => patchDraft({ addDivision: id, addSub: '' })}
+                                          disabled={busy || !draft.addBodega}
+                                          darkMode={isDarkTheme}
+                                          emptyMessage="Elige primero la bodega."
+                                          searchPlaceholder="Buscar división"
+                                        />
+                                        <ReceiveDropdown
+                                          label="Subdivisión"
+                                          value={draft.addSub || ''}
+                                          placeholder="Selecciona"
+                                          options={subdivisionOptions.map((option) => ({ value: option.id, label: option.nombre }))}
+                                          onSelect={(id) => patchDraft({ addSub: id })}
+                                          disabled={busy || !draft.addDivision}
+                                          darkMode={isDarkTheme}
+                                          emptyMessage="Elige primero la división."
+                                          searchPlaceholder="Buscar subdivisión"
+                                        />
                                       </div>
-                                    <div className="inspection-admin__ubicar-qty-row">
-                                      <input
-                                        type="text"
-                                        inputMode="numeric"
-                                        placeholder="Cantidad"
-                                        value={draft.addCantidad || ''}
-                                        onChange={(event) => patchDraft({ addCantidad: String(event.target.value || '').replace(/\D+/g, '').slice(0, 5) })}
-                                        disabled={busy}
-                                      />
-                                      <button type="button" className="inspection-admin__ubicar-all" onClick={addExtra} disabled={busy || !canAdd}>
-                                        Agregar
-                                      </button>
-                                      <button type="button" className="inspection-admin__action" onClick={() => patchDraft({ addOpen: false, addBodega: '', addDivision: '', addSub: '', addCantidad: '' })} disabled={busy}>
-                                        Cancelar
-                                      </button>
+                                      <div className="inspection-admin__verify-add-actions">
+                                        <button type="button" className="inspection-admin__ubicar-all" onClick={addExtra} disabled={busy || !canAdd}>
+                                          Agregar
+                                        </button>
+                                        <button type="button" className="inspection-admin__action" onClick={() => patchDraft({ addOpen: false, addBodega: '', addDivision: '', addSub: '', addCantidad: '' })} disabled={busy}>
+                                          Cancelar
+                                        </button>
+                                      </div>
                                     </div>
-                                  </>
+                                    <input
+                                      type="text"
+                                      inputMode="numeric"
+                                      placeholder="Cantidad"
+                                      value={draft.addCantidad || ''}
+                                      onChange={(event) => patchDraft({ addCantidad: String(event.target.value || '').replace(/\D+/g, '').slice(0, 5) })}
+                                      disabled={busy}
+                                    />
+                                  </div>
                                 )}
-                              </div>
+                              </>
                             )
                           })()}
+                            <div className="inspection-admin__verify-locations-total">
+                              <span>Total confirmado</span>
+                              <strong>{Number.isFinite(confirmed) ? confirmed : '-'}</strong>
+                            </div>
+                          </div>
                           {hasNotFoundCandidates && (
                             <div className="inspection-admin__temporal">
                               <label className="inspection-admin__temporal-check">
@@ -3531,7 +3542,7 @@ function RandomInspectionAdminTable({
                                                 </thead>
                                                 <tbody>
                                                   <tr><td>Marcada (sí)</td><td>Pasa a la pestaña &quot;Por encontrar&quot; y queda pendiente de ponerle ubicación. El total no cambia.</td></tr>
-                                                  <tr><td>Desmarcada (no)</td><td>Se descuenta del inventario y queda como faltante abierto.</td></tr>
+                                                  <tr><td>Desmarcada (no)</td><td>Se descuenta del inventario y queda como faltante.</td></tr>
                                                 </tbody>
                                               </table>
                                             </span>
