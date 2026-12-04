@@ -2965,3 +2965,15 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
   background: #d9f0e1;
   color: #1f6b3a;
 }
+
+.inspection-admin__ubicar-loader {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+}
+
+.inspection-admin__ubicar-loader .spinner {
+  width: 28px;
+  height: 28px;
+}

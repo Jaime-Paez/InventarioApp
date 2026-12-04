@@ -10,17 +10,23 @@
 
 import { tableLayoutStore } from './tableLayoutStore'
 
-const MIN_COLUMN_WIDTH_PX = 80
+// Una columna medida con menos de esto es una medicion invalida (tabla oculta
+// o aun sin pintar): esos anchos no se guardan ni se restauran.
+const MIN_VALID_COLUMN_WIDTH_PX = 20
 
-function _clampColumnWidths(columnWidths) {
-  if (!columnWidths) return columnWidths
-  return String(columnWidths)
-    .split(',')
-    .map((w) => {
-      const px = parseFloat(w)
-      return isNaN(px) ? w : `${Math.max(px, MIN_COLUMN_WIDTH_PX)}px`
-    })
-    .join(',')
+// PrimeReact guarda los anchos como "120.5,80,..." y al restaurar les agrega
+// "px" el mismo. Devuelve el mismo texto (sin "px") o null si algun ancho no
+// es valido (p. ej. "0,0,0" guardado con la tabla oculta).
+function _validColumnWidths(columnWidths) {
+  if (!columnWidths) return null
+  const parts = String(columnWidths).split(',').map((w) => parseFloat(w))
+  if (!parts.length || parts.some((px) => !Number.isFinite(px) || px < MIN_VALID_COLUMN_WIDTH_PX)) return null
+  return parts.join(',')
+}
+
+function _validTableWidth(tableWidth) {
+  const px = parseFloat(tableWidth)
+  return Number.isFinite(px) && px >= MIN_VALID_COLUMN_WIDTH_PX ? tableWidth : null
 }
 
 /**
@@ -39,8 +45,24 @@ export const makeWidthStateHandlers = (storageKey) => {
     if (!storageKey) return
     try {
       const entry = {}
-      if (state?.columnWidths != null) entry.columnWidths = state.columnWidths
-      if (state?.tableWidth != null) entry.tableWidth = state.tableWidth
+      const widths = _validColumnWidths(state?.columnWidths)
+      if (widths) {
+        entry.columnWidths = widths
+        const tableWidth = _validTableWidth(state?.tableWidth)
+        if (tableWidth) entry.tableWidth = tableWidth
+      } else {
+        // Medicion invalida (tabla oculta o sin pintar): se conservan los
+        // anchos que ya estaban guardados en vez de borrarlos.
+        try {
+          const previous = JSON.parse(tableLayoutStore.getItem(storageKey) || 'null')
+          const previousWidths = _validColumnWidths(previous?.columnWidths)
+          if (previousWidths) {
+            entry.columnWidths = previousWidths
+            const previousTableWidth = _validTableWidth(previous?.tableWidth)
+            if (previousTableWidth) entry.tableWidth = previousTableWidth
+          }
+        } catch {}
+      }
       if (state?.first != null) entry.first = state.first
       if (state?.rows != null) entry.rows = state.rows
       if (Object.keys(entry).length > 0) {
@@ -58,8 +80,12 @@ export const makeWidthStateHandlers = (storageKey) => {
       if (!raw) return null
       const parsed = JSON.parse(raw)
       const entry = {}
-      if (parsed?.columnWidths != null) entry.columnWidths = _clampColumnWidths(parsed.columnWidths)
-      if (parsed?.tableWidth != null) entry.tableWidth = parsed.tableWidth
+      const widths = _validColumnWidths(parsed?.columnWidths)
+      if (widths) {
+        entry.columnWidths = widths
+        const tableWidth = _validTableWidth(parsed?.tableWidth)
+        if (tableWidth) entry.tableWidth = tableWidth
+      }
       if (parsed?.first != null) entry.first = parsed.first
       if (parsed?.rows != null) entry.rows = parsed.rows
       if (Object.keys(entry).length > 0) {
