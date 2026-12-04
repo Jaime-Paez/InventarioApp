@@ -401,9 +401,6 @@ function AuditoriaTable({ token }) {
           <i className={`pi ${isRefreshing ? 'pi-spin pi-spinner' : 'pi-refresh'}`} />
         </button>
 
-        <button className="rounded-icon-btn" type="button" onClick={handleClearAll} title="Limpiar filtros">
-          <i className="pi pi-filter-slash" />
-        </button>
 
         <button
           className="rounded-icon-btn"

@@ -2303,9 +2303,6 @@ function TrasladosInconvenientesTable({
           <i className="pi pi-refresh" />
         </button>
 
-        <button className="rounded-icon-btn" type="button" onClick={clearFilter} title="Limpiar filtros">
-          <i className="pi pi-filter-slash" />
-        </button>
 
         <button className="rounded-icon-btn" type="button" onClick={(event) => opColumns.current?.toggle(event)} title="Campos">
           <i className="pi pi-sliders-h" />

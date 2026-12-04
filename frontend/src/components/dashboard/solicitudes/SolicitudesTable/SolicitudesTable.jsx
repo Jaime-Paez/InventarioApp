@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { countActiveSearchCriteria, buscarLabel, buscarTitle } from '../../../../utils/searchCriteria'
 import { createPortal } from 'react-dom'
 import { FilterMatchMode } from 'primereact/api'
 import { DataTable } from 'primereact/datatable'
@@ -1699,9 +1700,6 @@ const handleResetTable = () => {
           <i className="pi pi-refresh" />
         </button>
 
-        <button className="rounded-icon-btn" type="button" onClick={clearFilter} title="Limpiar filtros">
-          <i className="pi pi-filter-slash" />
-        </button>
 
         {statusFilter === 'solicitado' && (
           <button className="rounded-icon-btn" type="button" onClick={(e) => opColumns.current?.toggle(e)} title="Campos">
@@ -1747,6 +1745,7 @@ const handleResetTable = () => {
   }
 
   const focusSearch = () => setShowSearchModal(true)
+  const searchCount = countActiveSearchCriteria(lastSearchRef.current)
   const hasSearched = Boolean(lastSearchRef.current)
 
   useEffect(() => {
@@ -2114,7 +2113,7 @@ const handleResetTable = () => {
           {canCreate && (
             <Button label="Crear" icon="pi pi-plus" className="users-topbtn users-topbtn--create" onClick={handleOpenCreateModal} type="button" />
           )}
-          <Button label="Buscar" icon="pi pi-search" className="users-topbtn users-topbtn--search" onClick={focusSearch} type="button" />
+          <Button label={buscarLabel(searchCount)} icon="pi pi-search" className="users-topbtn users-topbtn--search" onClick={focusSearch} type="button" data-title={buscarTitle(searchCount)} />
           <div className="transfer-issues-page__type-filter" role="group" aria-label="Filtro de estado">
             {[
               { key: 'solicitado', label: 'Solicitudes' },

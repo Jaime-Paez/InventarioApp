@@ -1,4 +1,5 @@
 import { createPortal } from 'react-dom'
+import { countActiveSearchCriteria, buscarLabel, buscarTitle } from '../../../../utils/searchCriteria'
 import { getAppPortalRoot as getPortalRoot } from '../../../../utils/portalRoot'
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { FilterMatchMode } from 'primereact/api'
@@ -701,9 +702,6 @@ function ClientesTable({ token, onSelect, user, moduleActions }) {
           <i className="pi pi-refresh" />
         </button>
 
-        <button className="rounded-icon-btn" type="button" onClick={clearFilter} title="Limpiar filtros">
-          <i className="pi pi-filter-slash" />
-        </button>
 
         <button className="rounded-icon-btn" type="button" onClick={(e) => opColumns.current?.toggle(e)} title="Campos">
           <i className="pi pi-sliders-h" />
@@ -733,6 +731,7 @@ function ClientesTable({ token, onSelect, user, moduleActions }) {
   }
 
   const focusSearch = () => setShowSearchModal(true)
+  const searchCount = countActiveSearchCriteria(lastSearchRef.current)
   const hasSearched = Boolean(lastSearchRef.current)
 
   useEffect(() => {
@@ -1099,7 +1098,7 @@ function ClientesTable({ token, onSelect, user, moduleActions }) {
           {canCreate && (
             <Button label="Crear" icon="pi pi-plus" className="users-topbtn users-topbtn--create" onClick={() => setShowCreateModal(true)} type="button" />
           )}
-          <Button label="Buscar" icon="pi pi-search" className="users-topbtn users-topbtn--search" onClick={focusSearch} type="button" />
+          <Button label={buscarLabel(searchCount)} icon="pi pi-search" className="users-topbtn users-topbtn--search" onClick={focusSearch} type="button" data-title={buscarTitle(searchCount)} />
         </div>
       </div>
 

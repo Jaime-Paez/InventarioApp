@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { countActiveSearchCriteria, buscarLabel, buscarTitle } from '../../../../utils/searchCriteria'
 import { FilterMatchMode } from 'primereact/api'
 import { DataTable } from 'primereact/datatable'
 import { Column } from 'primereact/column'
@@ -609,9 +610,6 @@ function BodegasTable({ token, onSelect, moduleActions }) {
           <i className="pi pi-refresh" />
         </button>
 
-        <button className="rounded-icon-btn" type="button" onClick={clearFilter} title="Limpiar filtros">
-          <i className="pi pi-filter-slash" />
-        </button>
 
         <button className="rounded-icon-btn" type="button" onClick={(e) => opColumns.current?.toggle(e)} title="Campos">
           <i className="pi pi-sliders-h" />
@@ -641,6 +639,7 @@ function BodegasTable({ token, onSelect, moduleActions }) {
   }
 
   const focusSearch = () => setShowSearchModal(true)
+  const searchCount = countActiveSearchCriteria(lastSearchRef.current)
   const hasSearched = Boolean(lastSearchRef.current)
 
   useEffect(() => {
@@ -793,7 +792,7 @@ function BodegasTable({ token, onSelect, moduleActions }) {
           {canCreate && (
             <Button label="Crear" icon="pi pi-plus" className="users-topbtn users-topbtn--create" onClick={() => setShowCreateModal(true)} type="button" />
           )}
-          <Button label="Buscar" icon="pi pi-search" className="users-topbtn users-topbtn--search" onClick={focusSearch} type="button" />
+          <Button label={buscarLabel(searchCount)} icon="pi pi-search" className="users-topbtn users-topbtn--search" onClick={focusSearch} type="button" data-title={buscarTitle(searchCount)} />
         </div>
       </div>
 
