@@ -374,6 +374,8 @@ function RandomInspectionAdminTable({
   const [ubicarSaving, setUbicarSaving] = useState(false)
   const [perdidoRow, setPerdidoRow] = useState(null)
   const [perdidoSaving, setPerdidoSaving] = useState(false)
+  const [perdidoStep, setPerdidoStep] = useState(1)
+  const [perdidoNota, setPerdidoNota] = useState('')
   // Ubicaciones que el producto ya tiene en la sucursal (referencia para ubicarlo).
   const [ubicarExisting, setUbicarExisting] = useState({ loading: false, items: [] })
   const [expandedRevisionId, setExpandedRevisionId] = useState('')
@@ -1270,7 +1272,7 @@ function RandomInspectionAdminTable({
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ accion: 'perdido', sucursal_id: perdidoRow.sucursal_id, producto_id: perdidoRow.producto_id }),
+          body: JSON.stringify({ accion: 'perdido', sucursal_id: perdidoRow.sucursal_id, producto_id: perdidoRow.producto_id, motivo: perdidoNota.trim() }),
         },
         token
       )
@@ -1287,7 +1289,13 @@ function RandomInspectionAdminTable({
     } finally {
       setPerdidoSaving(false)
     }
-  }, [loadPorEncontrar, loadPorEncontrarCount, loadSummary, notifyError, perdidoRow, token])
+  }, [loadPorEncontrar, loadPorEncontrarCount, loadSummary, notifyError, perdidoNota, perdidoRow, token])
+
+  const openPerdido = useCallback((row) => {
+    setPerdidoStep(1)
+    setPerdidoNota('')
+    setPerdidoRow(row)
+  }, [])
 
   useEffect(() => {
     if (view === 'por_encontrar') void loadPorEncontrar()
@@ -2834,9 +2842,9 @@ function RandomInspectionAdminTable({
                     <button
                       type="button"
                       className="inspection-admin__action inspection-admin__action--reject"
-                      onClick={() => setPerdidoRow(row)}
+                      onClick={() => openPerdido(row)}
                     >
-                      Perdido
+                      Marcar como perdido
                     </button>
                   </div>
                 ) : null
@@ -2860,15 +2868,31 @@ function RandomInspectionAdminTable({
               </button>
             </header>
             <div className="inspection-admin__dialog-body">
-              <p>{`¿Dar por perdido? Las ${toCount(perdidoRow?.cantidad)} u. de TEMPORAL se descuentan del inventario de ${String(perdidoRow?.sucursal_nombre || 'la sucursal').trim()} y el producto sale de esta lista.`}</p>
+              {perdidoStep === 1 ? (
+                <>
+                  <p>{`Pregunta 1 de 2: ¿este producto realmente no se va a encontrar? Hay ${toCount(perdidoRow?.cantidad)} u. en TEMPORAL de ${String(perdidoRow?.sucursal_nombre || 'la sucursal').trim()}.`}</p>
+                  <label className="quick-actions__inspection-note">
+                    <span>¿Qué pasó con ellas? (obligatorio)</span>
+                    <textarea rows={3} value={perdidoNota} onChange={(event) => setPerdidoNota(event.target.value)} disabled={perdidoSaving} />
+                  </label>
+                </>
+              ) : (
+                <p>{`Pregunta 2 de 2: ¿seguro? Se descontarán ${toCount(perdidoRow?.cantidad)} u. del inventario y el producto saldrá de esta lista. No se puede deshacer.`}</p>
+              )}
             </div>
             <div className="inspection-admin__dialog-actions">
-              <button type="button" className="create-user__action create-user__action--cancel" onClick={() => setPerdidoRow(null)} disabled={perdidoSaving}>
-                Cancelar
+              <button type="button" className="create-user__action create-user__action--cancel" onClick={() => (perdidoStep === 2 ? setPerdidoStep(1) : setPerdidoRow(null))} disabled={perdidoSaving}>
+                {perdidoStep === 2 ? 'Volver' : 'Cancelar'}
               </button>
-              <button type="button" className="create-user__action create-user__action--primary" onClick={() => void submitPerdido()} disabled={perdidoSaving}>
-                {perdidoSaving ? 'Guardando...' : 'Dar por perdido'}
-              </button>
+              {perdidoStep === 1 ? (
+                <button type="button" className="create-user__action create-user__action--primary" onClick={() => setPerdidoStep(2)} disabled={!perdidoNota.trim()}>
+                  Continuar
+                </button>
+              ) : (
+                <button type="button" className="create-user__action create-user__action--primary" onClick={() => void submitPerdido()} disabled={perdidoSaving}>
+                  {perdidoSaving ? 'Guardando...' : 'Sí, dar por perdido'}
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -2995,13 +3019,20 @@ function RandomInspectionAdminTable({
                   </div>
                 </div>
               </div>
-              <div className="inspection-admin__dialog-actions">
-                <button type="button" className="create-user__action create-user__action--cancel" onClick={() => setUbicarRow(null)} disabled={ubicarSaving}>
-                  Cancelar
-                </button>
-                <button type="button" className="create-user__action create-user__action--primary" onClick={() => void submitUbicar()} disabled={!valid || ubicarSaving}>
-                  {ubicarSaving ? 'Guardando...' : 'Ubicar'}
-                </button>
+              <div className="inspection-admin__dialog-actions inspection-admin__dialog-actions--split">
+                <div className="inspection-admin__dialog-actions-left">
+                  <button type="button" className="create-user__action create-user__action--cancel" onClick={() => { const row = ubicarRow; setUbicarRow(null); openPerdido(row) }} disabled={ubicarSaving}>
+                    Marcar como perdido
+                  </button>
+                </div>
+                <div className="inspection-admin__dialog-actions-left">
+                  <button type="button" className="create-user__action create-user__action--cancel" onClick={() => setUbicarRow(null)} disabled={ubicarSaving}>
+                    Cancelar
+                  </button>
+                  <button type="button" className="create-user__action create-user__action--primary" onClick={() => void submitUbicar()} disabled={!valid || ubicarSaving}>
+                    {ubicarSaving ? 'Guardando...' : 'Ubicar'}
+                  </button>
+                </div>
               </div>
             </div>
           </div>

@@ -7815,6 +7815,12 @@ class RandomInspectionAdminPorEncontrarAPIView(APIView):
 
         from inventario.por_ubicar import get_temporal_subdivision
 
+        motivo = _normalize_text(request.data.get("motivo"))
+        if not motivo:
+            return Response(
+                {"detail": "Escribe por que se da por perdido."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         with transaction.atomic():
             temporal = get_temporal_subdivision(sucursal_id, create=False)
             available = 0
@@ -7837,7 +7843,7 @@ class RandomInspectionAdminPorEncontrarAPIView(APIView):
                 producto_id=producto_id,
                 sucursal_id=sucursal_id,
                 diferencia=-int(removed),
-                motivo="Por encontrar: dado por perdido",
+                motivo=f"Por encontrar: dado por perdido. {motivo}",
                 usuario=request.user,
             )
             TemporalConfirmado.objects.filter(sucursal_id=sucursal_id, producto_id=producto_id).delete()
@@ -7850,8 +7856,8 @@ class RandomInspectionAdminPorEncontrarAPIView(APIView):
                 _record_random_inspection_audit(
                     last_item,
                     request.user,
-                    f"Por encontrar: {removed} u. dadas por perdidas (se descontaron de TEMPORAL).",
-                    {"cantidad": int(removed), "perdido": True},
+                    f"Por encontrar: {removed} u. dadas por perdidas (se descontaron de TEMPORAL). Motivo: {motivo}",
+                    {"cantidad": int(removed), "perdido": True, "motivo": motivo},
                 )
             drop_recounts_located_from_temporal(
                 sucursal_id=sucursal_id, producto_ids=[producto_id], actor_user=request.user
