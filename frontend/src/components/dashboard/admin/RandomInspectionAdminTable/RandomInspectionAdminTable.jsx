@@ -2930,9 +2930,7 @@ function RandomInspectionAdminTable({
                       disabled={ubicarSaving}
                       aria-label="Cantidad a ubicar"
                     />
-                    <button type="button" className="inspection-admin__ubicar-all" onClick={() => setUbicarForm((prev) => ({ ...prev, cantidad: String(disponible) }))} disabled={ubicarSaving || cantidad === disponible}>
-                      {`Todas (${disponible})`}
-                    </button>
+                    <small className="inspection-admin__ubicar-of">{`de ${disponible} en TEMPORAL`}</small>
                   </div>
                     </div>
                   </div>
