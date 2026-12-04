@@ -2879,9 +2879,6 @@ function RandomInspectionAdminTable({
                   <span className="inspection-admin__ubicar-step-title">¿Dónde va y cuántas unidades?</span>
                   <div className="inspection-admin__ubicar-where">
                     <div className="inspection-admin__ubicar-where-main">
-                  {ubicarOptions.loading ? (
-                    <div className="inspection-admin__ubicar-loader" role="status" aria-label="Cargando"><div className="spinner" /></div>
-                  ) : (
                   <div className="quick-actions__receive-location-row quick-actions__receive-location-row--review">
                   <ReceiveDropdown
                     hideLabel
@@ -2920,7 +2917,6 @@ function RandomInspectionAdminTable({
                     searchPlaceholder="Buscar subdivisión"
                   />
                   </div>
-                  )}
                     </div>
                     <div className="inspection-admin__ubicar-qty">
                   <div className="inspection-admin__ubicar-qty-row">
