@@ -2690,24 +2690,6 @@ function RandomInspectionAdminTable({
                     />
                     <i className="pi pi-search search-input-icon" />
                   </div>
-                  <div className="transfer-issues-page__type-filter" role="group" aria-label="Filtro">
-                    {[
-                      { key: 'por_encontrar', label: 'Por encontrar' },
-                      { key: 'temporal', label: 'Van en TEMPORAL' },
-                    ].map((option) => (
-                      <Button
-                        key={option.key}
-                        type="button"
-                        label={option.label}
-                        className={`users-topbtn transfer-issues-page__type-btn${porEncontrarEstado === option.key ? ' transfer-issues-page__type-btn--active' : ''}`}
-                        onClick={() => {
-                          setPorEncontrarEstado(option.key)
-                          void loadPorEncontrar({ estado: option.key })
-                        }}
-                        disabled={porEncontrarLoading}
-                      />
-                    ))}
-                  </div>
                   <button
                     className="rounded-icon-btn"
                     type="button"
@@ -2775,30 +2757,15 @@ function RandomInspectionAdminTable({
               header="Acciones"
               style={{ width: '1%', whiteSpace: 'nowrap' }}
               body={(row) => {
-                const busyKey = `${row?.sucursal_id}-${row?.producto_id}`
-                const isConfirmed = porEncontrarEstado === 'temporal'
                 return canUpdate ? (
-                  <>
-                  {!isConfirmed && (
-                    <button
-                      type="button"
-                      className="inspection-admin__action inspection-admin__action--approve"
-                      disabled={Boolean(porEncontrarBusyKey)}
-                      onClick={() => openUbicar(row)}
-                    >
-                      Ubicar
-                    </button>
-                  )}
                   <button
                     type="button"
-                    className="inspection-admin__action"
+                    className="inspection-admin__action inspection-admin__action--approve"
                     disabled={Boolean(porEncontrarBusyKey)}
-                    onClick={() => void confirmPorEncontrar(row, !isConfirmed)}
+                    onClick={() => openUbicar(row)}
                   >
-                    {porEncontrarBusyKey === busyKey ? <Loader2 size={13} /> : null}
-                    {isConfirmed ? 'Devolver a por encontrar' : 'Va en TEMPORAL'}
+                    Ubicar
                   </button>
-                  </>
                 ) : null
               }}
             />,
