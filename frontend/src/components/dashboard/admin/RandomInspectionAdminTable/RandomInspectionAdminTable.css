@@ -2942,3 +2942,26 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
 .inspection-admin__ubicar-where {
   align-items: start;
 }
+
+/* Las ubicaciones existentes se ven distintas a los dropdowns: tarjeta verde con pin. */
+.inspection-admin__ubicar-chip {
+  border: 1px solid #b7dcc3;
+  border-left: 5px solid #4caf73;
+  background: #f1faf4;
+}
+
+.inspection-admin__ubicar-chip > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inspection-admin__ubicar-chip > span > i {
+  color: #2f8f55;
+  font-size: 0.95rem;
+}
+
+.inspection-admin__ubicar-chip > strong {
+  background: #d9f0e1;
+  color: #1f6b3a;
+}

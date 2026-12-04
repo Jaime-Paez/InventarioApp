@@ -2864,7 +2864,7 @@ function RandomInspectionAdminTable({
                           onClick={() => setUbicarForm((prev) => ({ ...prev, bodega: item.bodegaId, division: item.divisionId, subdivision: item.id }))}
                           disabled={ubicarSaving}
                         >
-                          <span>{item.label}</span>
+                          <span><i className="pi pi-map-marker" aria-hidden="true" />{item.label}</span>
                           <strong>{`${item.cantidad} u.`}</strong>
                         </button>
                       ))}
@@ -2935,10 +2935,10 @@ function RandomInspectionAdminTable({
                 </div>
               </div>
               <div className="inspection-admin__dialog-actions">
-                <button type="button" className="quick-actions__inspection-btn quick-actions__inspection-btn--ghost" onClick={() => setUbicarRow(null)} disabled={ubicarSaving}>
+                <button type="button" className="create-user__action create-user__action--cancel" onClick={() => setUbicarRow(null)} disabled={ubicarSaving}>
                   Cancelar
                 </button>
-                <button type="button" className="quick-actions__inspection-btn quick-actions__inspection-btn--primary" onClick={() => void submitUbicar()} disabled={!valid || ubicarSaving}>
+                <button type="button" className="create-user__action create-user__action--primary" onClick={() => void submitUbicar()} disabled={!valid || ubicarSaving}>
                   {ubicarSaving ? 'Guardando...' : 'Ubicar'}
                 </button>
               </div>
