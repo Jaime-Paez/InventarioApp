@@ -1698,7 +1698,9 @@ function RandomInspectionAdminTable({
     }
 
     if (action === 'aprobar') {
-      body.no_encontrado_a_temporal = draft?.aTemporal !== false
+      const candidates = getNotFoundCandidates(item)
+      const defaultATemporal = candidates.locations.length > 0 || candidates.whole || Number(item?.en_temporal || 0) > 0
+      body.no_encontrado_a_temporal = draft?.aTemporal ?? defaultATemporal
     }
 
     if (action === 'aprobar' && changedFromCount) {
@@ -2952,7 +2954,6 @@ function RandomInspectionAdminTable({
         const firstCount = item?.cantidad_primer_conteo == null ? null : Number.parseInt(String(item.cantidad_primer_conteo), 10) || 0
         const perLocationDraft = draft?.porUbicacion || null
         const verifiableLocations = perLocationDraft ? getVerifiableLocations(item) : []
-        const aTemporal = draft?.aTemporal !== false
         const notFoundCandidates = getNotFoundCandidates(item)
         // Ya paso a TEMPORAL al contar ("No lo encontre"): desmarcar = descontarlo.
         const enTemporal = Number(item?.en_temporal || 0)
@@ -2960,6 +2961,8 @@ function RandomInspectionAdminTable({
         // ("se esperaba 1 y no lo encontro"); el ajuste sigue usando `expected`.
         const expectedShown = expected + enTemporal
         const hasNotFoundCandidates = notFoundCandidates.locations.length > 0 || notFoundCandidates.whole || enTemporal > 0
+        // Marcada por defecto solo si algo no se encontro; si no, el admin la activa a mano.
+        const aTemporal = draft?.aTemporal ?? hasNotFoundCandidates
         const locations = Array.isArray(item?.ubicaciones_conteo) ? item.ubicaciones_conteo : []
         // Ubicaciones originales que el admin quito: quedan en 0 (se vacian).
         const removedIds = Array.isArray(draft?.removed) ? draft.removed.map(String) : []
@@ -3545,7 +3548,7 @@ function RandomInspectionAdminTable({
                               <strong>{Number.isFinite(confirmed) ? confirmed : '-'}</strong>
                             </div>
                           </div>
-                          {hasNotFoundCandidates && (
+                          {(
                             <div className="inspection-admin__temporal">
                               <label className="inspection-admin__temporal-check">
                                 <input
