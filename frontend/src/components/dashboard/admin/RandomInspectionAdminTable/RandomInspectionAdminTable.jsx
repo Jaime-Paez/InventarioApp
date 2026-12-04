@@ -1424,6 +1424,11 @@ function RandomInspectionAdminTable({
       ? porEncontrarRows.filter((row) => normalizeId(row?.sucursal_id) === porEncontrarBranchId)
       : porEncontrarRows
   ), [porEncontrarBranchId, porEncontrarRows])
+  // Sin productos "En TEMPORAL" la columna Origen ya no aporta nada: se quita sola.
+  const porEncontrarShowOrigen = useMemo(
+    () => porEncontrarRows.some((row) => row?.origen !== 'no_encontrado'),
+    [porEncontrarRows]
+  )
 
   const selectedBranch = useMemo(() => (
     summaryRows.find((row) => normalizeId(row?.sucursal_id) === normalizeId(selectedBranchId)) || null
@@ -2736,7 +2741,7 @@ function RandomInspectionAdminTable({
                   </button>
                   <ColumnsPanelButton
                     idPrefix="revisiones-por-encontrar"
-                    columns={porEncontrarColumnPrefs.orderedKeys.map((key) => ({ key, header: POR_ENCONTRAR_COLUMNS[key] }))}
+                    columns={porEncontrarColumnPrefs.orderedKeys.filter((key) => key !== 'origen' || porEncontrarShowOrigen).map((key) => ({ key, header: POR_ENCONTRAR_COLUMNS[key] }))}
                     hidden={porEncontrarColumnPrefs.hidden}
                     onToggle={porEncontrarColumnPrefs.toggle}
                     onReset={porEncontrarColumnPrefs.reset}
@@ -2780,10 +2785,10 @@ function RandomInspectionAdminTable({
             />,
             sucursal: <Column field="sucursal_nombre" header="Sucursal" sortable style={{ minWidth: '160px' }} />,
             cantidad: <Column field="cantidad" header="Cantidad" sortable body={(row) => toCount(row?.cantidad)} />,
-            origen: <Column
+            origen: porEncontrarShowOrigen ? <Column
               header="Origen"
               body={(row) => (row?.origen === 'no_encontrado' ? 'No lo encontré' : 'En TEMPORAL')}
-            />,
+            /> : null,
             revision: <Column
               header="Última revisión"
               body={(row) => (row?.revision_codigo ? `${row.revision_codigo}${row?.revision_fecha ? ` · ${formatDateTime(row.revision_fecha)}` : ''}` : '-')}
