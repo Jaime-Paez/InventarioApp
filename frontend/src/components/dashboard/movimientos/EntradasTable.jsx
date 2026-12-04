@@ -126,6 +126,7 @@ const ENTRADAS_ORDERING_MAP = {
   funcional_label: 'funcional',
 }
 
+const COMPRA_LOCAL_COLUMNS_STORAGE_KEY = 'entradas-table-columns-compra-local'
 const COMPRA_LOCAL_COLUMN_ORDER = [
   'proveedor_nombre',
   'factura_referencia',
@@ -280,13 +281,22 @@ function EntradasTable({
 
   const [selectedColumns, setSelectedColumns] = useState(columnsData)
 
-  const compraLocalColumns = useMemo(
-    () =>
-      COMPRA_LOCAL_COLUMN_ORDER
-        .map((key) => columnsData.find((col) => col.nombrevar === key))
-        .filter(Boolean),
-    [columnsData]
-  )
+  // Vista "Compra local": su orden de columnas se guarda aparte (por usuario).
+  const [compraLocalOrder, setCompraLocalOrder] = useState(() => {
+    try {
+      const parsed = JSON.parse(tableLayoutStore.getItem(COMPRA_LOCAL_COLUMNS_STORAGE_KEY) || 'null')
+      return Array.isArray(parsed) ? parsed.filter((key) => typeof key === 'string') : []
+    } catch {
+      return []
+    }
+  })
+
+  const compraLocalColumns = useMemo(() => {
+    const defaults = COMPRA_LOCAL_COLUMN_ORDER.filter((key) => columnsData.some((col) => col.nombrevar === key))
+    const saved = compraLocalOrder.filter((key) => defaults.includes(key))
+    const ordered = [...new Set([...saved, ...defaults])]
+    return ordered.map((key) => columnsData.find((col) => col.nombrevar === key)).filter(Boolean)
+  }, [columnsData, compraLocalOrder])
 
   const activeColumns = subtypeFilter === 'compra_local' ? compraLocalColumns : selectedColumns
   const [productHoverCard, setProductHoverCard] = useState(null)
@@ -730,7 +740,9 @@ function EntradasTable({
 
   const handleResetTable = () => {
     tableLayoutStore.removeItem('entradas-table-columns')
+    tableLayoutStore.removeItem(COMPRA_LOCAL_COLUMNS_STORAGE_KEY)
     tableLayoutStore.removeItem('entradas-table-state-v2')
+    setCompraLocalOrder([])
     setSelectedColumns(columnsData)
     clearFilter()
     setTableResetKey((k) => k + 1)
@@ -805,6 +817,14 @@ function EntradasTable({
 
   const handleOrderChange = (event) => {
     const columnOrder = (Array.isArray(event?.columns) ? event.columns : []).map((col) => col.props.field)
+    if (subtypeFilter === 'compra_local') {
+      const nextOrder = columnOrder.filter(Boolean)
+      if (nextOrder.length) {
+        setCompraLocalOrder(nextOrder)
+        tableLayoutStore.setItemNow(COMPRA_LOCAL_COLUMNS_STORAGE_KEY, JSON.stringify(nextOrder))
+      }
+      return
+    }
     const sorted = columnOrder.map((field) => selectedColumns.find((col) => col.nombrevar === field)).filter(Boolean)
     if (sorted.length) {
       setSelectedColumns(sorted)
