@@ -127,6 +127,7 @@ const ENTRADAS_ORDERING_MAP = {
 }
 
 const COMPRA_LOCAL_COLUMNS_STORAGE_KEY = 'entradas-table-columns-compra-local'
+const COMPRA_LOCAL_HIDDEN_STORAGE_KEY = 'entradas-table-columns-compra-local-hidden'
 const COMPRA_LOCAL_COLUMN_ORDER = [
   'proveedor_nombre',
   'factura_referencia',
@@ -291,12 +292,27 @@ function EntradasTable({
     }
   })
 
-  const compraLocalColumns = useMemo(() => {
+  // Campos ocultos de la vista Compra local (tambien se guardan por usuario).
+  const [compraLocalHidden, setCompraLocalHidden] = useState(() => {
+    try {
+      const parsed = JSON.parse(tableLayoutStore.getItem(COMPRA_LOCAL_HIDDEN_STORAGE_KEY) || 'null')
+      return Array.isArray(parsed) ? parsed.filter((key) => typeof key === 'string') : []
+    } catch {
+      return []
+    }
+  })
+
+  const compraLocalAllColumns = useMemo(() => {
     const defaults = COMPRA_LOCAL_COLUMN_ORDER.filter((key) => columnsData.some((col) => col.nombrevar === key))
     const saved = compraLocalOrder.filter((key) => defaults.includes(key))
     const ordered = [...new Set([...saved, ...defaults])]
     return ordered.map((key) => columnsData.find((col) => col.nombrevar === key)).filter(Boolean)
   }, [columnsData, compraLocalOrder])
+
+  const compraLocalColumns = useMemo(
+    () => compraLocalAllColumns.filter((col) => !compraLocalHidden.includes(col.nombrevar)),
+    [compraLocalAllColumns, compraLocalHidden]
+  )
 
   const activeColumns = subtypeFilter === 'compra_local' ? compraLocalColumns : selectedColumns
   const [productHoverCard, setProductHoverCard] = useState(null)
@@ -741,6 +757,8 @@ function EntradasTable({
   const handleResetTable = () => {
     tableLayoutStore.removeItem('entradas-table-columns')
     tableLayoutStore.removeItem(COMPRA_LOCAL_COLUMNS_STORAGE_KEY)
+    tableLayoutStore.removeItem(COMPRA_LOCAL_HIDDEN_STORAGE_KEY)
+    setCompraLocalHidden([])
     tableLayoutStore.removeItem('entradas-table-state-v2')
     setCompraLocalOrder([])
     setSelectedColumns(columnsData)
@@ -808,6 +826,14 @@ function EntradasTable({
   }
 
   const handleCheckboxChangeColumn = (column) => {
+    if (subtypeFilter === 'compra_local') {
+      const next = compraLocalHidden.includes(column.nombrevar)
+        ? compraLocalHidden.filter((key) => key !== column.nombrevar)
+        : [...compraLocalHidden, column.nombrevar]
+      setCompraLocalHidden(next)
+      tableLayoutStore.setItemNow(COMPRA_LOCAL_HIDDEN_STORAGE_KEY, JSON.stringify(next))
+      return
+    }
     const next = selectedColumns.some((item) => item.nombrevar === column.nombrevar)
       ? selectedColumns.filter((item) => item.nombrevar !== column.nombrevar)
       : [...selectedColumns, column]
@@ -1461,7 +1487,7 @@ function EntradasTable({
       cols.push({ key: 'estado_nombre', header: 'Estado' })
     }
     return cols
-  }, [selectedColumns])
+  }, [activeColumns])
 
   const getExportValue = useCallback((row, field) => {
     if (field === 'producto_codigo') {
@@ -1861,14 +1887,16 @@ function EntradasTable({
             </button>
           </div>
 
-          {columnsData.map((col) => (
+          {(subtypeFilter === 'compra_local' ? compraLocalAllColumns : columnsData).map((col) => (
             <div key={col.nombrevar} className="p-field-checkbox" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0' }}>
               <Checkbox
                 inputId={`entradas-col-${col.nombrevar}`}
                 name="entradas-columns"
                 value={col}
                 onChange={() => handleCheckboxChangeColumn(col)}
-                checked={selectedColumns.some((item) => item.nombrevar === col.nombrevar)}
+                checked={subtypeFilter === 'compra_local'
+                  ? !compraLocalHidden.includes(col.nombrevar)
+                  : selectedColumns.some((item) => item.nombrevar === col.nombrevar)}
               />
               <label htmlFor={`entradas-col-${col.nombrevar}`}>{col.header}</label>
             </div>
