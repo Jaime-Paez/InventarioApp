@@ -2901,3 +2901,23 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
   background: rgba(255, 255, 255, 0.04);
   color: #fff;
 }
+
+/* Dropdowns de ubicacion en la revision: el nombre va completo en una sola linea (sin partirse en dos). */
+.inspection-admin__dialog .quick-actions__receive-location-row--review .quick-actions__receive-dropdown-trigger span,
+.inspection-admin__verify-locations .quick-actions__receive-location-row--review .quick-actions__receive-dropdown-trigger span,
+.inspection-admin__relocate .quick-actions__receive-location-row--review .quick-actions__receive-dropdown-trigger span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font-size: 0.95rem;
+}
+
+.inspection-admin__dialog .quick-actions__receive-location-row--review .quick-actions__receive-dropdown-trigger,
+.inspection-admin__verify-locations .quick-actions__receive-location-row--review .quick-actions__receive-dropdown-trigger,
+.inspection-admin__relocate .quick-actions__receive-location-row--review .quick-actions__receive-dropdown-trigger {
+  padding-left: 14px;
+  padding-right: 12px;
+}
