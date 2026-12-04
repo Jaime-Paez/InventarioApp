@@ -10,7 +10,7 @@ from uuid import uuid4
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
-from django.db.models import Case, Count, F, IntegerField, Max, Q, Sum, Value, When
+from django.db.models import Case, Count, Exists, F, IntegerField, Max, OuterRef, Q, Sum, Value, When
 from django.http import JsonResponse
 from django.utils import timezone
 from rest_framework import status
@@ -7541,9 +7541,21 @@ class RandomInspectionAdminInProgressAPIView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
         allowed_branch_ids = _get_allowed_inventory_branch_ids_for_user(request.user)
-        queryset = InspeccionAleatoriaDiaria.objects.exclude(
-            estado=InspeccionAleatoriaDiaria.Estados.COMPLETADA
-        ).filter(disculpada=False)
+        # Siguen en la lista las no enviadas y las ya enviadas que tienen
+        # productos esperando que el administrador los verifique.
+        por_verificar = InspeccionAleatoriaItem.objects.filter(
+            inspeccion_id=OuterRef("pk"),
+            estado_revision=InspeccionAleatoriaItem.EstadosRevision.NO_COINCIDE,
+            verificacion_estado=InspeccionAleatoriaItem.EstadosVerificacion.PENDIENTE,
+        )
+        queryset = (
+            InspeccionAleatoriaDiaria.objects.annotate(_por_verificar=Exists(por_verificar))
+            .filter(
+                Q(_por_verificar=True)
+                | ~Q(estado=InspeccionAleatoriaDiaria.Estados.COMPLETADA)
+            )
+            .filter(disculpada=False)
+        )
         if allowed_branch_ids is not None:
             queryset = queryset.filter(items__sucursal_id__in=sorted(allowed_branch_ids))
         inspections = list(
