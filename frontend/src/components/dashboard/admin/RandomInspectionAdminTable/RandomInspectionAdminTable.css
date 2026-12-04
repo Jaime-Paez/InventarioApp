@@ -2695,7 +2695,11 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
 }
 
 .inspection-admin__verify-location-field--add {
-  align-items: start;
+  align-items: center;
+}
+
+.inspection-admin__verify-location-field--add input {
+  text-align: center;
 }
 
 .inspection-admin__verify-add-body {
@@ -2710,10 +2714,99 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
 
 .inspection-admin__verify-add-actions {
   display: flex;
+  justify-content: flex-end;
   gap: 8px;
 }
 
 .inspection-admin__verify-locations .inspection-admin__add-location-btn {
   width: 100%;
   justify-content: center;
+}
+
+/* Ubicar: las unidades van a la derecha de los dropdowns. */
+.inspection-admin__ubicar-where {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 170px;
+  gap: 16px;
+  align-items: start;
+}
+
+.inspection-admin__ubicar-where-main {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.inspection-admin__ubicar-qty {
+  display: grid;
+  gap: 8px;
+}
+
+.inspection-admin__ubicar-qty-label {
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.inspection-admin__ubicar-qty .inspection-admin__ubicar-qty-row {
+  display: grid;
+  gap: 8px;
+}
+
+.inspection-admin__ubicar-qty .inspection-admin__ubicar-qty-row input {
+  width: 100%;
+  min-height: 48px;
+  text-align: center;
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+@media (max-width: 640px) {
+  .inspection-admin__ubicar-where {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Secciones separadas con una linea y titulos mas grandes (Ubicar y verificacion). */
+.inspection-admin__ubicar-step + .inspection-admin__ubicar-step,
+.inspection-admin__ubicar-facts + .inspection-admin__ubicar-step {
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+}
+
+.inspection-admin__ubicar-step-title {
+  font-size: 1.1rem;
+}
+
+.inspection-admin__section-title {
+  font-size: 1rem;
+}
+
+.inspection-admin__verify-locations,
+.inspection-admin__temporal,
+.inspection-admin__relocate,
+.quick-actions__inspection-stage:has(.inspection-admin__section-title) .quick-actions__inspection-stage-meta,
+.quick-actions__inspection-stage:has(.inspection-admin__section-title) .quick-actions__inspection-summary-row {
+  margin-top: 6px;
+}
+
+.inspection-admin__verify-locations,
+.inspection-admin__temporal {
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+}
+
+.quick-actions__inspection-stage:has(.inspection-admin__section-title) .quick-actions__inspection-stage-meta,
+.quick-actions__inspection-stage:has(.inspection-admin__section-title) .quick-actions__inspection-summary-row {
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+}
+
+.quick-actions__inspection-overlay.dark .inspection-admin__verify-locations,
+.quick-actions__inspection-overlay.dark .inspection-admin__temporal,
+.quick-actions__inspection-overlay.dark .quick-actions__inspection-stage:has(.inspection-admin__section-title) .quick-actions__inspection-stage-meta,
+.quick-actions__inspection-overlay.dark .quick-actions__inspection-stage:has(.inspection-admin__section-title) .quick-actions__inspection-summary-row {
+  border-top-color: var(--color-border-dark, #384451);
 }

@@ -2876,7 +2876,9 @@ function RandomInspectionAdminTable({
                 </div>
 
                 <div className="inspection-admin__ubicar-step">
-                  <span className="inspection-admin__ubicar-step-title">¿Dónde va?</span>
+                  <span className="inspection-admin__ubicar-step-title">¿Dónde va y cuántas unidades?</span>
+                  <div className="inspection-admin__ubicar-where">
+                    <div className="inspection-admin__ubicar-where-main">
                   <div className="quick-actions__receive-location-row quick-actions__receive-location-row--review">
                   <ReceiveDropdown
                     label="Bodega"
@@ -2916,10 +2918,9 @@ function RandomInspectionAdminTable({
                     <i className="pi pi-map-marker" aria-hidden="true" />
                     <span>{destino.length ? destino.join(' › ') : 'Elige bodega, división y subdivisión'}</span>
                   </div>
-                </div>
-
-                <div className="inspection-admin__ubicar-step">
-                  <span className="inspection-admin__ubicar-step-title">¿Cuántas unidades?</span>
+                    </div>
+                    <div className="inspection-admin__ubicar-qty">
+                      <span className="inspection-admin__ubicar-qty-label">Unidades</span>
                   <div className="inspection-admin__ubicar-qty-row">
                     <input
                       type="number"
@@ -2933,6 +2934,8 @@ function RandomInspectionAdminTable({
                     <button type="button" className="inspection-admin__ubicar-all" onClick={() => setUbicarForm((prev) => ({ ...prev, cantidad: String(disponible) }))} disabled={ubicarSaving || cantidad === disponible}>
                       {`Todas (${disponible})`}
                     </button>
+                  </div>
+                    </div>
                   </div>
                   <small className="inspection-admin__ubicar-hint">
                     {cantidad > disponible
@@ -3068,7 +3071,7 @@ function RandomInspectionAdminTable({
 
                     <article className="quick-actions__inspection-stage">
                       <div className="quick-actions__inspection-stage-copy">
-                        <p className="quick-actions__inspection-stage-kicker">Código a verificar</p>
+                        <p className="quick-actions__inspection-stage-kicker inspection-admin__section-title">Código a verificar</p>
                         <h5>{String(item?.producto_codigo || '').trim() || `Producto ${item?.producto_id || ''}`}</h5>
                         {!!String(item?.producto_nombre || '').trim() && (
                           <p className="quick-actions__inspection-stage-name">{String(item.producto_nombre).trim()}</p>
@@ -3089,6 +3092,7 @@ function RandomInspectionAdminTable({
                           </small>
                         </div>
                         <div className="quick-actions__inspection-stage-meta-block">
+                          <p className="quick-actions__inspection-stage-kicker inspection-admin__section-title">Conteo por ubicación</p>
                           {locations.length ? (
                             <div className="quick-actions__inspection-location-list">
                               {locations.map((location, index) => {
@@ -3326,7 +3330,7 @@ function RandomInspectionAdminTable({
                       ) : (
                         <>
                           <div className="inspection-admin__verify-locations">
-                            <p className="quick-actions__inspection-stage-kicker">Cantidad real confirmada por ubicación</p>
+                            <p className="quick-actions__inspection-stage-kicker inspection-admin__section-title">Cantidad real confirmada por ubicación</p>
                             {perLocationDraft ? (
                               <>
                               {perLocationValues.map((location, index) => (
@@ -3500,7 +3504,8 @@ function RandomInspectionAdminTable({
                                     <input
                                       type="text"
                                       inputMode="numeric"
-                                      placeholder="Cantidad"
+                                      placeholder="0"
+                                      aria-label="Cantidad"
                                       value={draft.addCantidad || ''}
                                       onChange={(event) => patchDraft({ addCantidad: String(event.target.value || '').replace(/\D+/g, '').slice(0, 5) })}
                                       disabled={busy}
