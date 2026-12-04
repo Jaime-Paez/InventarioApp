@@ -2801,8 +2801,7 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
   margin-top: 6px;
 }
 
-.inspection-admin__verify-locations,
-.inspection-admin__temporal {
+.inspection-admin__verify-locations {
   padding-top: 14px;
   border-top: 1px solid var(--color-border);
 }
@@ -2814,7 +2813,6 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
 }
 
 .quick-actions__inspection-overlay.dark .inspection-admin__verify-locations,
-.quick-actions__inspection-overlay.dark .inspection-admin__temporal,
 .quick-actions__inspection-overlay.dark .quick-actions__inspection-stage:has(.inspection-admin__section-title) .quick-actions__inspection-stage-meta,
 .quick-actions__inspection-overlay.dark .quick-actions__inspection-stage:has(.inspection-admin__section-title) .quick-actions__inspection-summary-row {
   border-top-color: var(--color-border-dark, #384451);
