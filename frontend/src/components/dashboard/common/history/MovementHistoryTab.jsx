@@ -56,6 +56,53 @@ function MovementHistoryTab({ token, movimientoId, isOpen, entityLabel = '', ini
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, movimientoId, token, onError])
 
+  if (distribucion) {
+    // Compra local: la pantalla es solo la tabla de llegada y envios.
+    return (
+      <section className="create-user__section">
+        <div className="entity-reminders__head">
+          <div>
+            <p className="create-user__eyebrow">Envíos</p>
+            <h4>{entityLabel ? `Envíos de ${entityLabel}` : 'Envíos'}</h4>
+          </div>
+        </div>
+        <div className="movimientos-history__distribucion">
+      <div className="movimientos-history__distribucion-scroll">
+        <table className="movimientos-history__distribucion-table">
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Descripción</th>
+              <th>Llegó</th>
+              <th>{distribucion.sucursal || 'Se quedó'}</th>
+              {distribucion.sucursales.map((suc) => (
+                <th key={suc.nombre} data-title={suc.documentos.length ? `Traslado: ${suc.documentos.join(', ')}` : undefined}>
+                  {suc.nombre}
+                  {suc.documentos.length > 0 && <small>{suc.documentos.join(', ')}</small>}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {distribucion.filas.map((fila) => (
+              <tr key={fila.codigo}>
+                <td>{fila.codigo}</td>
+                <td>{fila.nombre}</td>
+                <td><strong>{fila.llegaron}</strong></td>
+                <td>{fila.se_quedaron || '-'}</td>
+                {distribucion.sucursales.map((suc) => (
+                  <td key={suc.nombre}>{fila.envios[suc.nombre] || '-'}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+      </section>
+    )
+  }
+
   return (
     <section className="create-user__section entity-reminders">
       <div className="entity-reminders__head">
@@ -68,42 +115,6 @@ function MovementHistoryTab({ token, movimientoId, isOpen, entityLabel = '', ini
       <div className="entity-reminders__pane entity-reminders__pane--list entity-reminders__table-wrap">
         {loading && <p className="entity-reminders__empty">Cargando historial...</p>}
         {!loading && error && !distribucion && <p className="entity-reminders__empty">{error}</p>}
-        {distribucion && (
-          <div className="movimientos-history__distribucion">
-            <p className="create-user__eyebrow">Llegada y envíos a sucursales</p>
-            <div className="movimientos-history__distribucion-scroll">
-              <table className="movimientos-history__distribucion-table">
-                <thead>
-                  <tr>
-                    <th>Código</th>
-                    <th>Descripción</th>
-                    <th>Llegó</th>
-                    <th>{distribucion.sucursal || 'Se quedó'}</th>
-                    {distribucion.sucursales.map((suc) => (
-                      <th key={suc.nombre} data-title={suc.documentos.length ? `Traslado: ${suc.documentos.join(', ')}` : undefined}>
-                        {suc.nombre}
-                        {suc.documentos.length > 0 && <small>{suc.documentos.join(', ')}</small>}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {distribucion.filas.map((fila) => (
-                    <tr key={fila.codigo}>
-                      <td>{fila.codigo}</td>
-                      <td>{fila.nombre}</td>
-                      <td><strong>{fila.llegaron}</strong></td>
-                      <td>{fila.se_quedaron || '-'}</td>
-                      {distribucion.sucursales.map((suc) => (
-                        <td key={suc.nombre}>{fila.envios[suc.nombre] || '-'}</td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
         {!loading && !error && !events.length && !distribucion && (
           <p className="entity-reminders__empty">Este registro todavia no tiene historial.</p>
         )}

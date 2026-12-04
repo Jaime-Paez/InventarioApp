@@ -3270,7 +3270,7 @@ const appendBranchIfMissing = (resolvedBranches, existingBranchIds, branchIdRaw,
                 className={`create-user__tab ${activeTab === 'historial' ? 'create-user__tab--active' : ''}`}
                 onClick={() => setActiveTab('historial')}
               >
-                Historial
+                {formData.compraDistribucion || (selectedSubTipoName.includes('compra') && !isTraslado) ? 'Envíos' : 'Historial'}
               </button>
             )}
           </div>
