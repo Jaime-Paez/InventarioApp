@@ -11711,9 +11711,7 @@ function ImportacionesTable({ token, user, moduleActions, status: statusProp, is
   const importacionProductBodyTemplate = useCallback((rowData) => {
     const productos = Array.isArray(rowData?.productos) ? rowData.productos : []
     if (!productos.length) return <span style={{ color: '#9ca3af' }}>-</span>
-    const visible = productos.slice(0, 3)
-    const hasMore = productos.length > 3
-    const codesText = visible.map((p) => p.oem || p.codigo).join(', ') + (hasMore ? '...' : '')
+    const codesText = productos.map((p) => p.oem || p.codigo).join(', ')
     return (
       <div className="movimientos-table__product-cell">
         <div className="movimientos-table__product-lines">
