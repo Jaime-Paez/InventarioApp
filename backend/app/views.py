@@ -5098,13 +5098,8 @@ class RandomInspectionRespondAPIView(APIView):
                 ],
             )
 
-            # "No lo encontre": sus unidades pasan ya a TEMPORAL (sin ajuste).
-            for item in inspection_items:
-                if item.no_encontrado or any(
-                    isinstance(entry, dict) and entry.get("no_encontrado")
-                    for entry in (item.conteo_ubicaciones if isinstance(item.conteo_ubicaciones, list) else [])
-                ):
-                    _not_found_to_temporal_on_count(item, request.user)
+            # "No lo encontre" ya NO pasa solo a TEMPORAL al contar: eso lo decide
+            # el administrador al verificar (casilla "va a pasar a POR ENCONTRAR").
 
             if "nota_general" in request.data:
                 nota_general = _normalize_text(request.data.get("nota_general"))
@@ -6225,7 +6220,7 @@ class RandomInspectionVerifyItemAPIView(APIView):
                         .first()
                     )
                 # "No lo encontre" -> TEMPORAL (salvo que el admin lo desmarque).
-                raw_a_temporal = request.data.get("no_encontrado_a_temporal", True)
+                raw_a_temporal = request.data.get("no_encontrado_a_temporal", False)
                 a_temporal = str(raw_a_temporal).strip().lower() not in {"false", "0", "no", ""}
                 temporal_plan = None
                 temporal_moved = None

@@ -1698,9 +1698,7 @@ function RandomInspectionAdminTable({
     }
 
     if (action === 'aprobar') {
-      const candidates = getNotFoundCandidates(item)
-      const defaultATemporal = candidates.locations.length > 0 || candidates.whole || Number(item?.en_temporal || 0) > 0
-      body.no_encontrado_a_temporal = draft?.aTemporal ?? defaultATemporal
+      body.no_encontrado_a_temporal = draft?.aTemporal === true
     }
 
     if (action === 'aprobar' && changedFromCount) {
@@ -2960,9 +2958,8 @@ function RandomInspectionAdminTable({
         // Solo para mostrar: lo que paso a TEMPORAL al contar se esperaba ahi
         // ("se esperaba 1 y no lo encontro"); el ajuste sigue usando `expected`.
         const expectedShown = expected + enTemporal
-        const hasNotFoundCandidates = notFoundCandidates.locations.length > 0 || notFoundCandidates.whole || enTemporal > 0
-        // Marcada por defecto solo si algo no se encontro; si no, el admin la activa a mano.
-        const aTemporal = draft?.aTemporal ?? hasNotFoundCandidates
+        // Nada pasa a POR ENCONTRAR solo: el admin marca la casilla.
+        const aTemporal = draft?.aTemporal === true
         const locations = Array.isArray(item?.ubicaciones_conteo) ? item.ubicaciones_conteo : []
         // Ubicaciones originales que el admin quito: quedan en 0 (se vacian).
         const removedIds = Array.isArray(draft?.removed) ? draft.removed.map(String) : []
