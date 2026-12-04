@@ -375,6 +375,11 @@ function RandomInspectionAdminTable({
   const [porEncontrarLoading, setPorEncontrarLoading] = useState(false)
   const [porEncontrarSearch, setPorEncontrarSearch] = useState('')
   const [porEncontrarBusyKey, setPorEncontrarBusyKey] = useState('')
+  // Ubicar: el admin elige la ubicacion y cuantas unidades saca de TEMPORAL.
+  const [ubicarRow, setUbicarRow] = useState(null)
+  const [ubicarOptions, setUbicarOptions] = useState({ loading: false, error: false, options: [] })
+  const [ubicarForm, setUbicarForm] = useState({ bodega: '', division: '', subdivision: '', cantidad: '' })
+  const [ubicarSaving, setUbicarSaving] = useState(false)
   const [expandedRevisionId, setExpandedRevisionId] = useState('')
   // Detalle de una revision: resumen arriba y productos abajo (con scroll),
   // en una ventana que se mueve, maximiza y cambia de tamano como las demas.
@@ -1194,6 +1199,64 @@ function RandomInspectionAdminTable({
       setPorEncontrarBusyKey('')
     }
   }, [loadPorEncontrar, loadPorEncontrarCount, notifyError, token])
+
+  const openUbicar = useCallback((row) => {
+    setUbicarRow(row)
+    setUbicarForm({ bodega: '', division: '', subdivision: '', cantidad: String(toCount(row?.cantidad) || '') })
+    setUbicarOptions({ loading: true, error: false, options: [] })
+    authFetch(`${API_URL}/inventario/subdivisiones/?page_size=2000&sucursal_id=${encodeURIComponent(row?.sucursal_id)}`, {}, token)
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error('error'))))
+      .then((payload) => {
+        const list = Array.isArray(payload) ? payload : (Array.isArray(payload?.results) ? payload.results : [])
+        const specials = new Set(['TEMPORAL', 'POR UBICAR'])
+        const options = list
+          .map((subdivision) => ({
+            id: normalizeId(subdivision?.id),
+            nombre: String(subdivision?.nombre || '').trim(),
+            divisionId: normalizeId(subdivision?.division?.id),
+            divisionNombre: String(subdivision?.division?.nombre || '').trim(),
+            bodegaId: normalizeId(subdivision?.division?.bodega?.id),
+            bodegaNombre: String(subdivision?.division?.bodega?.nombre || '').trim(),
+          }))
+          .filter((option) => option.id && !specials.has(option.divisionNombre.toUpperCase()))
+        setUbicarOptions({ loading: false, error: false, options })
+      })
+      .catch(() => setUbicarOptions({ loading: false, error: true, options: [] }))
+  }, [token])
+
+  const submitUbicar = useCallback(async () => {
+    if (!ubicarRow) return
+    setUbicarSaving(true)
+    try {
+      const response = await authFetch(
+        `${API_URL}/recordatorios/inspeccion-aleatoria/admin/por-encontrar/`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            accion: 'ubicar',
+            sucursal_id: ubicarRow.sucursal_id,
+            producto_id: ubicarRow.producto_id,
+            subdivision_id: ubicarForm.subdivision,
+            cantidad: Number.parseInt(ubicarForm.cantidad, 10) || 0,
+          }),
+        },
+        token
+      )
+      const payload = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        throw new Error(String(payload?.detail || '').trim() || 'No se pudo ubicar el producto.')
+      }
+      setUbicarRow(null)
+      await loadPorEncontrar({ silent: true })
+      void loadPorEncontrarCount()
+      void loadSummary({ silent: true })
+    } catch (error) {
+      notifyError(error?.message || 'No se pudo ubicar el producto.')
+    } finally {
+      setUbicarSaving(false)
+    }
+  }, [loadPorEncontrar, loadPorEncontrarCount, loadSummary, notifyError, token, ubicarForm, ubicarRow])
 
   useEffect(() => {
     if (view === 'por_encontrar') void loadPorEncontrar()
@@ -2715,6 +2778,17 @@ function RandomInspectionAdminTable({
                 const busyKey = `${row?.sucursal_id}-${row?.producto_id}`
                 const isConfirmed = porEncontrarEstado === 'temporal'
                 return canUpdate ? (
+                  <>
+                  {!isConfirmed && (
+                    <button
+                      type="button"
+                      className="inspection-admin__action inspection-admin__action--approve"
+                      disabled={Boolean(porEncontrarBusyKey)}
+                      onClick={() => openUbicar(row)}
+                    >
+                      Ubicar
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="inspection-admin__action"
@@ -2724,6 +2798,7 @@ function RandomInspectionAdminTable({
                     {porEncontrarBusyKey === busyKey ? <Loader2 size={13} /> : null}
                     {isConfirmed ? 'Devolver a por encontrar' : 'Va en TEMPORAL'}
                   </button>
+                  </>
                 ) : null
               }}
             />,
@@ -2731,6 +2806,91 @@ function RandomInspectionAdminTable({
           </DataTable>
         </div>
       )}
+
+      {ubicarRow && (() => {
+        const all = ubicarOptions.options
+        const uniqueBy = (list, idKey, nameKey) => {
+          const seen = new Map()
+          list.forEach((option) => {
+            if (option[idKey] && !seen.has(option[idKey])) seen.set(option[idKey], { id: option[idKey], nombre: option[nameKey] || '-' })
+          })
+          return [...seen.values()].sort((left, right) => left.nombre.localeCompare(right.nombre, 'es', { numeric: true }))
+        }
+        const bodegas = uniqueBy(all, 'bodegaId', 'bodegaNombre')
+        const divisiones = uniqueBy(all.filter((option) => option.bodegaId === ubicarForm.bodega), 'divisionId', 'divisionNombre')
+        const subdivisiones = all
+          .filter((option) => option.divisionId === ubicarForm.division)
+          .map((option) => ({ id: option.id, nombre: option.nombre || '-' }))
+          .sort((left, right) => left.nombre.localeCompare(right.nombre, 'es', { numeric: true }))
+        const disponible = toCount(ubicarRow?.cantidad)
+        const cantidad = Number.parseInt(ubicarForm.cantidad, 10) || 0
+        const loadingLabel = ubicarOptions.loading ? 'Cargando...' : ubicarOptions.error ? 'No se pudieron cargar' : null
+        const valid = Boolean(ubicarForm.subdivision) && cantidad > 0 && cantidad <= disponible
+        return (
+          <div className="quick-actions__inspection-move-overlay" onMouseDown={() => { if (!ubicarSaving) setUbicarRow(null) }}>
+            <div className="quick-actions__inspection-move-card" role="dialog" aria-modal="true" onMouseDown={(event) => event.stopPropagation()}>
+              <div className="quick-actions__inspection-move-warning">
+                <i className="pi pi-map-marker" aria-hidden="true" />
+                <div>
+                  <strong>{`Ubicar ${String(ubicarRow?.producto_codigo || '').trim()}`}</strong>
+                  <p>{`${String(ubicarRow?.sucursal_nombre || '').trim()}: hay ${disponible} u. en TEMPORAL. Elige la ubicación y cuántas unidades pasan ahí; el total de la sucursal no cambia.`}</p>
+                </div>
+              </div>
+              <div className="inspection-admin__relocate-cascade">
+                <CascadeDropdown
+                  placeholder={loadingLabel || 'Bodega'}
+                  searchPlaceholder="Buscar bodega"
+                  options={bodegas}
+                  valueId={ubicarForm.bodega}
+                  getOptionLabel={(option) => option.nombre}
+                  onSelect={(option) => setUbicarForm((prev) => ({ ...prev, bodega: option.id, division: '', subdivision: '' }))}
+                  disabled={ubicarSaving || Boolean(loadingLabel)}
+                  emptyMessage="No hay ubicaciones en esta sucursal."
+                />
+                <CascadeDropdown
+                  placeholder="División"
+                  searchPlaceholder="Buscar división"
+                  options={divisiones}
+                  valueId={ubicarForm.division}
+                  getOptionLabel={(option) => option.nombre}
+                  onSelect={(option) => setUbicarForm((prev) => ({ ...prev, division: option.id, subdivision: '' }))}
+                  disabled={ubicarSaving || !ubicarForm.bodega}
+                  emptyMessage="Elige primero la bodega."
+                />
+                <CascadeDropdown
+                  placeholder="Subdivisión"
+                  searchPlaceholder="Buscar subdivisión"
+                  options={subdivisiones}
+                  valueId={ubicarForm.subdivision}
+                  getOptionLabel={(option) => option.nombre}
+                  onSelect={(option) => setUbicarForm((prev) => ({ ...prev, subdivision: option.id }))}
+                  disabled={ubicarSaving || !ubicarForm.division}
+                  emptyMessage="Elige primero la división."
+                />
+              </div>
+              <label className="inspection-admin__ubicar-qty">
+                <span>{`Cantidad (máx. ${disponible})`}</span>
+                <input
+                  type="number"
+                  min="1"
+                  max={disponible}
+                  value={ubicarForm.cantidad}
+                  onChange={(event) => setUbicarForm((prev) => ({ ...prev, cantidad: event.target.value }))}
+                  disabled={ubicarSaving}
+                />
+              </label>
+              <div className="quick-actions__inspection-move-actions">
+                <button type="button" className="quick-actions__inspection-btn quick-actions__inspection-btn--ghost" onClick={() => setUbicarRow(null)} disabled={ubicarSaving}>
+                  Cancelar
+                </button>
+                <button type="button" className="quick-actions__inspection-btn quick-actions__inspection-btn--primary" onClick={() => void submitUbicar()} disabled={!valid || ubicarSaving}>
+                  {ubicarSaving ? 'Guardando...' : 'Ubicar'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )
+      })()}
 
       {view === 'diferencias' && expandedRevisionId && renderRevisionDetail()}
 

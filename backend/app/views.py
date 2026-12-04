@@ -7734,6 +7734,8 @@ class RandomInspectionAdminPorEncontrarAPIView(APIView):
                 {"detail": "No tienes acceso a esta sucursal."},
                 status=status.HTTP_403_FORBIDDEN,
             )
+        if _normalize_text(request.data.get("accion")).lower() == "ubicar":
+            return self._ubicar(request, sucursal_id, producto_id)
         confirmar = request.data.get("confirmar")
         confirmar = True if confirmar is None else str(confirmar).strip().lower() in {"1", "true", "si", "yes"}
         if confirmar:
@@ -7745,6 +7747,75 @@ class RandomInspectionAdminPorEncontrarAPIView(APIView):
         else:
             TemporalConfirmado.objects.filter(sucursal_id=sucursal_id, producto_id=producto_id).delete()
         return Response({"ok": True, "confirmado": confirmar}, status=status.HTTP_200_OK)
+
+
+    def _ubicar(self, request, sucursal_id, producto_id):
+        """El administrador saca de TEMPORAL la cantidad que quiera y la pone
+        en la ubicacion que elija (el total de la sucursal no cambia)."""
+        from types import SimpleNamespace
+
+        from inventario.por_ubicar import get_temporal_subdivision, is_special_subdivision
+
+        quantity = _normalize_int(request.data.get("cantidad"), 0)
+        if quantity <= 0:
+            return Response(
+                {"detail": "Ingresa una cantidad mayor a 0."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        with transaction.atomic():
+            target = (
+                SubDivision.objects.select_related("division__bodega")
+                .filter(
+                    pk=_normalize_int(request.data.get("subdivision_id"), 0),
+                    division__bodega__sucursal_id=sucursal_id,
+                )
+                .first()
+            )
+            if target is None:
+                return Response(
+                    {"detail": "Elige una ubicacion de esta sucursal."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if is_special_subdivision(target):
+                return Response(
+                    {"detail": "Elige una ubicacion definitiva (no TEMPORAL ni POR UBICAR)."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            temporal = get_temporal_subdivision(sucursal_id, create=False)
+            available = 0
+            if temporal is not None:
+                available = sum(
+                    int(value or 0)
+                    for value in Inventario.objects.select_for_update()
+                    .filter(producto_id=producto_id, subdivision_id=int(temporal.id), cantidad__gt=0)
+                    .values_list("cantidad", flat=True)
+                )
+            if quantity > available:
+                return Response(
+                    {"detail": f"En TEMPORAL solo hay {available} unidad(es) de este producto."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            moved = _take_from_temporal(
+                SimpleNamespace(sucursal_id=sucursal_id, producto_id=producto_id),
+                quantity,
+                target,
+            )
+            last_item = (
+                InspeccionAleatoriaItem.objects.filter(sucursal_id=sucursal_id, producto_id=producto_id)
+                .order_by("-id")
+                .first()
+            )
+            if last_item is not None:
+                _record_random_inspection_audit(
+                    last_item,
+                    request.user,
+                    f"Por encontrar: {moved} u. salieron de TEMPORAL a {_subdivision_label(target)}.",
+                    {"cantidad": int(moved), "subdivision_id": int(target.id)},
+                )
+            drop_recounts_located_from_temporal(
+                sucursal_id=sucursal_id, producto_ids=[producto_id], actor_user=request.user
+            )
+        return Response({"ok": True, "cantidad": int(moved)}, status=status.HTTP_200_OK)
 
 
 class RandomInspectionAdminItemsAPIView(APIView):

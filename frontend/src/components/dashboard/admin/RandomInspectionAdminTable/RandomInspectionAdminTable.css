@@ -2565,3 +2565,20 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
 .inspection-admin__config-threshold-field .inspection-admin__send-qty {
   width: 90px;
 }
+
+.inspection-admin__ubicar-qty {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 4px;
+  font-weight: 600;
+}
+
+.inspection-admin__ubicar-qty input {
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-size: 1rem;
+  max-width: 160px;
+}
