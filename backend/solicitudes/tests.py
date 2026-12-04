@@ -246,3 +246,12 @@ class ApoyoSeSumaTests(PedidosRepetidosBase):
         self.assertEqual(sorted(flat_rows[0]["usuarios_pidieron"]), ["Ana Perez", "Luis Mora"])
         pedidos = flat_rows[0]["repetidos"][0]["pedidos"]
         self.assertEqual([(p["usuario"], p["es_apoyo"]) for p in pedidos], [("Ana Perez", False), ("Luis Mora", True)])
+
+
+class PendienteNoSeCompararConAceptadasTests(PedidosRepetidosBase):
+    def test_pendiente_no_cuenta_pedido_si_la_otra_ya_esta_aceptada(self):
+        original = self._crear(self.ana, [{"producto_id": self.producto.id, "cantidad": 1}])
+        revisar = self._client(self.ana).post(f"{BASE}{original['id']}/revisar/", {"referencias": []}, format="json")
+        self.assertEqual(revisar.status_code, 200, revisar.data)
+        nueva = self._crear(self.luis, [{"producto_id": self.producto.id, "cantidad": 1}])
+        self.assertEqual(nueva["repetidos"], [])

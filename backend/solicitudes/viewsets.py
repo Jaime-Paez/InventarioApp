@@ -1275,6 +1275,11 @@ class SolicitudViewSet(viewsets.ModelViewSet):
                         continue
                     if group_code and str(other.grupo_codigo or "").strip() == group_code:
                         continue
+                    # Una pendiente y una ya aceptada no se comparan entre si (la
+                    # aceptada ya esta atendida, solo falta importarla). Dentro de
+                    # Aceptados si se ven entre si (apoyos incluidos).
+                    if {row.estado, other.estado} == {Solicitud.Estado.SOLICITADO, Solicitud.Estado.REVISADO}:
+                        continue
                     matches[other.pk] = other
             if not matches:
                 continue
