@@ -192,9 +192,9 @@
 }
 
 .quick-actions__review-badge--active {
-  background: #fef3c7;
-  color: #92400e;
-  border-color: #fcd34d;
+  background: #dbeafe;
+  color: #1e40af;
+  border-color: #93c5fd;
 }
 
 .quick-actions__review-badge--idle {
