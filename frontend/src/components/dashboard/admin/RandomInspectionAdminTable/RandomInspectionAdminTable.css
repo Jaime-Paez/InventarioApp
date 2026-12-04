@@ -2508,6 +2508,10 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
 
 /* "No lo encontre" -> TEMPORAL al aprobar (el total no cambia). */
 .inspection-admin__temporal {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: relative;
   margin: 8px 0 4px;
   padding: 8px 12px;
   border: 1px solid rgba(245, 158, 11, 0.45);
@@ -2515,6 +2519,7 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
   background: rgba(245, 158, 11, 0.08);
 }
 .inspection-admin__temporal-check {
+  flex: 1 1 auto;
   display: flex;
   align-items: flex-start;
   gap: 8px;
@@ -2603,26 +2608,28 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
 .inspection-admin__add-location-item { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border: 1px solid #86c79a; background: #e8f6ed; border-radius: 10px; }
 .inspection-admin__add-location-item span { flex: 1 1 auto; font-weight: 700; }
 
-/* Icono "i" con tarjeta al pasar el mouse (tabla sencilla). */
+/* Icono "i" a la derecha, centrado; la tarjeta solo se abre al pasar el mouse por el icono. */
 .inspection-admin__info {
   position: relative;
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
-  margin-left: 6px;
-  vertical-align: middle;
+  justify-content: center;
+  align-self: center;
   cursor: help;
   outline: none;
+  color: #92400e;
 }
 
 .inspection-admin__info > i {
-  font-size: 0.95rem;
+  font-size: 1.1rem;
 }
 
-.inspection-admin__info-card {
+.inspection-admin__info .inspection-admin__info-card {
   display: none;
   position: absolute;
-  left: 0;
-  top: calc(100% + 6px);
+  right: 0;
+  top: calc(100% + 8px);
   z-index: 20;
   width: min(360px, 80vw);
   padding: 8px 10px;
@@ -2636,7 +2643,7 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
 }
 
 .inspection-admin__info:hover .inspection-admin__info-card,
-.inspection-admin__info:focus .inspection-admin__info-card {
+.inspection-admin__info:focus-visible .inspection-admin__info-card {
   display: block;
 }
 
@@ -2662,8 +2669,3 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
   white-space: nowrap;
   font-weight: 700;
 }
-
-.inspection-admin__ubicar-existing { display: flex; flex-wrap: wrap; gap: 6px; }
-.inspection-admin__ubicar-chip { display: inline-flex; align-items: center; gap: 8px; border: 1px solid #aeb6c2; background: #f4f7fb; border-radius: 999px; padding: 6px 12px; cursor: pointer; font-weight: 600; }
-.inspection-admin__ubicar-chip strong { color: #1f6b3a; }
-.inspection-admin__ubicar-chip.is-active { border-color: #86c79a; background: #e8f6ed; }

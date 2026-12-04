@@ -3493,23 +3493,23 @@ function RandomInspectionAdminTable({
                                 <span>
                                   <strong>
                                     Lo que NO SE ENCONTRÓ va a pasar a POR ENCONTRAR
-                                    <span className="inspection-admin__info" tabIndex={0} aria-label="Más información">
-                                      <i className="pi pi-info-circle" aria-hidden="true" />
-                                      <span className="inspection-admin__info-card" role="tooltip">
-                                        <table>
-                                          <thead>
-                                            <tr><th>Casilla</th><th>Qué pasa</th></tr>
-                                          </thead>
-                                          <tbody>
-                                            <tr><td>Marcada (sí)</td><td>Pasa a la pestaña &quot;Por encontrar&quot; y queda pendiente de ponerle ubicación. El total no cambia.</td></tr>
-                                            <tr><td>Desmarcada (no)</td><td>Se descuenta del inventario y queda como faltante abierto.</td></tr>
-                                          </tbody>
-                                        </table>
-                                      </span>
-                                    </span>
                                   </strong>
                                 </span>
                               </label>
+                                          <span className="inspection-admin__info" tabIndex={0} aria-label="Más información">
+                                            <i className="pi pi-info-circle" aria-hidden="true" />
+                                            <span className="inspection-admin__info-card" role="tooltip">
+                                              <table>
+                                                <thead>
+                                                  <tr><th>Casilla</th><th>Qué pasa</th></tr>
+                                                </thead>
+                                                <tbody>
+                                                  <tr><td>Marcada (sí)</td><td>Pasa a la pestaña &quot;Por encontrar&quot; y queda pendiente de ponerle ubicación. El total no cambia.</td></tr>
+                                                  <tr><td>Desmarcada (no)</td><td>Se descuenta del inventario y queda como faltante abierto.</td></tr>
+                                                </tbody>
+                                              </table>
+                                            </span>
+                                          </span>
                             </div>
                           )}
                           <p className="quick-actions__inspection-stage-help">
