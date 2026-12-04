@@ -2825,14 +2825,6 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
   display: none;
 }
 
-/* El input de cantidad tiene el mismo alto que los dropdowns. */
-.inspection-admin__ubicar-qty .inspection-admin__ubicar-qty-row input,
-.inspection-admin__verify-add-side input {
-  height: 80px;
-  min-height: 80px;
-  box-sizing: border-box;
-}
-
 /* Ubicaciones que ya tiene el producto: tarjetas tocables con el estilo de la app. */
 .inspection-admin__ubicar-existing {
   display: grid;
@@ -2922,9 +2914,26 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
   padding-right: 12px;
 }
 
-.inspection-admin__ubicar-of {
-  text-align: center;
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--color-text-secondary);
+
+/* Dropdowns de ubicacion e input de cantidad con exactamente el mismo alto. */
+.inspection-admin__dialog .quick-actions__receive-location-row--review .quick-actions__receive-dropdown-trigger,
+.inspection-admin__verify-locations .quick-actions__receive-location-row--review .quick-actions__receive-dropdown-trigger,
+.inspection-admin__relocate .quick-actions__receive-location-row--review .quick-actions__receive-dropdown-trigger,
+.inspection-admin__ubicar-qty .inspection-admin__ubicar-qty-row input,
+.inspection-admin__verify-location-field--add .inspection-admin__verify-add-side input {
+  box-sizing: border-box;
+  height: 3.25rem;
+  min-height: 3.25rem;
+  max-height: 3.25rem;
+}
+
+.inspection-admin__ubicar-qty.inspection-admin__ubicar-qty,
+.inspection-admin__ubicar-where .inspection-admin__ubicar-qty {
+  margin: 0;
+}
+
+.inspection-admin__ubicar-qty .inspection-admin__ubicar-qty-row input {
+  max-width: none;
+  padding-top: 0;
+  padding-bottom: 0;
 }

@@ -2930,7 +2930,6 @@ function RandomInspectionAdminTable({
                       disabled={ubicarSaving}
                       aria-label="Cantidad a ubicar"
                     />
-                    <small className="inspection-admin__ubicar-of">{`de ${disponible} en TEMPORAL`}</small>
                   </div>
                     </div>
                   </div>
