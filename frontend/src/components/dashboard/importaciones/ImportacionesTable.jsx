@@ -29,6 +29,7 @@ import useUnsavedChangesGuard, { useUnsavedChangesRegistration } from '../common
 import { UnsavedChangesDialog } from '../common/unsavedChanges/unsavedChanges'
 import { isPhoneViewport } from '../../../utils/viewport'
 import MoneyInput from '../common/MoneyInput'
+import ColumnsPanelButton from '../common/ColumnsPanelButton'
 import { REMINDERS_TRANSFER_NOTIFICATION_EVENT } from '../common/reminders/remindersStorage'
 
 const getPortalRoot = () => getAppPortalRoot()
@@ -11307,6 +11308,17 @@ function ImportInputOverflowHover() {
   )
 }
 
+const IMPORTACIONES_FIELD_LABELS = {
+  codigo: 'Código',
+  fecha: 'Fecha',
+  creado_en: 'Fecha de creación',
+  fecha_llegada: 'Fecha de llegada',
+  casa_nombre: 'Casa comercial',
+  estado: 'Estado',
+  dias_entrega_estimados: 'Días est.',
+  productos_resumen: 'Productos',
+}
+
 function ImportacionesTable({ token, user, moduleActions, status: statusProp, isTabActive, pendingOpenBorradorData, onPendingOpenBorradorHandled, pendingOpenDetailsId, pendingOpenDetailsStatus, onPendingOpenDetailsHandled, pendingCreatePrefill, onPendingCreatePrefillHandled }) {
   const toast = useRef(null)
   const tableWrapperRef = useRef(null)
@@ -11361,6 +11373,28 @@ function ImportacionesTable({ token, user, moduleActions, status: statusProp, is
     setColumnOrder(order)
     tableLayoutStore.setItemNow('importaciones-table-columns', JSON.stringify(order))
   }, [])
+  // Campos ocultos, guardados por usuario (el orden va en 'importaciones-table-columns').
+  const [hiddenFields, setHiddenFields] = useState(() => {
+    try {
+      const parsed = JSON.parse(tableLayoutStore.getItem('importaciones-table-columns-hidden') || 'null')
+      return Array.isArray(parsed) ? parsed.filter((field) => typeof field === 'string') : []
+    } catch {
+      return []
+    }
+  })
+  const handleToggleField = useCallback((field) => {
+    setHiddenFields((current) => {
+      const next = current.includes(field) ? current.filter((item) => item !== field) : [...current, field]
+      tableLayoutStore.setItemNow('importaciones-table-columns-hidden', JSON.stringify(next))
+      return next
+    })
+  }, [])
+  const handleResetFields = useCallback(() => {
+    setHiddenFields([])
+    setColumnOrder(importacionesBaseFields)
+    tableLayoutStore.removeItem('importaciones-table-columns-hidden')
+    tableLayoutStore.removeItem('importaciones-table-columns')
+  }, [importacionesBaseFields])
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -11957,6 +11991,15 @@ function ImportacionesTable({ token, user, moduleActions, status: statusProp, is
         >
           <i className="pi pi-refresh" />
         </button>
+        <ColumnsPanelButton
+          idPrefix="importaciones"
+          columns={columnOrder
+            .filter((field) => importacionesBaseFields.includes(field))
+            .map((field) => ({ key: field, header: IMPORTACIONES_FIELD_LABELS[field] || field }))}
+          hidden={hiddenFields}
+          onToggle={handleToggleField}
+          onReset={handleResetFields}
+        />
       </div>
       <div className="users-header__right">
         <span className="users-header__count">Reg. {items.length}</span>
@@ -12184,7 +12227,7 @@ function ImportacionesTable({ token, user, moduleActions, status: statusProp, is
             resizable={false}
           />
           {columnOrder
-            .filter((field) => importacionesBaseFields.includes(field))
+            .filter((field) => importacionesBaseFields.includes(field) && !hiddenFields.includes(field))
             .map((field) => {
               switch (field) {
                 case 'codigo':

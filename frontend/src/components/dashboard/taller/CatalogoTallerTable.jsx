@@ -13,6 +13,8 @@ import '../admin/CreateUsuario/CreateUsuario.css'
 import './Taller.css'
 import { API_URL, authFetch } from '../../../utils/api'
 import { parseApiError } from './tallerConstants'
+import ColumnsPanelButton from '../common/ColumnsPanelButton'
+import { useTableColumnPrefs } from '../../../utils/useTableColumnPrefs'
 
 const SEARCH_DELAY_MS = 300
 
@@ -78,6 +80,27 @@ function CatalogoTallerTable({ token, moduleActions, config }) {
   }, [search])
 
   const sinActivo = Boolean(config.sinActivo)
+  // Campos y orden de columnas, guardados por usuario (una clave por catalogo).
+  const columnDefs = useMemo(() => {
+    const defs = config.columns.map((col) => ({ key: col.field, header: col.header, sortable: true, body: col.body, style: col.style }))
+    if (!sinActivo) {
+      defs.push({
+        key: 'activo',
+        header: 'Estado',
+        sortable: true,
+        body: (row) => <span className={`taller-chip taller-chip--${row.activo ? 'orden' : 'cerrada'}`}>{row.activo ? 'Activo' : 'Inactivo'}</span>,
+        style: { width: 110 },
+      })
+    }
+    return defs
+  }, [config.columns, sinActivo])
+  const columnKeys = useMemo(() => columnDefs.map((col) => col.key), [columnDefs])
+  const columnPrefs = useTableColumnPrefs(
+    `catalogo-${normalize(config.plural || config.title).replace(/[^a-z0-9]+/g, '-')}`,
+    columnKeys
+  )
+  const orderedDefs = columnPrefs.orderedKeys.map((key) => columnDefs.find((col) => col.key === key)).filter(Boolean)
+  const visibleDefs = orderedDefs.filter((col) => !columnPrefs.hidden.includes(col.key))
   const visibles = useMemo(() => rows.filter((row) => {
     if (!sinActivo && !verInactivos && !row.activo) return false
     if (!debounced) return true
@@ -169,6 +192,13 @@ function CatalogoTallerTable({ token, moduleActions, config }) {
         <button className="rounded-icon-btn" type="button" onClick={load} disabled={loading} title="Recargar">
           <i className="pi pi-refresh" />
         </button>
+        <ColumnsPanelButton
+          idPrefix={`catalogo-${config.title}`}
+          columns={orderedDefs}
+          hidden={columnPrefs.hidden}
+          onToggle={columnPrefs.toggle}
+          onReset={columnPrefs.reset}
+        />
         {!sinActivo && (
           <button className={`taller-toggle${verInactivos ? ' is-active' : ''}`} type="button" onClick={() => setVerInactivos((v) => !v)}>
             Ver inactivos
@@ -209,19 +239,14 @@ function CatalogoTallerTable({ token, moduleActions, config }) {
           rows={25}
           rowsPerPageOptions={[10, 25, 50, 100]}
           removableSort
+          reorderableColumns
+          onColReorder={(event) => columnPrefs.setVisibleOrder((event?.columns || []).map((col) => col.props.field))}
           onRowDoubleClick={(event) => openForm(event.data)}
           rowClassName={(row) => `taller-row${sinActivo || row.activo ? '' : ' taller-row--inactive'}`}
         >
-          {config.columns.map((col) => (
-            <Column key={col.field} field={col.field} header={col.header} sortable body={col.body} style={col.style} />
+          {visibleDefs.map((col) => (
+            <Column key={col.key} field={col.key} header={col.header} sortable body={col.body} style={col.style} />
           ))}
-          {!sinActivo && <Column
-            field="activo"
-            header="Estado"
-            sortable
-            body={(row) => <span className={`taller-chip taller-chip--${row.activo ? 'orden' : 'cerrada'}`}>{row.activo ? 'Activo' : 'Inactivo'}</span>}
-            style={{ width: 110 }}
-          />}
         </DataTable>
       </div>
 

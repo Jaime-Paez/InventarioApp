@@ -10,6 +10,8 @@ import { API_URL, authFetch } from '../../../utils/api'
 import { formatDateTime } from '../../../utils/dateFormat'
 import OrdenTallerModal from './OrdenTallerModal'
 import GarantiaDialog from './GarantiaDialog'
+import ColumnsPanelButton from '../common/ColumnsPanelButton'
+import { useTableColumnPrefs } from '../../../utils/useTableColumnPrefs'
 import { ESTADO_FILTROS, estadoInfo, formatMoney, formatOrdenNumero, parseApiError } from './tallerConstants'
 import { TallerDialogsOcultos } from './tallerDialogContext'
 
@@ -161,6 +163,25 @@ function OrdenesTallerTable({ token, user, moduleActions, isTabActive }) {
     )
   }
 
+  // Campos y orden de columnas, guardados por usuario.
+  const columnDefs = [
+  { key: 'numero', header: 'N° orden', sortable: true, body: (row) => formatOrdenNumero(row.numero), style: { minWidth: 90 } },
+  { key: 'numero_pedido', header: 'Pedido', sortable: true, body: (row) => row.numero_pedido || '-', style: { minWidth: 80 } },
+  { key: 'estado', header: 'Estado', sortable: true, body: estadoBody, style: { minWidth: 220 } },
+  { key: 'placa', header: 'Placa', sortable: true, body: (row) => row.placa || '-', style: { minWidth: 90 } },
+  { key: 'modelo', header: 'Modelo', sortable: true, body: (row) => row.modelo || '-', style: { minWidth: 160 } },
+  { key: 'cliente_nombre', header: 'Cliente', sortable: true, body: (row) => row.cliente_nombre || '-', style: { minWidth: 160 } },
+  { key: 'tecnico', header: 'Técnico', sortable: true, body: (row) => row.tecnico || '-', style: { minWidth: 120 } },
+  { key: 'asesor_nombre', header: 'Asesor', sortable: false, body: (row) => row.asesor_nombre || '-', style: { minWidth: 120 } },
+  { key: 'numero_factura', header: 'Factura', sortable: false, body: (row) => row.numero_factura || '-', style: { minWidth: 100 } },
+  { key: 'total', header: 'Subtotal', sortable: true, body: (row) => formatMoney(row.total), style: { minWidth: 90, textAlign: 'right' } },
+  { key: 'actualizado_en', header: 'Actualizado', sortable: true, body: (row) => formatDateTime(row.actualizado_en), style: { minWidth: 140 } },
+  ]
+  const columnKeys = columnDefs.map((col) => col.key)
+  const columnPrefs = useTableColumnPrefs('ordenes-taller', columnKeys)
+  const orderedDefs = columnPrefs.orderedKeys.map((key) => columnDefs.find((col) => col.key === key)).filter(Boolean)
+  const visibleDefs = orderedDefs.filter((col) => !columnPrefs.hidden.includes(col.key))
+
   const header = (
     <div className="users-header">
       <div className="users-header__left">
@@ -177,6 +198,13 @@ function OrdenesTallerTable({ token, user, moduleActions, isTabActive }) {
         <button className="rounded-icon-btn" type="button" onClick={load} disabled={loading} title="Recargar">
           <i className="pi pi-refresh" />
         </button>
+        <ColumnsPanelButton
+          idPrefix="ordenes-taller"
+          columns={orderedDefs}
+          hidden={columnPrefs.hidden}
+          onToggle={columnPrefs.toggle}
+          onReset={columnPrefs.reset}
+        />
         {AVISOS.map((aviso) => {
           const count = Number(avisos?.[aviso.key] || 0)
           return (
@@ -271,23 +299,17 @@ function OrdenesTallerTable({ token, user, moduleActions, isTabActive }) {
           rowsPerPageOptions={[10, 25, 50, 100]}
           onPage={(event) => { setFirst(event.first); setPageSize(event.rows) }}
           removableSort
+          reorderableColumns
+          onColReorder={(event) => columnPrefs.setVisibleOrder((event?.columns || []).map((col) => col.props.field))}
           sortField={sortField || undefined}
           sortOrder={sortOrder || 0}
           onSort={(event) => { setSortField(event.sortField || null); setSortOrder(event.sortOrder || null) }}
           onRowDoubleClick={(event) => event?.data?.id && setOpenId(event.data.id)}
           rowClassName={() => 'taller-row'}
         >
-          <Column field="numero" header="N° orden" sortable body={(row) => formatOrdenNumero(row.numero)} style={{ minWidth: 90 }} />
-          <Column field="numero_pedido" header="Pedido" sortable body={(row) => row.numero_pedido || '-'} style={{ minWidth: 80 }} />
-          <Column field="estado" header="Estado" sortable body={estadoBody} style={{ minWidth: 220 }} />
-          <Column field="placa" header="Placa" sortable body={(row) => row.placa || '-'} style={{ minWidth: 90 }} />
-          <Column field="modelo" header="Modelo" sortable body={(row) => row.modelo || '-'} style={{ minWidth: 160 }} />
-          <Column field="cliente_nombre" header="Cliente" sortable body={(row) => row.cliente_nombre || '-'} style={{ minWidth: 160 }} />
-          <Column field="tecnico" header="Técnico" sortable body={(row) => row.tecnico || '-'} style={{ minWidth: 120 }} />
-          <Column field="asesor_nombre" header="Asesor" body={(row) => row.asesor_nombre || '-'} style={{ minWidth: 120 }} />
-          <Column field="numero_factura" header="Factura" body={(row) => row.numero_factura || '-'} style={{ minWidth: 100 }} />
-          <Column field="total" header="Subtotal" sortable body={(row) => formatMoney(row.total)} style={{ minWidth: 90, textAlign: 'right' }} />
-          <Column field="actualizado_en" header="Actualizado" sortable body={(row) => formatDateTime(row.actualizado_en)} style={{ minWidth: 140 }} />
+          {visibleDefs.map((col) => (
+            <Column key={col.key} field={col.key} header={col.header} sortable={col.sortable} body={col.body} style={col.style} />
+          ))}
         </DataTable>
       </div>
 
