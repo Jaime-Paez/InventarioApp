@@ -2810,3 +2810,10 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
 .quick-actions__inspection-overlay.dark .quick-actions__inspection-stage:has(.inspection-admin__section-title) .quick-actions__inspection-summary-row {
   border-top-color: var(--color-border-dark, #384451);
 }
+
+/* En la revision de inventario los dropdowns van sin las etiquetas Bodega/Division/Subdivision. */
+.inspection-admin__dialog .quick-actions__receive-location-row--review .quick-actions__receive-location-field > small,
+.inspection-admin__verify-locations .quick-actions__receive-location-row--review .quick-actions__receive-location-field > small,
+.inspection-admin__relocate .quick-actions__receive-location-row--review .quick-actions__receive-location-field > small {
+  display: none;
+}
