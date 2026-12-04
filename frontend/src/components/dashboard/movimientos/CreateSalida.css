@@ -1830,9 +1830,9 @@
   z-index: 36;
   pointer-events: none;
   /* Cuadrado recortado en diagonal: triangulo rectangulo de catetos iguales */
-  width: 104px;
-  height: 104px;
-  padding: 10px 8px 0 10px;
+  width: 78px;
+  height: 78px;
+  padding: 7px 6px 0 8px;
   display: flex;
   align-items: flex-start;
   justify-content: flex-start;
@@ -1851,11 +1851,11 @@
 
 .entrada-details__pending-ribbon-label {
   display: block;
-  max-width: 72px;
+  max-width: 54px;
   white-space: pre-line;
   overflow-wrap: normal;
   text-wrap: balance;
-  font-size: 0.58rem;
+  font-size: 0.52rem;
   line-height: 1.05;
   letter-spacing: 0.005em;
 }
@@ -2074,13 +2074,13 @@
   }
 
   .entrada-details__pending-ribbon {
-    width: 92px;
-    height: 92px;
-    font-size: 0.62rem;
+    width: 70px;
+    height: 70px;
+    font-size: 0.56rem;
   }
 
   .entrada-details__pending-ribbon-label {
-    max-width: 64px;
+    max-width: 50px;
   }
 
   .entrada-details__rejection-reason {
