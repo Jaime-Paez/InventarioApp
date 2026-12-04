@@ -84,6 +84,16 @@ const getNotFoundCandidates = (item) => {
 // Valor del desplegable de sucursales para ver todas a la vez.
 const TODAS_BRANCHES = 'todas'
 
+// Faltante grande (mismos umbrales del aviso de diferencias): se manda solo a POR ENCONTRAR.
+const getBigShortfall = (expected, confirmed, config) => {
+  const umbral = Number.parseInt(String(config?.umbral_aviso_diferencia ?? ''), 10) || 0
+  const porcentaje = Number.parseInt(String(config?.umbral_aviso_porcentaje ?? ''), 10) || 0
+  const shortfall = Number(expected) - Number(confirmed)
+  if (!Number.isFinite(shortfall) || shortfall <= 0 || !umbral || shortfall < umbral) return 0
+  if (porcentaje && Number(expected) > 0 && shortfall * 100 < porcentaje * Number(expected)) return 0
+  return shortfall
+}
+
 // Total correcto pero repartido distinto entre ubicaciones: solo se decide
 // si se aprueba el reparto del revisor o se deja como estaba.
 const isLocationChangeAwaitingDecision = (row) => (
@@ -1698,7 +1708,8 @@ function RandomInspectionAdminTable({
     }
 
     if (action === 'aprobar') {
-      body.no_encontrado_a_temporal = draft?.aTemporal === true
+      const bigShortfall = getBigShortfall(Number(item?.cantidad_esperada || 0), body.cantidad_confirmada, configData)
+      body.no_encontrado_a_temporal = draft?.aTemporal ?? bigShortfall > 0
     }
 
     if (action === 'aprobar' && changedFromCount) {
@@ -1766,7 +1777,7 @@ function RandomInspectionAdminTable({
     } finally {
       setVerifyWizardSubmitting(false)
     }
-  }, [token, verifyWizardDecisions, verifyWizardDrafts, verifyWizardIndex, verifyWizardItems, notifySuccess])
+  }, [token, verifyWizardDecisions, verifyWizardDrafts, verifyWizardIndex, verifyWizardItems, notifySuccess, configData])
 
     // Todas las sucursales (con o sin revisores asignados) -- el modo
   // "Division" del envio manual necesita poder elegir cualquiera de ellas,
@@ -2958,8 +2969,9 @@ function RandomInspectionAdminTable({
         // Solo para mostrar: lo que paso a TEMPORAL al contar se esperaba ahi
         // ("se esperaba 1 y no lo encontro"); el ajuste sigue usando `expected`.
         const expectedShown = expected + enTemporal
-        // Nada pasa a POR ENCONTRAR solo: el admin marca la casilla.
-        const aTemporal = draft?.aTemporal === true
+        // Se marca sola solo si el faltante es grande; si no, la marca el admin.
+        const bigShortfall = Number.isFinite(confirmed) ? getBigShortfall(expected, confirmed, configData) : 0
+        const aTemporal = draft?.aTemporal ?? bigShortfall > 0
         const locations = Array.isArray(item?.ubicaciones_conteo) ? item.ubicaciones_conteo : []
         // Ubicaciones originales que el admin quito: quedan en 0 (se vacian).
         const removedIds = Array.isArray(draft?.removed) ? draft.removed.map(String) : []
@@ -3559,7 +3571,9 @@ function RandomInspectionAdminTable({
                                 />
                                 <span>
                                   <strong>
-                                    Lo que NO SE ENCONTRÓ va a pasar a POR ENCONTRAR
+                                    {bigShortfall > 0
+                                      ? `Diferencia grande: las ${bigShortfall} u. que faltan van a pasar a POR ENCONTRAR`
+                                      : 'Lo que NO SE ENCONTRÓ va a pasar a POR ENCONTRAR'}
                                   </strong>
                                 </span>
                               </label>

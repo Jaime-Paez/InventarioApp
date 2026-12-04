@@ -6261,6 +6261,34 @@ class RandomInspectionVerifyItemAPIView(APIView):
                                 f"{temporal_moved['temporal'] or 'TEMPORAL'} (el total no cambia)."
                             )
                             note = f"{note} · {temporal_note}" if note else temporal_note
+                    if a_temporal and temporal_plan is None and int(adjustment["delta_total"]) < 0:
+                        # Diferencia que el admin manda a POR ENCONTRAR: lo que
+                        # falta no se descuenta, pasa a TEMPORAL (el total no cambia).
+                        from inventario.por_ubicar import get_temporal_subdivision
+
+                        faltante_temporal = get_temporal_subdivision(item.sucursal_id)
+                        if faltante_temporal is not None:
+                            faltante_qty = -int(adjustment["delta_total"])
+                            temporal_row, _ = Inventario.objects.select_for_update().get_or_create(
+                                subdivision=faltante_temporal,
+                                producto_id=int(item.producto_id),
+                                referencia="",
+                                defaults={"cantidad": 0},
+                            )
+                            temporal_row.cantidad = int(temporal_row.cantidad or 0) + faltante_qty
+                            temporal_row.save(update_fields=["cantidad"])
+                            adjustment["delta_total"] = int(adjustment["delta_total"]) + faltante_qty
+                            temporal_moved = {
+                                "cantidad": faltante_qty,
+                                "origenes": [],
+                                "temporal": _subdivision_label(faltante_temporal),
+                            }
+                            adjustment["a_temporal"] = temporal_moved
+                            faltante_note = (
+                                f"Diferencia: {faltante_qty} u. pasaron a "
+                                f"{temporal_moved['temporal'] or 'TEMPORAL'} (el total no cambia)."
+                            )
+                            note = f"{note} · {faltante_note}" if note else faltante_note
                     if not a_temporal:
                         # Ya estaba en TEMPORAL (paso al contar) y el admin
                         # decide que no esta: se descuenta de alli.
