@@ -80,6 +80,9 @@ const getNotFoundCandidates = (item) => {
   const whole = Boolean(item?.no_encontrado) && !verifiable.length && expected > 0
   return { verifiable, locations, whole, expected }
 }
+// Valor del desplegable de sucursales para ver todas a la vez.
+const TODAS_BRANCHES = 'todas'
+
 const getNotFoundToTemporalQty = (item, { perLocation = null, confirmed = Number.NaN, enabled = true } = {}) => {
   if (!enabled) return 0
   const { verifiable, locations, whole, expected } = getNotFoundCandidates(item)
@@ -371,10 +374,9 @@ function RandomInspectionAdminTable({
   // "Por encontrar": lo que hay en TEMPORAL y aun no se confirmo que va ahi.
   const [porEncontrarRows, setPorEncontrarRows] = useState([])
   const [porEncontrarCount, setPorEncontrarCount] = useState(0)
-  const [porEncontrarEstado, setPorEncontrarEstado] = useState('por_encontrar')
+  const [porEncontrarBranchId, setPorEncontrarBranchId] = useState('')
   const [porEncontrarLoading, setPorEncontrarLoading] = useState(false)
   const [porEncontrarSearch, setPorEncontrarSearch] = useState('')
-  const [porEncontrarBusyKey, setPorEncontrarBusyKey] = useState('')
   // Ubicar: el admin elige la ubicacion y cuantas unidades saca de TEMPORAL.
   const [ubicarRow, setUbicarRow] = useState(null)
   const [ubicarOptions, setUbicarOptions] = useState({ loading: false, error: false, options: [] })
@@ -1108,6 +1110,7 @@ function RandomInspectionAdminTable({
       setSummaryRows(rows)
       setSelectedBranchId((current) => {
         const currentId = normalizeId(current)
+        if (currentId === TODAS_BRANCHES) return currentId
         if (currentId && rows.some((row) => normalizeId(row?.sucursal_id) === currentId)) {
           return currentId
         }
@@ -1125,7 +1128,7 @@ function RandomInspectionAdminTable({
     }
   }, [canRead, notifyError, token])
 
-  const loadPorEncontrar = useCallback(async ({ silent = false, estado = porEncontrarEstado } = {}) => {
+  const loadPorEncontrar = useCallback(async ({ silent = false } = {}) => {
     if (!token || !canRead) {
       setPorEncontrarRows([])
       setPorEncontrarCount(0)
@@ -1134,7 +1137,7 @@ function RandomInspectionAdminTable({
     if (!silent) setPorEncontrarLoading(true)
     try {
       const response = await authFetch(
-        `${API_URL}/recordatorios/inspeccion-aleatoria/admin/por-encontrar/?estado=${encodeURIComponent(estado)}`,
+        `${API_URL}/recordatorios/inspeccion-aleatoria/admin/por-encontrar/?estado=por_encontrar`,
         {},
         token
       )
@@ -1144,13 +1147,13 @@ function RandomInspectionAdminTable({
       }
       const rows = parseApiList(payload)
       setPorEncontrarRows(rows)
-      if (estado === 'por_encontrar') setPorEncontrarCount(rows.length)
+      setPorEncontrarCount(rows.length)
     } catch (error) {
       if (!silent) notifyError(error?.message || 'No se pudo cargar lo que está por encontrar.')
     } finally {
       if (!silent) setPorEncontrarLoading(false)
     }
-  }, [canRead, notifyError, porEncontrarEstado, token])
+  }, [canRead, notifyError, token])
 
   // Solo el numero de la pestaña (siempre cuenta los "por encontrar").
   const loadPorEncontrarCount = useCallback(async () => {
@@ -1172,33 +1175,6 @@ function RandomInspectionAdminTable({
   useEffect(() => {
     void loadPorEncontrarCount()
   }, [loadPorEncontrarCount])
-
-  // Confirma que el producto SI va en TEMPORAL (sale de la lista) o lo devuelve a por encontrar.
-  const confirmPorEncontrar = useCallback(async (row, confirmar) => {
-    const busyKey = `${row?.sucursal_id}-${row?.producto_id}`
-    setPorEncontrarBusyKey(busyKey)
-    try {
-      const response = await authFetch(
-        `${API_URL}/recordatorios/inspeccion-aleatoria/admin/por-encontrar/`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ sucursal_id: row?.sucursal_id, producto_id: row?.producto_id, confirmar }),
-        },
-        token
-      )
-      const payload = await response.json().catch(() => ({}))
-      if (!response.ok) {
-        throw new Error(String(payload?.detail || '').trim() || 'No se pudo guardar el cambio.')
-      }
-      await loadPorEncontrar({ silent: true })
-      void loadPorEncontrarCount()
-    } catch (error) {
-      notifyError(error?.message || 'No se pudo guardar el cambio.')
-    } finally {
-      setPorEncontrarBusyKey('')
-    }
-  }, [loadPorEncontrar, loadPorEncontrarCount, notifyError, token])
 
   const openUbicar = useCallback((row) => {
     setUbicarRow(row)
@@ -1273,7 +1249,7 @@ function RandomInspectionAdminTable({
     if (!silent) setRevisionItemsLoading(true)
     try {
       const endpoint = new URL(`${API_URL}/recordatorios/inspeccion-aleatoria/admin/items/`)
-      endpoint.searchParams.set('sucursal_id', branchId)
+      if (branchId !== TODAS_BRANCHES) endpoint.searchParams.set('sucursal_id', branchId)
       endpoint.searchParams.set('inspeccion_id', revisionId)
       endpoint.searchParams.set('estado', 'todos')
       endpoint.searchParams.set('page', '1')
@@ -1308,7 +1284,7 @@ function RandomInspectionAdminTable({
     if (!silent) setItemsLoading(true)
     try {
       const endpoint = new URL(`${API_URL}/recordatorios/inspeccion-aleatoria/admin/revisiones/`)
-      endpoint.searchParams.set('sucursal_id', branchId)
+      if (branchId !== TODAS_BRANCHES) endpoint.searchParams.set('sucursal_id', branchId)
       endpoint.searchParams.set('estado', itemsFilter)
       endpoint.searchParams.set('page', String(itemsPage))
       endpoint.searchParams.set('page_size', String(itemsPageSize))
@@ -1407,6 +1383,12 @@ function RandomInspectionAdminTable({
     pendingExpandRevisionRef.current = ''
   }, [selectedBranchId])
 
+  const porEncontrarVisibleRows = useMemo(() => (
+    porEncontrarBranchId
+      ? porEncontrarRows.filter((row) => normalizeId(row?.sucursal_id) === porEncontrarBranchId)
+      : porEncontrarRows
+  ), [porEncontrarBranchId, porEncontrarRows])
+
   const selectedBranch = useMemo(() => (
     summaryRows.find((row) => normalizeId(row?.sucursal_id) === normalizeId(selectedBranchId)) || null
   ), [selectedBranchId, summaryRows])
@@ -1452,7 +1434,7 @@ function RandomInspectionAdminTable({
     setVerifyWizardDecisions({})
     try {
       const endpoint = new URL(`${API_URL}/recordatorios/inspeccion-aleatoria/admin/items/`)
-      endpoint.searchParams.set('sucursal_id', branchId)
+      if (branchId !== TODAS_BRANCHES) endpoint.searchParams.set('sucursal_id', branchId)
       endpoint.searchParams.set('estado', 'pendiente')
       endpoint.searchParams.set('page', '1')
       endpoint.searchParams.set('page_size', '100')
@@ -2387,7 +2369,7 @@ function RandomInspectionAdminTable({
 
       <NotFoundZeroLocations
         token={token}
-        branchId={selectedBranchId}
+        branchId={normalizeId(selectedBranchId) === TODAS_BRANCHES ? '' : selectedBranchId}
         canUpdate={canUpdate}
         isDarkTheme={isDarkTheme}
         notifySuccess={notifySuccess}
@@ -2556,6 +2538,7 @@ function RandomInspectionAdminTable({
                     onChange={(event) => setSelectedBranchId(normalizeId(event.target.value))}
                     aria-label="Sucursal"
                   >
+                    <option value={TODAS_BRANCHES}>Todas las sucursales</option>
                     {summaryRows.map((row) => (
                       <option key={`diff-branch-${normalizeId(row?.sucursal_id)}`} value={normalizeId(row?.sucursal_id)}>
                         {`${String(row?.sucursal_nombre || `Sucursal ${row?.sucursal_id}`).trim()}${Number(row?.pendientes_verificacion) > 0 ? ` (${Number(row.pendientes_verificacion)})` : ''}`}
@@ -2675,7 +2658,7 @@ function RandomInspectionAdminTable({
             </div>
           )}
           <DataTable
-            value={porEncontrarRows}
+            value={porEncontrarVisibleRows}
             dataKey="producto_id"
             header={(
               <div className="users-header">
@@ -2690,6 +2673,19 @@ function RandomInspectionAdminTable({
                     />
                     <i className="pi pi-search search-input-icon" />
                   </div>
+                  <select
+                    className="inspection-admin__head-select"
+                    value={porEncontrarBranchId}
+                    onChange={(event) => setPorEncontrarBranchId(normalizeId(event.target.value))}
+                    aria-label="Sucursal"
+                  >
+                    <option value="">Todas las sucursales</option>
+                    {summaryRows.map((row) => (
+                      <option key={`pe-branch-${normalizeId(row?.sucursal_id)}`} value={normalizeId(row?.sucursal_id)}>
+                        {String(row?.sucursal_nombre || `Sucursal ${row?.sucursal_id}`).trim()}
+                      </option>
+                    ))}
+                  </select>
                   <button
                     className="rounded-icon-btn"
                     type="button"
@@ -2708,7 +2704,7 @@ function RandomInspectionAdminTable({
                   />
                 </div>
                 <div className="users-header__right">
-                  <span className="users-header__count">{`Reg. ${porEncontrarRows.length}`}</span>
+                  <span className="users-header__count">{`Reg. ${porEncontrarVisibleRows.length}`}</span>
                 </div>
               </div>
             )}
@@ -2716,7 +2712,7 @@ function RandomInspectionAdminTable({
             globalFilterFields={['producto_codigo', 'producto_nombre', 'sucursal_nombre', 'revision_codigo']}
             className={`users-datatable users-datatable--compact${porEncontrarLoading ? ' users-datatable--loading-content' : ''}`}
             tableStyle={{ width: '100%' }}
-            emptyMessage={porEncontrarLoading ? ' ' : porEncontrarEstado === 'temporal' ? 'Todavía no has confirmado productos en TEMPORAL.' : 'No hay productos por encontrar.'}
+            emptyMessage={porEncontrarLoading ? ' ' : 'No hay productos por encontrar.'}
             showGridlines
             size="small"
             scrollable
@@ -2761,7 +2757,6 @@ function RandomInspectionAdminTable({
                   <button
                     type="button"
                     className="inspection-admin__action inspection-admin__action--approve"
-                    disabled={Boolean(porEncontrarBusyKey)}
                     onClick={() => openUbicar(row)}
                   >
                     Ubicar
@@ -2793,60 +2788,95 @@ function RandomInspectionAdminTable({
         const cantidad = Number.parseInt(ubicarForm.cantidad, 10) || 0
         const loadingLabel = ubicarOptions.loading ? 'Cargando...' : ubicarOptions.error ? 'No se pudieron cargar' : null
         const valid = Boolean(ubicarForm.subdivision) && cantidad > 0 && cantidad <= disponible
+        const bodegaSel = bodegas.find((option) => option.id === ubicarForm.bodega)
+        const divisionSel = divisiones.find((option) => option.id === ubicarForm.division)
+        const subdivisionSel = subdivisiones.find((option) => option.id === ubicarForm.subdivision)
+        const destino = [bodegaSel, divisionSel, subdivisionSel].filter(Boolean).map((option) => option.nombre)
+        const restante = Math.max(0, disponible - cantidad)
         return (
-          <div className="quick-actions__inspection-move-overlay" onMouseDown={() => { if (!ubicarSaving) setUbicarRow(null) }}>
-            <div className="quick-actions__inspection-move-card" role="dialog" aria-modal="true" onMouseDown={(event) => event.stopPropagation()}>
-              <div className="quick-actions__inspection-move-warning">
-                <i className="pi pi-map-marker" aria-hidden="true" />
+          <div className="inspection-admin__dialog-overlay" onMouseDown={() => { if (!ubicarSaving) setUbicarRow(null) }}>
+            <div className="inspection-admin__dialog inspection-admin__dialog--ubicar" role="dialog" aria-modal="true" aria-label="Ubicar producto" onMouseDown={(event) => event.stopPropagation()}>
+              <header className="inspection-admin__dialog-head">
                 <div>
-                  <strong>{`Ubicar ${String(ubicarRow?.producto_codigo || '').trim()}`}</strong>
-                  <p>{`${String(ubicarRow?.sucursal_nombre || '').trim()}: hay ${disponible} u. en TEMPORAL. Elige la ubicación y cuántas unidades pasan ahí; el total de la sucursal no cambia.`}</p>
+                  <h4>{String(ubicarRow?.producto_codigo || '').trim()}</h4>
+                  <p>{String(ubicarRow?.producto_nombre || '').trim()}</p>
+                </div>
+                <button type="button" className="inspection-admin__dialog-close" aria-label="Cerrar" onClick={() => setUbicarRow(null)} disabled={ubicarSaving}>
+                  <X size={16} />
+                </button>
+              </header>
+              <div className="inspection-admin__dialog-body">
+                <div className="inspection-admin__ubicar-facts">
+                  <div><span>Sucursal</span><strong>{String(ubicarRow?.sucursal_nombre || '-').trim()}</strong></div>
+                  <div><span>En TEMPORAL</span><strong>{`${disponible} u.`}</strong></div>
+                </div>
+
+                <div className="inspection-admin__ubicar-step">
+                  <span className="inspection-admin__ubicar-step-title">¿Dónde va?</span>
+                  <div className="inspection-admin__relocate-cascade">
+                    <CascadeDropdown
+                      placeholder={loadingLabel || 'Bodega'}
+                      searchPlaceholder="Buscar bodega"
+                      options={bodegas}
+                      valueId={ubicarForm.bodega}
+                      getOptionLabel={(option) => option.nombre}
+                      onSelect={(option) => setUbicarForm((prev) => ({ ...prev, bodega: option.id, division: '', subdivision: '' }))}
+                      disabled={ubicarSaving || Boolean(loadingLabel)}
+                      emptyMessage="No hay ubicaciones en esta sucursal."
+                    />
+                    <CascadeDropdown
+                      placeholder="División"
+                      searchPlaceholder="Buscar división"
+                      options={divisiones}
+                      valueId={ubicarForm.division}
+                      getOptionLabel={(option) => option.nombre}
+                      onSelect={(option) => setUbicarForm((prev) => ({ ...prev, division: option.id, subdivision: '' }))}
+                      disabled={ubicarSaving || !ubicarForm.bodega}
+                      emptyMessage="Elige primero la bodega."
+                    />
+                    <CascadeDropdown
+                      placeholder="Subdivisión"
+                      searchPlaceholder="Buscar subdivisión"
+                      options={subdivisiones}
+                      valueId={ubicarForm.subdivision}
+                      getOptionLabel={(option) => option.nombre}
+                      onSelect={(option) => setUbicarForm((prev) => ({ ...prev, subdivision: option.id }))}
+                      disabled={ubicarSaving || !ubicarForm.division}
+                      emptyMessage="Elige primero la división."
+                    />
+                  </div>
+                  <div className={`inspection-admin__ubicar-dest${destino.length === 3 ? ' is-ready' : ''}`}>
+                    <i className="pi pi-map-marker" aria-hidden="true" />
+                    <span>{destino.length ? destino.join(' › ') : 'Elige bodega, división y subdivisión'}</span>
+                  </div>
+                </div>
+
+                <div className="inspection-admin__ubicar-step">
+                  <span className="inspection-admin__ubicar-step-title">¿Cuántas unidades?</span>
+                  <div className="inspection-admin__ubicar-qty-row">
+                    <input
+                      type="number"
+                      min="1"
+                      max={disponible}
+                      value={ubicarForm.cantidad}
+                      onChange={(event) => setUbicarForm((prev) => ({ ...prev, cantidad: event.target.value }))}
+                      disabled={ubicarSaving}
+                      aria-label="Cantidad a ubicar"
+                    />
+                    <button type="button" className="inspection-admin__ubicar-all" onClick={() => setUbicarForm((prev) => ({ ...prev, cantidad: String(disponible) }))} disabled={ubicarSaving || cantidad === disponible}>
+                      {`Todas (${disponible})`}
+                    </button>
+                  </div>
+                  <small className="inspection-admin__ubicar-hint">
+                    {cantidad > disponible
+                      ? `Máximo ${disponible} u.`
+                      : restante > 0
+                        ? `Quedan ${restante} u. en TEMPORAL. El total de la sucursal no cambia.`
+                        : 'Salen todas de TEMPORAL y el producto sale de esta lista. El total de la sucursal no cambia.'}
+                  </small>
                 </div>
               </div>
-              <div className="inspection-admin__relocate-cascade">
-                <CascadeDropdown
-                  placeholder={loadingLabel || 'Bodega'}
-                  searchPlaceholder="Buscar bodega"
-                  options={bodegas}
-                  valueId={ubicarForm.bodega}
-                  getOptionLabel={(option) => option.nombre}
-                  onSelect={(option) => setUbicarForm((prev) => ({ ...prev, bodega: option.id, division: '', subdivision: '' }))}
-                  disabled={ubicarSaving || Boolean(loadingLabel)}
-                  emptyMessage="No hay ubicaciones en esta sucursal."
-                />
-                <CascadeDropdown
-                  placeholder="División"
-                  searchPlaceholder="Buscar división"
-                  options={divisiones}
-                  valueId={ubicarForm.division}
-                  getOptionLabel={(option) => option.nombre}
-                  onSelect={(option) => setUbicarForm((prev) => ({ ...prev, division: option.id, subdivision: '' }))}
-                  disabled={ubicarSaving || !ubicarForm.bodega}
-                  emptyMessage="Elige primero la bodega."
-                />
-                <CascadeDropdown
-                  placeholder="Subdivisión"
-                  searchPlaceholder="Buscar subdivisión"
-                  options={subdivisiones}
-                  valueId={ubicarForm.subdivision}
-                  getOptionLabel={(option) => option.nombre}
-                  onSelect={(option) => setUbicarForm((prev) => ({ ...prev, subdivision: option.id }))}
-                  disabled={ubicarSaving || !ubicarForm.division}
-                  emptyMessage="Elige primero la división."
-                />
-              </div>
-              <label className="inspection-admin__ubicar-qty">
-                <span>{`Cantidad (máx. ${disponible})`}</span>
-                <input
-                  type="number"
-                  min="1"
-                  max={disponible}
-                  value={ubicarForm.cantidad}
-                  onChange={(event) => setUbicarForm((prev) => ({ ...prev, cantidad: event.target.value }))}
-                  disabled={ubicarSaving}
-                />
-              </label>
-              <div className="quick-actions__inspection-move-actions">
+              <div className="inspection-admin__dialog-actions">
                 <button type="button" className="quick-actions__inspection-btn quick-actions__inspection-btn--ghost" onClick={() => setUbicarRow(null)} disabled={ubicarSaving}>
                   Cancelar
                 </button>
@@ -3301,18 +3331,6 @@ function RandomInspectionAdminTable({
                                 />
                                 <span>
                                   <strong>Lo que NO SE ENCONTRÓ va a pasar a POR ENCONTRAR</strong>
-                                  <small>
-                                    {`Marcado (sí): pasa a la pestaña "Por encontrar" y queda pendiente de ponerle ubicación cuando aparezca; el total no cambia. Desmarcado (no): se descuenta del inventario y queda como faltante abierto. `}
-                                    {enTemporal > 0
-                                      ? (aTemporal
-                                        ? `Ahora: ${enTemporal} u. ya están en POR ENCONTRAR desde el conteo. Reenvía el conteo para encontrarlo y devolverle su ubicación.`
-                                        : `Ahora: las ${enTemporal} u. se descuentan de POR ENCONTRAR (queda como faltante abierto).`)
-                                      : aTemporal
-                                      ? (temporalQty
-                                        ? `Ahora: ${temporalQty} u. salen de donde no lo encontraron y quedan en POR ENCONTRAR.`
-                                        : 'Ahora: solo pasa a POR ENCONTRAR lo que quede en 0 donde no lo encontraron.')
-                                      : 'Ahora: lo no encontrado se descuenta del inventario.'}
-                                  </small>
                                 </span>
                               </label>
                             </div>
