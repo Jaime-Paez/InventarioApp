@@ -1218,7 +1218,11 @@ body:has(.dashboard-shell.dark) .p-overlaypanel.table-options-list.p-overlaypane
 }
 
 .movimientos-table__product-main {
+  display: block;
   font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .movimientos-table__product-eye {
