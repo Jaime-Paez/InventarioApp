@@ -4154,7 +4154,10 @@ function QuickActions({
           if (!base) return null
           const total = Number(row?.conteo_max) || 0
           const numero = Number(row?.conteo_numero) || 0
-          return total && numero ? { ...base, label: `${base.label} (${numero}/${total})` } : base
+          if (!total || !numero) return base
+          // Del 2.º conteo en adelante es un reintento (reconteo): 2/3 = reintento 1.
+          const detalle = numero > 1 ? `${numero}/${total} · reintento ${numero - 1}` : `${numero}/${total}`
+          return { ...base, label: `${base.label} (${detalle})` }
         })(),
         onOpen: () => {
           if (typeof onOpenInventoryReviewSection === 'function') {
