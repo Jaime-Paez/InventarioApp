@@ -21,6 +21,7 @@ import RecountWarningDialog from './RecountWarningDialog'
 import NotFoundZeroLocations from './NotFoundZeroLocations'
 import useResizableModal from '../../common/useResizableModal'
 import CascadeDropdown from '../../common/CascadeDropdown'
+import { ReceiveDropdown } from '../../QuickActions/PorGuardar'
 import BlockerNotice from '../../common/BlockerNotice'
 import StaticFieldDisplay from '../../movimientos/StaticFieldDisplay'
 
@@ -2876,37 +2877,40 @@ function RandomInspectionAdminTable({
 
                 <div className="inspection-admin__ubicar-step">
                   <span className="inspection-admin__ubicar-step-title">¿Dónde va?</span>
-                  <div className="inspection-admin__relocate-cascade">
-                    <CascadeDropdown
-                      placeholder={loadingLabel || 'Bodega'}
-                      searchPlaceholder="Buscar bodega"
-                      options={bodegas}
-                      valueId={ubicarForm.bodega}
-                      getOptionLabel={(option) => option.nombre}
-                      onSelect={(option) => setUbicarForm((prev) => ({ ...prev, bodega: option.id, division: '', subdivision: '' }))}
-                      disabled={ubicarSaving || Boolean(loadingLabel)}
-                      emptyMessage="No hay ubicaciones en esta sucursal."
-                    />
-                    <CascadeDropdown
-                      placeholder="División"
-                      searchPlaceholder="Buscar división"
-                      options={divisiones}
-                      valueId={ubicarForm.division}
-                      getOptionLabel={(option) => option.nombre}
-                      onSelect={(option) => setUbicarForm((prev) => ({ ...prev, division: option.id, subdivision: '' }))}
-                      disabled={ubicarSaving || !ubicarForm.bodega}
-                      emptyMessage="Elige primero la bodega."
-                    />
-                    <CascadeDropdown
-                      placeholder="Subdivisión"
-                      searchPlaceholder="Buscar subdivisión"
-                      options={subdivisiones}
-                      valueId={ubicarForm.subdivision}
-                      getOptionLabel={(option) => option.nombre}
-                      onSelect={(option) => setUbicarForm((prev) => ({ ...prev, subdivision: option.id }))}
-                      disabled={ubicarSaving || !ubicarForm.division}
-                      emptyMessage="Elige primero la división."
-                    />
+                  <div className="quick-actions__receive-location-row quick-actions__receive-location-row--review">
+                  <ReceiveDropdown
+                    label="Bodega"
+                    value={ubicarForm.bodega}
+                    placeholder={loadingLabel || 'Selecciona'}
+                    options={bodegas.map((option) => ({ value: option.id, label: option.nombre }))}
+                    onSelect={(id) => setUbicarForm((prev) => ({ ...prev, bodega: id, division: '', subdivision: '' }))}
+                    disabled={ubicarSaving || Boolean(loadingLabel)}
+                    darkMode={isDarkTheme}
+                    emptyMessage="No hay ubicaciones en esta sucursal."
+                    searchPlaceholder="Buscar bodega"
+                  />
+                  <ReceiveDropdown
+                    label="División"
+                    value={ubicarForm.division}
+                    placeholder="Selecciona"
+                    options={divisiones.map((option) => ({ value: option.id, label: option.nombre }))}
+                    onSelect={(id) => setUbicarForm((prev) => ({ ...prev, division: id, subdivision: '' }))}
+                    disabled={ubicarSaving || !ubicarForm.bodega}
+                    darkMode={isDarkTheme}
+                    emptyMessage="Elige primero la bodega."
+                    searchPlaceholder="Buscar división"
+                  />
+                  <ReceiveDropdown
+                    label="Subdivisión"
+                    value={ubicarForm.subdivision}
+                    placeholder="Selecciona"
+                    options={subdivisiones.map((option) => ({ value: option.id, label: option.nombre }))}
+                    onSelect={(id) => setUbicarForm((prev) => ({ ...prev, subdivision: id }))}
+                    disabled={ubicarSaving || !ubicarForm.division}
+                    darkMode={isDarkTheme}
+                    emptyMessage="Elige primero la división."
+                    searchPlaceholder="Buscar subdivisión"
+                  />
                   </div>
                   <div className={`inspection-admin__ubicar-dest${destino.length === 3 ? ' is-ready' : ''}`}>
                     <i className="pi pi-map-marker" aria-hidden="true" />
@@ -3257,36 +3261,39 @@ function RandomInspectionAdminTable({
                                 )
                               }
                               return (
-                                <div className="inspection-admin__relocate-cascade">
-                                  <CascadeDropdown
-                                    placeholder={loadingLabel || 'Bodega'}
-                                    searchPlaceholder="Buscar bodega"
-                                    options={bodegaOptions}
-                                    valueId={draft.reubicarBodega || ''}
-                                    getOptionLabel={(option) => option.nombre}
-                                    onSelect={(option) => updateDraft({ reubicarBodega: option.id, reubicarDivision: '', reubicar: '' })}
+                                <div className="quick-actions__receive-location-row quick-actions__receive-location-row--review">
+                                  <ReceiveDropdown
+                                    label="Bodega"
+                                    value={draft.reubicarBodega || ''}
+                                    placeholder={loadingLabel || 'Selecciona'}
+                                    options={bodegaOptions.map((option) => ({ value: option.id, label: option.nombre }))}
+                                    onSelect={(id) => updateDraft({ reubicarBodega: id, reubicarDivision: '', reubicar: '' })}
                                     disabled={busy || Boolean(loadingLabel)}
+                                    darkMode={isDarkTheme}
                                     emptyMessage="No hay otras ubicaciones en esta sucursal."
+                                    searchPlaceholder="Buscar bodega"
                                   />
-                                  <CascadeDropdown
-                                    placeholder="División"
-                                    searchPlaceholder="Buscar división"
-                                    options={divisionOptions}
-                                    valueId={draft.reubicarDivision || ''}
-                                    getOptionLabel={(option) => option.nombre}
-                                    onSelect={(option) => updateDraft({ reubicarDivision: option.id, reubicar: '' })}
+                                  <ReceiveDropdown
+                                    label="División"
+                                    value={draft.reubicarDivision || ''}
+                                    placeholder="Selecciona"
+                                    options={divisionOptions.map((option) => ({ value: option.id, label: option.nombre }))}
+                                    onSelect={(id) => updateDraft({ reubicarDivision: id, reubicar: '' })}
                                     disabled={busy || !draft.reubicarBodega}
+                                    darkMode={isDarkTheme}
                                     emptyMessage="Esta bodega no tiene otras divisiones."
+                                    searchPlaceholder="Buscar división"
                                   />
-                                  <CascadeDropdown
-                                    placeholder="Subdivisión"
-                                    searchPlaceholder="Buscar subdivisión"
-                                    options={subdivisionOptions}
-                                    valueId={draft.reubicar || ''}
-                                    getOptionLabel={(option) => option.nombre}
-                                    onSelect={(option) => updateDraft({ reubicar: option.id })}
+                                  <ReceiveDropdown
+                                    label="Subdivisión"
+                                    value={draft.reubicar || ''}
+                                    placeholder="Selecciona"
+                                    options={subdivisionOptions.map((option) => ({ value: option.id, label: option.nombre }))}
+                                    onSelect={(id) => updateDraft({ reubicar: id })}
                                     disabled={busy || !draft.reubicarDivision}
+                                    darkMode={isDarkTheme}
                                     emptyMessage="Esta división no tiene otras subdivisiones."
+                                    searchPlaceholder="Buscar subdivisión"
                                   />
                                 </div>
                               )
@@ -3408,13 +3415,11 @@ function RandomInspectionAdminTable({
                               const option = allOptions.find((candidate) => candidate.id === draft.addSub)
                               patchDraft({
                                 extras: [...extras, { id: draft.addSub, label: option?.label || '-', cantidad: addQty }],
-                                addBodega: '', addDivision: '', addSub: '', addCantidad: '',
+                                addBodega: '', addDivision: '', addSub: '', addCantidad: '', addOpen: false,
                               })
                             }
                             return (
                               <div className="inspection-admin__relocate inspection-admin__add-location">
-                                <strong>Agregar ubicación</strong>
-                                <p>Si aparecieron unidades en otra ubicación, elígela y escribe cuántas: se suman ahí y al total confirmado.</p>
                                 {extras.map((extra) => (
                                   <div key={`extra-${itemId}-${extra.id}`} className="inspection-admin__add-location-item">
                                     <span>{extra.label}</span>
@@ -3430,51 +3435,72 @@ function RandomInspectionAdminTable({
                                     </button>
                                   </div>
                                 ))}
-                                <div className="inspection-admin__relocate-cascade">
-                                  <CascadeDropdown
-                                    placeholder={loadingLabel || 'Bodega'}
-                                    searchPlaceholder="Buscar bodega"
-                                    options={bodegaOptions}
-                                    valueId={draft.addBodega || ''}
-                                    getOptionLabel={(option) => option.nombre}
-                                    onSelect={(option) => patchDraft({ addBodega: option.id, addDivision: '', addSub: '' })}
-                                    disabled={busy || Boolean(loadingLabel)}
-                                    emptyMessage="No hay ubicaciones en esta sucursal."
-                                  />
-                                  <CascadeDropdown
-                                    placeholder="División"
-                                    searchPlaceholder="Buscar división"
-                                    options={divisionOptions}
-                                    valueId={draft.addDivision || ''}
-                                    getOptionLabel={(option) => option.nombre}
-                                    onSelect={(option) => patchDraft({ addDivision: option.id, addSub: '' })}
-                                    disabled={busy || !draft.addBodega}
-                                    emptyMessage="Elige primero la bodega."
-                                  />
-                                  <CascadeDropdown
-                                    placeholder="Subdivisión"
-                                    searchPlaceholder="Buscar subdivisión"
-                                    options={subdivisionOptions}
-                                    valueId={draft.addSub || ''}
-                                    getOptionLabel={(option) => option.nombre}
-                                    onSelect={(option) => patchDraft({ addSub: option.id })}
-                                    disabled={busy || !draft.addDivision}
-                                    emptyMessage="Elige primero la división."
-                                  />
-                                </div>
-                                <div className="inspection-admin__ubicar-qty-row">
-                                  <input
-                                    type="text"
-                                    inputMode="numeric"
-                                    placeholder="Cantidad"
-                                    value={draft.addCantidad || ''}
-                                    onChange={(event) => patchDraft({ addCantidad: String(event.target.value || '').replace(/\D+/g, '').slice(0, 5) })}
+                                {!draft.addOpen ? (
+                                  <button
+                                    type="button"
+                                    className="inspection-admin__action inspection-admin__add-location-btn"
+                                    onClick={() => patchDraft({ addOpen: true })}
                                     disabled={busy}
-                                  />
-                                  <button type="button" className="inspection-admin__ubicar-all" onClick={addExtra} disabled={busy || !canAdd}>
-                                    Agregar
+                                  >
+                                    <i className="pi pi-plus" aria-hidden="true" />
+                                    Agregar ubicación
                                   </button>
-                                </div>
+                                ) : (
+                                  <>
+                                    <strong>Agregar ubicación</strong>
+                                      <div className="quick-actions__receive-location-row quick-actions__receive-location-row--review">
+                                      <ReceiveDropdown
+                                        label="Bodega"
+                                        value={draft.addBodega || ''}
+                                        placeholder={loadingLabel || 'Selecciona'}
+                                        options={bodegaOptions.map((option) => ({ value: option.id, label: option.nombre }))}
+                                        onSelect={(id) => patchDraft({ addBodega: id, addDivision: '', addSub: '' })}
+                                        disabled={busy || Boolean(loadingLabel)}
+                                        darkMode={isDarkTheme}
+                                        emptyMessage="No hay ubicaciones en esta sucursal."
+                                        searchPlaceholder="Buscar bodega"
+                                      />
+                                      <ReceiveDropdown
+                                        label="División"
+                                        value={draft.addDivision || ''}
+                                        placeholder="Selecciona"
+                                        options={divisionOptions.map((option) => ({ value: option.id, label: option.nombre }))}
+                                        onSelect={(id) => patchDraft({ addDivision: id, addSub: '' })}
+                                        disabled={busy || !draft.addBodega}
+                                        darkMode={isDarkTheme}
+                                        emptyMessage="Elige primero la bodega."
+                                        searchPlaceholder="Buscar división"
+                                      />
+                                      <ReceiveDropdown
+                                        label="Subdivisión"
+                                        value={draft.addSub || ''}
+                                        placeholder="Selecciona"
+                                        options={subdivisionOptions.map((option) => ({ value: option.id, label: option.nombre }))}
+                                        onSelect={(id) => patchDraft({ addSub: id })}
+                                        disabled={busy || !draft.addDivision}
+                                        darkMode={isDarkTheme}
+                                        emptyMessage="Elige primero la división."
+                                        searchPlaceholder="Buscar subdivisión"
+                                      />
+                                      </div>
+                                    <div className="inspection-admin__ubicar-qty-row">
+                                      <input
+                                        type="text"
+                                        inputMode="numeric"
+                                        placeholder="Cantidad"
+                                        value={draft.addCantidad || ''}
+                                        onChange={(event) => patchDraft({ addCantidad: String(event.target.value || '').replace(/\D+/g, '').slice(0, 5) })}
+                                        disabled={busy}
+                                      />
+                                      <button type="button" className="inspection-admin__ubicar-all" onClick={addExtra} disabled={busy || !canAdd}>
+                                        Agregar
+                                      </button>
+                                      <button type="button" className="inspection-admin__action" onClick={() => patchDraft({ addOpen: false, addBodega: '', addDivision: '', addSub: '', addCantidad: '' })} disabled={busy}>
+                                        Cancelar
+                                      </button>
+                                    </div>
+                                  </>
+                                )}
                               </div>
                             )
                           })()}
