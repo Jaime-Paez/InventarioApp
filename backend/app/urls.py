@@ -78,6 +78,11 @@ urlpatterns = [
         name="recordatorios-inspeccion-aleatoria-admin-revisiones",
     ),
     path(
+        "recordatorios/inspeccion-aleatoria/admin/por-encontrar/",
+        views.RandomInspectionAdminPorEncontrarAPIView.as_view(),
+        name="recordatorios-inspeccion-aleatoria-admin-por-encontrar",
+    ),
+    path(
         "recordatorios/inspeccion-aleatoria/admin/en-curso/",
         views.RandomInspectionAdminInProgressAPIView.as_view(),
         name="recordatorios-inspeccion-aleatoria-admin-en-curso",

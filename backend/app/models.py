@@ -468,6 +468,43 @@ class InspeccionAleatoriaItem(models.Model):
         )
 
 
+class TemporalConfirmado(models.Model):
+    """Producto que el administrador confirmo que SI va en TEMPORAL de una
+    sucursal. Mientras no este confirmado, lo que hay en TEMPORAL se considera
+    "por encontrar" (en Revision de inventario)."""
+
+    sucursal = models.ForeignKey(
+        "inventario.Sucursal",
+        on_delete=models.CASCADE,
+        related_name="temporales_confirmados",
+    )
+    producto = models.ForeignKey(
+        "productos.Producto",
+        on_delete=models.CASCADE,
+        related_name="temporales_confirmados",
+    )
+    confirmado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="temporales_confirmados",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Temporal confirmado"
+        verbose_name_plural = "Temporales confirmados"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["sucursal", "producto"], name="unique_temporal_confirmado_sucursal_producto"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"TemporalConfirmado<{self.sucursal_id}:{self.producto_id}>"
+
+
 class ReposicionConfiguracion(models.Model):
     """Parametros del modelo de reposicion (singleton).
 

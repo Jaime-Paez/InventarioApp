@@ -325,6 +325,15 @@ const ITEMS_COLUMNS = {
   resolucion: 'Resolución',
 }
 const ITEMS_COLUMN_KEYS = Object.keys(ITEMS_COLUMNS)
+const POR_ENCONTRAR_COLUMNS = {
+  producto: 'Producto',
+  sucursal: 'Sucursal',
+  cantidad: 'Cantidad',
+  origen: 'Origen',
+  revision: 'Última revisión',
+  acciones: 'Acciones',
+}
+const POR_ENCONTRAR_COLUMN_KEYS = Object.keys(POR_ENCONTRAR_COLUMNS)
 
 function RandomInspectionAdminTable({
   token,
@@ -335,6 +344,8 @@ function RandomInspectionAdminTable({
 }) {
   const summaryColumnPrefs = useTableColumnPrefs('revisiones-resumen', SUMMARY_COLUMN_KEYS)
   const itemsColumnPrefs = useTableColumnPrefs('revisiones-historial', ITEMS_COLUMN_KEYS)
+  const porEncontrarColumnPrefs = useTableColumnPrefs('revisiones-por-encontrar', POR_ENCONTRAR_COLUMN_KEYS)
+  const porEncontrarWidthHandlers = useMemo(() => makeWidthStateHandlers('revisiones-por-encontrar-table-state'), [])
   const summaryWidthHandlers = useMemo(() => makeWidthStateHandlers('revisiones-resumen-table-state'), [])
   const itemsWidthHandlers = useMemo(() => makeWidthStateHandlers('revisiones-historial-table-state'), [])
   const toast = useRef(null)
@@ -357,6 +368,13 @@ function RandomInspectionAdminTable({
   const [itemsLoading, setItemsLoading] = useState(false)
   const [itemsFilter, setItemsFilter] = useState('todos')
   const [summarySearch, setSummarySearch] = useState('')
+  // "Por encontrar": lo que hay en TEMPORAL y aun no se confirmo que va ahi.
+  const [porEncontrarRows, setPorEncontrarRows] = useState([])
+  const [porEncontrarCount, setPorEncontrarCount] = useState(0)
+  const [porEncontrarEstado, setPorEncontrarEstado] = useState('por_encontrar')
+  const [porEncontrarLoading, setPorEncontrarLoading] = useState(false)
+  const [porEncontrarSearch, setPorEncontrarSearch] = useState('')
+  const [porEncontrarBusyKey, setPorEncontrarBusyKey] = useState('')
   const [expandedRevisionId, setExpandedRevisionId] = useState('')
   // Detalle de una revision: resumen arriba y productos abajo (con scroll),
   // en una ventana que se mueve, maximiza y cambia de tamano como las demas.
@@ -1101,6 +1119,85 @@ function RandomInspectionAdminTable({
       if (!silent) setSummaryLoading(false)
     }
   }, [canRead, notifyError, token])
+
+  const loadPorEncontrar = useCallback(async ({ silent = false, estado = porEncontrarEstado } = {}) => {
+    if (!token || !canRead) {
+      setPorEncontrarRows([])
+      setPorEncontrarCount(0)
+      return
+    }
+    if (!silent) setPorEncontrarLoading(true)
+    try {
+      const response = await authFetch(
+        `${API_URL}/recordatorios/inspeccion-aleatoria/admin/por-encontrar/?estado=${encodeURIComponent(estado)}`,
+        {},
+        token
+      )
+      const payload = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        throw new Error(String(payload?.detail || '').trim() || 'No se pudo cargar lo que está por encontrar.')
+      }
+      const rows = parseApiList(payload)
+      setPorEncontrarRows(rows)
+      if (estado === 'por_encontrar') setPorEncontrarCount(rows.length)
+    } catch (error) {
+      if (!silent) notifyError(error?.message || 'No se pudo cargar lo que está por encontrar.')
+    } finally {
+      if (!silent) setPorEncontrarLoading(false)
+    }
+  }, [canRead, notifyError, porEncontrarEstado, token])
+
+  // Solo el numero de la pestaña (siempre cuenta los "por encontrar").
+  const loadPorEncontrarCount = useCallback(async () => {
+    if (!token || !canRead) return
+    try {
+      const response = await authFetch(
+        `${API_URL}/recordatorios/inspeccion-aleatoria/admin/por-encontrar/?estado=por_encontrar`,
+        {},
+        token
+      )
+      if (!response.ok) return
+      const payload = await response.json().catch(() => ({}))
+      setPorEncontrarCount(parseApiList(payload).length)
+    } catch {
+      // Se conserva el numero anterior.
+    }
+  }, [canRead, token])
+
+  useEffect(() => {
+    void loadPorEncontrarCount()
+  }, [loadPorEncontrarCount])
+
+  // Confirma que el producto SI va en TEMPORAL (sale de la lista) o lo devuelve a por encontrar.
+  const confirmPorEncontrar = useCallback(async (row, confirmar) => {
+    const busyKey = `${row?.sucursal_id}-${row?.producto_id}`
+    setPorEncontrarBusyKey(busyKey)
+    try {
+      const response = await authFetch(
+        `${API_URL}/recordatorios/inspeccion-aleatoria/admin/por-encontrar/`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sucursal_id: row?.sucursal_id, producto_id: row?.producto_id, confirmar }),
+        },
+        token
+      )
+      const payload = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        throw new Error(String(payload?.detail || '').trim() || 'No se pudo guardar el cambio.')
+      }
+      await loadPorEncontrar({ silent: true })
+      void loadPorEncontrarCount()
+    } catch (error) {
+      notifyError(error?.message || 'No se pudo guardar el cambio.')
+    } finally {
+      setPorEncontrarBusyKey('')
+    }
+  }, [loadPorEncontrar, loadPorEncontrarCount, notifyError, token])
+
+  useEffect(() => {
+    if (view === 'por_encontrar') void loadPorEncontrar()
+  }, [loadPorEncontrar, view])
 
   // Productos con diferencia de la revision abierta en "Diferencias".
   const loadRevisionItems = useCallback(async ({ silent = false } = {}) => {
@@ -2134,6 +2231,10 @@ function RandomInspectionAdminTable({
                 ? `Diferencias (${summaryRows.reduce((total, row) => total + (Number(row?.pendientes_verificacion) || 0), 0)})`
                 : 'Diferencias',
             },
+            {
+              key: 'por_encontrar',
+              label: porEncontrarCount > 0 ? `Por encontrar (${porEncontrarCount})` : 'Por encontrar',
+            },
           ].map((option) => (
             <Button
               key={option.key}
@@ -2498,6 +2599,134 @@ function RandomInspectionAdminTable({
               }}
             />,
             resolucion: <Column header="Resolución" body={(revision) => describeRevisionResolution(revision)} />,
+            })}
+          </DataTable>
+        </div>
+      )}
+
+      {view === 'por_encontrar' && (
+        <div className="users-table users-table--card users-table--compact">
+          {porEncontrarLoading && (
+            <div className="spinner-container spinner-container--table">
+              <div className="spinner" />
+            </div>
+          )}
+          <DataTable
+            value={porEncontrarRows}
+            dataKey="producto_id"
+            header={(
+              <div className="users-header">
+                <div className="users-header__left">
+                  <div className="search-input-container">
+                    <input
+                      type="text"
+                      value={porEncontrarSearch}
+                      onChange={(event) => setPorEncontrarSearch(event.target.value)}
+                      className="search-input"
+                      placeholder="Buscar en tabla"
+                    />
+                    <i className="pi pi-search search-input-icon" />
+                  </div>
+                  <div className="transfer-issues-page__type-filter" role="group" aria-label="Filtro">
+                    {[
+                      { key: 'por_encontrar', label: 'Por encontrar' },
+                      { key: 'temporal', label: 'Van en TEMPORAL' },
+                    ].map((option) => (
+                      <Button
+                        key={option.key}
+                        type="button"
+                        label={option.label}
+                        className={`users-topbtn transfer-issues-page__type-btn${porEncontrarEstado === option.key ? ' transfer-issues-page__type-btn--active' : ''}`}
+                        onClick={() => {
+                          setPorEncontrarEstado(option.key)
+                          void loadPorEncontrar({ estado: option.key })
+                        }}
+                        disabled={porEncontrarLoading}
+                      />
+                    ))}
+                  </div>
+                  <button
+                    className="rounded-icon-btn"
+                    type="button"
+                    onClick={() => void loadPorEncontrar()}
+                    disabled={porEncontrarLoading}
+                    aria-label="Recargar"
+                  >
+                    <i className="pi pi-refresh" />
+                  </button>
+                  <ColumnsPanelButton
+                    idPrefix="revisiones-por-encontrar"
+                    columns={porEncontrarColumnPrefs.orderedKeys.map((key) => ({ key, header: POR_ENCONTRAR_COLUMNS[key] }))}
+                    hidden={porEncontrarColumnPrefs.hidden}
+                    onToggle={porEncontrarColumnPrefs.toggle}
+                    onReset={porEncontrarColumnPrefs.reset}
+                  />
+                </div>
+                <div className="users-header__right">
+                  <span className="users-header__count">{`Reg. ${porEncontrarRows.length}`}</span>
+                </div>
+              </div>
+            )}
+            globalFilter={porEncontrarSearch}
+            globalFilterFields={['producto_codigo', 'producto_nombre', 'sucursal_nombre', 'revision_codigo']}
+            className={`users-datatable users-datatable--compact${porEncontrarLoading ? ' users-datatable--loading-content' : ''}`}
+            tableStyle={{ width: '100%' }}
+            emptyMessage={porEncontrarLoading ? ' ' : porEncontrarEstado === 'temporal' ? 'Todavía no has confirmado productos en TEMPORAL.' : 'No hay productos por encontrar.'}
+            showGridlines
+            size="small"
+            scrollable
+            scrollHeight="flex"
+            removableSort
+            reorderableColumns
+            onColReorder={handleColReorder(porEncontrarColumnPrefs)}
+            resizableColumns
+            columnResizeMode="expand"
+            stateStorage="custom"
+            customSaveState={porEncontrarWidthHandlers.save}
+            customRestoreState={porEncontrarWidthHandlers.restore}
+          >
+            {pickColumns(porEncontrarColumnPrefs, {
+            producto: <Column
+              field="producto_codigo"
+              header="Producto"
+              sortable
+              style={{ minWidth: '260px' }}
+              body={(row) => (
+                <div className="inspection-admin__product-cell">
+                  <strong>{String(row?.producto_codigo || '').trim()}</strong>
+                  <span>{String(row?.producto_nombre || '').trim()}</span>
+                </div>
+              )}
+            />,
+            sucursal: <Column field="sucursal_nombre" header="Sucursal" sortable style={{ minWidth: '160px' }} />,
+            cantidad: <Column field="cantidad" header="Cantidad" sortable body={(row) => toCount(row?.cantidad)} />,
+            origen: <Column
+              header="Origen"
+              body={(row) => (row?.origen === 'no_encontrado' ? 'No lo encontré' : 'En TEMPORAL')}
+            />,
+            revision: <Column
+              header="Última revisión"
+              body={(row) => (row?.revision_codigo ? `${row.revision_codigo}${row?.revision_fecha ? ` · ${formatDateTime(row.revision_fecha)}` : ''}` : '-')}
+            />,
+            acciones: <Column
+              header="Acciones"
+              style={{ width: '1%', whiteSpace: 'nowrap' }}
+              body={(row) => {
+                const busyKey = `${row?.sucursal_id}-${row?.producto_id}`
+                const isConfirmed = porEncontrarEstado === 'temporal'
+                return canUpdate ? (
+                  <button
+                    type="button"
+                    className="inspection-admin__action"
+                    disabled={Boolean(porEncontrarBusyKey)}
+                    onClick={() => void confirmPorEncontrar(row, !isConfirmed)}
+                  >
+                    {porEncontrarBusyKey === busyKey ? <Loader2 size={13} /> : null}
+                    {isConfirmed ? 'Devolver a por encontrar' : 'Va en TEMPORAL'}
+                  </button>
+                ) : null
+              }}
+            />,
             })}
           </DataTable>
         </div>

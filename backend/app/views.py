@@ -37,6 +37,7 @@ from .models import (
     InspeccionAleatoriaConfiguracion,
     InspeccionAleatoriaItem,
     ReminderState,
+    TemporalConfirmado,
     UsuarioPreferencia,
 )
 
@@ -7634,6 +7635,116 @@ class RandomInspectionAdminInProgressAPIView(APIView):
             },
             status=status.HTTP_200_OK,
         )
+
+
+class RandomInspectionAdminPorEncontrarAPIView(APIView):
+    """Lo que hay en TEMPORAL y todavia no se confirmo que SI va ahi ("por
+    encontrar"). GET ?estado=por_encontrar (defecto) | temporal (confirmados).
+    POST {sucursal_id, producto_id, confirmar: true|false} confirma que el
+    producto va en TEMPORAL (sale de la lista) o lo devuelve a por encontrar."""
+
+    permission_classes = [IsAuthenticated]
+
+    def _forbidden(self):
+        return Response(
+            {"detail": "No tienes permiso para consultar inspecciones aleatorias."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    def get(self, request):
+        if not _can_verify_random_inspection(request.user):
+            return self._forbidden()
+        estado = _normalize_text(request.query_params.get("estado")).lower() or "por_encontrar"
+        allowed_branch_ids = _get_allowed_inventory_branch_ids_for_user(request.user)
+        rows = Inventario.objects.filter(
+            cantidad__gt=0,
+            subdivision__division__nombre__iexact="TEMPORAL",
+            subdivision__nombre__iexact="TEMPORAL",
+        ).select_related("producto", "subdivision__division__bodega__sucursal")
+        if allowed_branch_ids is not None:
+            rows = rows.filter(subdivision__division__bodega__sucursal_id__in=sorted(allowed_branch_ids))
+        grouped = {}
+        for row in rows:
+            sucursal = row.subdivision.division.bodega.sucursal
+            key = (int(sucursal.id), int(row.producto_id))
+            entry = grouped.setdefault(
+                key,
+                {
+                    "sucursal_id": int(sucursal.id),
+                    "sucursal_nombre": str(sucursal.nombre or ""),
+                    "producto_id": int(row.producto_id),
+                    "producto_codigo": _normalize_text(row.producto.codigo),
+                    "producto_nombre": _normalize_text(row.producto.nombre),
+                    "cantidad": 0,
+                    "referencias": [],
+                },
+            )
+            entry["cantidad"] += int(row.cantidad or 0)
+            if row.referencia and row.referencia not in entry["referencias"]:
+                entry["referencias"].append(row.referencia)
+        confirmed = set(
+            TemporalConfirmado.objects.filter(
+                sucursal_id__in={key[0] for key in grouped},
+                producto_id__in={key[1] for key in grouped},
+            ).values_list("sucursal_id", "producto_id")
+        )
+        wanted_confirmed = estado == "temporal"
+        results = [entry for key, entry in grouped.items() if (key in confirmed) == wanted_confirmed]
+        # Origen: si el revisor lo marco "No lo encontre" en algun conteo.
+        not_found = set()
+        revision_by_key = {}
+        if results:
+            items = (
+                InspeccionAleatoriaItem.objects.filter(
+                    sucursal_id__in={entry["sucursal_id"] for entry in results},
+                    producto_id__in={entry["producto_id"] for entry in results},
+                    no_encontrado=True,
+                )
+                .select_related("inspeccion")
+                .order_by("id")
+            )
+            for item in items:
+                key = (int(item.sucursal_id), int(item.producto_id))
+                not_found.add(key)
+                revision_by_key[key] = {
+                    "codigo": _normalize_text(item.inspeccion.codigo),
+                    "fecha": item.revisado_en.isoformat() if item.revisado_en else "",
+                }
+        for entry in results:
+            key = (entry["sucursal_id"], entry["producto_id"])
+            entry["origen"] = "no_encontrado" if key in not_found else "temporal"
+            entry["revision_codigo"] = revision_by_key.get(key, {}).get("codigo", "")
+            entry["revision_fecha"] = revision_by_key.get(key, {}).get("fecha", "")
+        results.sort(key=lambda entry: (entry["sucursal_nombre"], entry["producto_codigo"]))
+        return Response({"results": results, "count": len(results)}, status=status.HTTP_200_OK)
+
+    def post(self, request):
+        if not _can_verify_random_inspection(request.user):
+            return self._forbidden()
+        sucursal_id = _normalize_int(request.data.get("sucursal_id"), 0)
+        producto_id = _normalize_int(request.data.get("producto_id"), 0)
+        if sucursal_id <= 0 or producto_id <= 0:
+            return Response(
+                {"detail": "Debes enviar `sucursal_id` y `producto_id` validos."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        allowed_branch_ids = _get_allowed_inventory_branch_ids_for_user(request.user)
+        if allowed_branch_ids is not None and sucursal_id not in allowed_branch_ids:
+            return Response(
+                {"detail": "No tienes acceso a esta sucursal."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        confirmar = request.data.get("confirmar")
+        confirmar = True if confirmar is None else str(confirmar).strip().lower() in {"1", "true", "si", "yes"}
+        if confirmar:
+            TemporalConfirmado.objects.get_or_create(
+                sucursal_id=sucursal_id,
+                producto_id=producto_id,
+                defaults={"confirmado_por": request.user},
+            )
+        else:
+            TemporalConfirmado.objects.filter(sucursal_id=sucursal_id, producto_id=producto_id).delete()
+        return Response({"ok": True, "confirmado": confirmar}, status=status.HTTP_200_OK)
 
 
 class RandomInspectionAdminItemsAPIView(APIView):
