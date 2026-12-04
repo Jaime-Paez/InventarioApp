@@ -1662,10 +1662,11 @@ function RandomInspectionAdminTable({
       }
       body.subdivision_id = Number(draft.reubicar)
     } else if (action === 'aprobar' && draft?.porUbicacion) {
+      const removedSubs = (draft.removed || []).map(String)
       const entries = Object.entries(draft.porUbicacion)
       const parsed = entries.map(([subdivisionId, value]) => ({
         subdivision_id: Number(subdivisionId),
-        cantidad: Number.parseInt(String(value ?? '').trim(), 10),
+        cantidad: removedSubs.includes(String(subdivisionId)) ? 0 : Number.parseInt(String(value ?? '').trim(), 10),
       }))
       if (parsed.some((entry) => !Number.isFinite(entry.cantidad) || entry.cantidad < 0)) {
         setVerifyWizardError('Ingresa una cantidad valida en cada ubicacion.')
@@ -1680,16 +1681,20 @@ function RandomInspectionAdminTable({
       }, {})
       changedFromCount = extraEntries.length > 0 || parsed.some((entry) => entry.cantidad !== countedBySubdivision[entry.subdivision_id])
     } else if (action === 'aprobar') {
-      const nextQty = Number.parseInt(String(draft?.cantidad ?? '').trim(), 10)
+      const removedSingle = (draft?.removed || []).map(String)
+      const singleSub = (Array.isArray(item?.ubicaciones_conteo) && item.ubicaciones_conteo.length === 1) ? String(item.ubicaciones_conteo[0]?.subdivision_id ?? '') : ''
+      const originalRemoved = Boolean(singleSub) && removedSingle.includes(singleSub)
+      const nextQty = originalRemoved ? 0 : Number.parseInt(String(draft?.cantidad ?? '').trim(), 10)
       if (!Number.isFinite(nextQty) || nextQty < 0) {
         setVerifyWizardError('Debes ingresar una cantidad valida mayor o igual a cero.')
         return
       }
       const extraEntries = (draft?.extras || []).map((extra) => ({ subdivision_id: Number(extra.id), cantidad: Number(extra.cantidad), nueva: true }))
       body.cantidad_confirmada = nextQty + extraEntries.reduce((total, entry) => total + entry.cantidad, 0)
-      if (extraEntries.length) body.cantidades_por_ubicacion = extraEntries
+      if (originalRemoved) body.cantidades_por_ubicacion = [{ subdivision_id: Number(singleSub), cantidad: 0 }, ...extraEntries]
+      else if (extraEntries.length) body.cantidades_por_ubicacion = extraEntries
       const reportedQty = Number.parseInt(String(item?.cantidad_reportada ?? ''), 10)
-      changedFromCount = extraEntries.length > 0 || (Number.isFinite(reportedQty) && nextQty !== reportedQty)
+      changedFromCount = extraEntries.length > 0 || originalRemoved || (Number.isFinite(reportedQty) && nextQty !== reportedQty)
     }
 
     if (action === 'aprobar') {
@@ -2955,13 +2960,18 @@ function RandomInspectionAdminTable({
         // ("se esperaba 1 y no lo encontro"); el ajuste sigue usando `expected`.
         const expectedShown = expected + enTemporal
         const hasNotFoundCandidates = notFoundCandidates.locations.length > 0 || notFoundCandidates.whole || enTemporal > 0
+        const locations = Array.isArray(item?.ubicaciones_conteo) ? item.ubicaciones_conteo : []
+        // Ubicaciones originales que el admin quito: quedan en 0 (se vacian).
+        const removedIds = Array.isArray(draft?.removed) ? draft.removed.map(String) : []
         const perLocationValues = verifiableLocations.map((location) => {
-          const raw = String(perLocationDraft?.[String(location.subdivision_id)] ?? '').trim()
+          const isRemoved = removedIds.includes(String(location.subdivision_id))
+          const raw = isRemoved ? '0' : String(perLocationDraft?.[String(location.subdivision_id)] ?? '').trim()
           const value = Number.parseInt(raw, 10)
-          const toTemporal = aTemporal && notFoundCandidates.locations.some((candidate) => String(candidate.subdivision_id) === String(location.subdivision_id)) && value === 0
+          const toTemporal = !isRemoved && aTemporal && notFoundCandidates.locations.some((candidate) => String(candidate.subdivision_id) === String(location.subdivision_id)) && value === 0
           return {
             ...location,
             raw,
+            removed: isRemoved,
             value: Number.isFinite(value) ? value : null,
             toTemporal,
             delta: toTemporal ? 0 : Number.isFinite(value) ? value - Number(location.cantidad_sistema) : null,
@@ -2969,13 +2979,14 @@ function RandomInspectionAdminTable({
         })
         const extras = Array.isArray(draft?.extras) ? draft.extras : []
         const extrasTotal = extras.reduce((total, extra) => total + (Number(extra.cantidad) || 0), 0)
-        const confirmedBase = perLocationDraft
+        const singleLocationId = !perLocationDraft && locations?.[0]?.subdivision_id != null && locations.length === 1 ? String(locations[0].subdivision_id) : ''
+        const singleRemoved = Boolean(singleLocationId) && removedIds.includes(singleLocationId)
+        const confirmedBase = singleRemoved ? 0 : perLocationDraft
           ? (perLocationValues.every((location) => location.value != null)
             ? perLocationValues.reduce((total, location) => total + location.value, 0)
             : Number.NaN)
           : Number.parseInt(String(draft?.cantidad ?? '').trim(), 10)
         const confirmed = confirmedBase + extrasTotal
-        const locations = Array.isArray(item?.ubicaciones_conteo) ? item.ubicaciones_conteo : []
         const busy = verifyWizardSubmitting || verifyWizardLoading
         return (
           <div
@@ -3301,7 +3312,7 @@ function RandomInspectionAdminTable({
                             <p className="quick-actions__inspection-stage-kicker inspection-admin__section-title">Cantidad real confirmada por ubicación</p>
                             {perLocationDraft ? (
                               <>
-                              {perLocationValues.map((location, index) => (
+                              {perLocationValues.filter((location) => !location.removed).map((location, index) => (
                                 <label key={`verify-confirm-${itemId}-${location.subdivision_id}`} className="inspection-admin__verify-location-field">
                                   <span>
                                     <strong>{String(location?.label || '-').trim()}</strong>
@@ -3335,10 +3346,24 @@ function RandomInspectionAdminTable({
                                     disabled={busy}
                                     autoFocus={index === 0}
                                   />
+                                  {(extras.length > 0 || perLocationValues.filter((candidate) => !candidate.removed).length > 1) && (
+                                    <button
+                                      type="button"
+                                      className="inspection-admin__dialog-close inspection-admin__verify-remove-original"
+                                      aria-label="Quitar ubicación"
+                                      onClick={(event) => {
+                                        event.preventDefault()
+                                        setVerifyWizardDrafts((prev) => ({ ...prev, [itemId]: { ...(prev[itemId] || {}), removed: [...removedIds, String(location.subdivision_id)] } }))
+                                      }}
+                                      disabled={busy}
+                                    >
+                                      <X size={14} />
+                                    </button>
+                                  )}
                                 </label>
                               ))}
                               </>
-                            ) : (
+                            ) : singleRemoved ? null : (
                               <label className="inspection-admin__verify-location-field">
                                 <span>
                                   <strong>{String(item?.ubicacion_bodega || '').trim() || String(locations?.[0]?.label || item?.encontrado_en?.label || '').trim() || 'Cantidad real confirmada'}</strong>
@@ -3359,7 +3384,34 @@ function RandomInspectionAdminTable({
                                   disabled={busy}
                                   autoFocus
                                 />
+                                {Boolean(singleLocationId) && extras.length > 0 && (
+                                  <button
+                                    type="button"
+                                    className="inspection-admin__dialog-close inspection-admin__verify-remove-original"
+                                    aria-label="Quitar ubicación"
+                                    onClick={(event) => {
+                                      event.preventDefault()
+                                      setVerifyWizardDrafts((prev) => ({ ...prev, [itemId]: { ...(prev[itemId] || {}), removed: [...removedIds, singleLocationId] } }))
+                                    }}
+                                    disabled={busy}
+                                  >
+                                    <X size={14} />
+                                  </button>
+                                )}
                               </label>
+                            )}
+                            {removedIds.length > 0 && (
+                              <div className="inspection-admin__verify-removed">
+                                <span>{`Ubicación quitada (queda en 0): ${removedIds.length}`}</span>
+                                <button
+                                  type="button"
+                                  className="inspection-admin__action"
+                                  onClick={() => setVerifyWizardDrafts((prev) => ({ ...prev, [itemId]: { ...(prev[itemId] || {}), removed: [] } }))}
+                                  disabled={busy}
+                                >
+                                  Restaurar
+                                </button>
+                              </div>
                             )}
                             {(() => {
                             // Agregar una ubicacion nueva donde aparecieron unidades.
@@ -3474,6 +3526,7 @@ function RandomInspectionAdminTable({
                                       onChange={(event) => patchDraft({ addCantidad: String(event.target.value || '').replace(/\D+/g, '').slice(0, 5) })}
                                       disabled={busy}
                                     />
+                                    </div>
                                       <div className="inspection-admin__verify-add-actions">
                                         <button type="button" className="inspection-admin__ubicar-all" onClick={addExtra} disabled={busy || !canAdd}>
                                           Agregar
@@ -3482,7 +3535,6 @@ function RandomInspectionAdminTable({
                                           Cancelar
                                         </button>
                                       </div>
-                                    </div>
                                   </div>
                                 )}
                               </>

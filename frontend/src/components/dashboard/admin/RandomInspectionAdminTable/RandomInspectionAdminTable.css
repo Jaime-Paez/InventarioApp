@@ -3075,3 +3075,34 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
 .quick-actions__inspection-overlay.dark .inspection-admin__verify-locations ~ .quick-actions__inspection-note {
   border-color: var(--color-border-dark, #384451);
 }
+
+/* Quitar una ubicacion original (junto al input) y aviso de restaurar. */
+.inspection-admin__verify-location-field:has(.inspection-admin__verify-remove-original) {
+  grid-template-columns: minmax(0, 1fr) 140px 32px;
+}
+
+.inspection-admin__verify-removed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px dashed var(--color-border);
+  border-radius: 10px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+}
+
+/* Agregar y Cancelar debajo de todo, uno al lado del otro. */
+.inspection-admin__verify-location-field--add > .inspection-admin__verify-add-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.inspection-admin__verify-location-field--add > .inspection-admin__verify-add-actions > button {
+  width: auto;
+  min-width: 120px;
+}
