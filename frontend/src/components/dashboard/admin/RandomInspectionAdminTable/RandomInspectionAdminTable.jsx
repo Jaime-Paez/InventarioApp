@@ -2996,7 +2996,7 @@ function RandomInspectionAdminTable({
                       {item?.no_encontrado && !decision && (
                         <div className="inspection-admin__relocate">
                           <strong>El revisor no lo encontró</strong>
-                          <p>Si sabes dónde está, elige su nueva ubicación: se mueve ahí todo su stock y el total no cambia. Si no, al aprobar sus unidades pasan a TEMPORAL (el total no cambia). Si de verdad no está, desmarca "Lo no encontrado pasa a TEMPORAL" abajo: lo que falte queda como faltante abierto hasta que aparezca.</p>
+                          <p>Si sabes dónde está, elige su nueva ubicación: se mueve ahí todo su stock y el total no cambia. Si no, al aprobar sus unidades pasan a POR ENCONTRAR (el total no cambia). Si de verdad no está, desmarca "Lo que NO SE ENCONTRÓ va a pasar a POR ENCONTRAR" abajo: lo que falte queda como faltante abierto hasta que aparezca.</p>
                           <div className="inspection-admin__relocate-row">
                             {(() => {
                               // Bodega -> Division -> Subdivision con buscador (como en el resto).
@@ -3173,17 +3173,18 @@ function RandomInspectionAdminTable({
                                   disabled={busy}
                                 />
                                 <span>
-                                  <strong>Lo no encontrado pasa a TEMPORAL</strong>
+                                  <strong>Lo que NO SE ENCONTRÓ va a pasar a POR ENCONTRAR</strong>
                                   <small>
+                                    {`Marcado (sí): pasa a la pestaña "Por encontrar" y queda pendiente de ponerle ubicación cuando aparezca; el total no cambia. Desmarcado (no): se descuenta del inventario y queda como faltante abierto. `}
                                     {enTemporal > 0
                                       ? (aTemporal
-                                        ? `${enTemporal} u. ya están en TEMPORAL desde el conteo: el total no cambia. Reenvía el conteo para encontrarlo y devolverle su ubicación.`
-                                        : `Desmarcado: las ${enTemporal} u. se descuentan de TEMPORAL (queda como faltante abierto).`)
+                                        ? `Ahora: ${enTemporal} u. ya están en POR ENCONTRAR desde el conteo. Reenvía el conteo para encontrarlo y devolverle su ubicación.`
+                                        : `Ahora: las ${enTemporal} u. se descuentan de POR ENCONTRAR (queda como faltante abierto).`)
                                       : aTemporal
                                       ? (temporalQty
-                                        ? `${temporalQty} u. salen de donde no lo encontraron y quedan en TEMPORAL: el total no cambia. Cuando aparezca, se mueve de TEMPORAL a su ubicación.`
-                                        : 'Solo pasa a TEMPORAL lo que quede en 0 donde no lo encontraron.')
-                                      : 'Desmarcado: lo no encontrado se descuenta del inventario (queda como faltante abierto).'}
+                                        ? `Ahora: ${temporalQty} u. salen de donde no lo encontraron y quedan en POR ENCONTRAR.`
+                                        : 'Ahora: solo pasa a POR ENCONTRAR lo que quede en 0 donde no lo encontraron.')
+                                      : 'Ahora: lo no encontrado se descuenta del inventario.'}
                                   </small>
                                 </span>
                               </label>
@@ -3194,9 +3195,9 @@ function RandomInspectionAdminTable({
                               ? 'Ingresa la cantidad real que hay en la sucursal.'
                               : adjustment === 0
                                 ? (temporalQty
-                                  ? `El total queda igual: ${temporalQty} u. pasan a TEMPORAL.`
+                                  ? `El total queda igual: ${temporalQty} u. pasan a POR ENCONTRAR.`
                                   : 'Con esta cantidad el inventario queda igual (coincide con lo esperado).')
-                                : `Al aprobar se ${adjustment > 0 ? 'sumarán' : 'restarán'} ${Math.abs(adjustment)} unidad(es) al inventario${temporalQty ? ` y ${temporalQty} u. pasan a TEMPORAL` : ''}.`}
+                                : `Al aprobar se ${adjustment > 0 ? 'sumarán' : 'restarán'} ${Math.abs(adjustment)} unidad(es) al inventario${temporalQty ? ` y ${temporalQty} u. pasan a POR ENCONTRAR` : ''}.`}
                           </p>
                           <label className="quick-actions__inspection-note">
                             <span>Nota de verificación (opcional)</span>
