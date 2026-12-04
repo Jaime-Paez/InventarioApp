@@ -218,6 +218,7 @@ class MovimientoInventarioViewSet(viewsets.ModelViewSet):
 
     def _serialize_table_rows(self, rows):
         payload = []
+        compra_helper = None
         for row in rows:
             is_mapping = isinstance(row, dict)
             movement_id = int((row.get("id") if is_mapping else getattr(row, "id", 0)) or 0)
@@ -317,6 +318,16 @@ class MovimientoInventarioViewSet(viewsets.ModelViewSet):
                     "_sort_estado_priority": _resolve_estado_priority(estado_nombre),
                 }
             )
+            # Compra local: a que sucursales se envio (columna "Enviado a").
+            if (
+                not is_mapping
+                and tipo_nombre.startswith("ent")
+                and "compra" in sub_tipo_nombre
+                and not payload[-1]["es_legado"]
+            ):
+                if compra_helper is None:
+                    compra_helper = MovimientoInventarioSerializer(context={"request": self.request})
+                payload[-1]["compra_enviada_a"] = compra_helper.get_compra_enviada_a(row)
         return payload
 
     @staticmethod
