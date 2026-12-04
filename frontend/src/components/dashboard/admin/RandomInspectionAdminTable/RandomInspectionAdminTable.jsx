@@ -1658,7 +1658,7 @@ function RandomInspectionAdminTable({
         acc[Number(location.subdivision_id)] = Number.parseInt(String(location.cantidad_contada ?? 0), 10) || 0
         return acc
       }, {})
-      changedFromCount = parsed.some((entry) => entry.cantidad !== countedBySubdivision[entry.subdivision_id])
+      changedFromCount = extraEntries.length > 0 || parsed.some((entry) => entry.cantidad !== countedBySubdivision[entry.subdivision_id])
     } else if (action === 'aprobar') {
       const nextQty = Number.parseInt(String(draft?.cantidad ?? '').trim(), 10)
       if (!Number.isFinite(nextQty) || nextQty < 0) {
@@ -1669,7 +1669,7 @@ function RandomInspectionAdminTable({
       body.cantidad_confirmada = nextQty + extraEntries.reduce((total, entry) => total + entry.cantidad, 0)
       if (extraEntries.length) body.cantidades_por_ubicacion = extraEntries
       const reportedQty = Number.parseInt(String(item?.cantidad_reportada ?? ''), 10)
-      changedFromCount = Number.isFinite(reportedQty) && nextQty !== reportedQty
+      changedFromCount = extraEntries.length > 0 || (Number.isFinite(reportedQty) && nextQty !== reportedQty)
     }
 
     if (action === 'aprobar') {

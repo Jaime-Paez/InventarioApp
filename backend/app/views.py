@@ -2933,7 +2933,7 @@ def _valid_location_counts(item):
     return valid
 
 
-def _apply_random_inspection_adjustment(item, cantidad_confirmada, confirmed_by_location=None):
+def _apply_random_inspection_adjustment(item, cantidad_confirmada, confirmed_by_location=None, extra_locations=None):
     """Deja el stock en lo confirmado, medido contra el stock AL CONTAR.
 
     delta = confirmado - stock_al_contar, aplicado al stock actual: asi las
@@ -2956,6 +2956,17 @@ def _apply_random_inspection_adjustment(item, cantidad_confirmada, confirmed_by_
                 ),
             }
             for entry in location_counts
+        ]
+    # Ubicaciones nuevas donde aparecieron unidades (el admin las agrega al
+    # verificar): suman `cantidad_contada` alli, sin restar nada.
+    if extra_locations:
+        location_counts = location_counts + [
+            {
+                "subdivision_id": int(entry["subdivision_id"]),
+                "cantidad_contada": int(entry["cantidad"]),
+                "cantidad_sistema": 0,
+            }
+            for entry in extra_locations
         ]
     applied = 0
     # Lo que ya estaba corregido a mano: cuenta como aplicado pero no mueve
@@ -6132,6 +6143,7 @@ class RandomInspectionVerifyItemAPIView(APIView):
                 # Cantidad confirmada por ubicacion (cuando se conto en varias):
                 # [{subdivision_id, cantidad}]. El total es la suma de ellas.
                 confirmed_by_location = {}
+                extra_locations = {}
                 raw_by_location = request.data.get("cantidades_por_ubicacion")
                 if raw_by_location:
                     if not isinstance(raw_by_location, list):
@@ -6147,6 +6159,18 @@ class RandomInspectionVerifyItemAPIView(APIView):
                             continue
                         subdivision_id = _normalize_int(entry.get("subdivision_id"), 0)
                         quantity = _normalize_int(entry.get("cantidad"), -1)
+                        if entry.get("nueva"):
+                            # Ubicacion agregada por el admin: debe ser de la sucursal.
+                            if quantity < 0 or not SubDivision.objects.filter(
+                                pk=subdivision_id, division__bodega__sucursal_id=int(item.sucursal_id)
+                            ).exists():
+                                return Response(
+                                    {"detail": "Una de las ubicaciones agregadas no es valida para esta sucursal."},
+                                    status=status.HTTP_400_BAD_REQUEST,
+                                )
+                            if quantity > 0:
+                                extra_locations[subdivision_id] = extra_locations.get(subdivision_id, 0) + quantity
+                            continue
                         if subdivision_id not in counted_subdivisions:
                             return Response(
                                 {"detail": "Una de las ubicaciones no pertenece a este conteo."},
@@ -6160,8 +6184,12 @@ class RandomInspectionVerifyItemAPIView(APIView):
                         confirmed_by_location[subdivision_id] = quantity
 
                 cantidad_confirmada_raw = request.data.get("cantidad_confirmada")
+                extra_list = [
+                    {"subdivision_id": sub_id, "cantidad": qty} for sub_id, qty in extra_locations.items()
+                ]
+                extra_total = sum(extra_locations.values())
                 if confirmed_by_location:
-                    cantidad_confirmada_raw = sum(
+                    cantidad_confirmada_raw = extra_total + sum(
                         confirmed_by_location.get(entry["subdivision_id"], entry["cantidad_contada"])
                         for entry in _valid_location_counts(item)
                     )
@@ -6203,8 +6231,10 @@ class RandomInspectionVerifyItemAPIView(APIView):
                 temporal_moved = None
                 if a_temporal and newer_adjustment is None:
                     temporal_plan = _plan_not_found_to_temporal(
-                        item, int(cantidad_confirmada), confirmed_by_location or None
+                        item, int(cantidad_confirmada) - extra_total, confirmed_by_location or None
                     )
+                    if temporal_plan is not None and extra_list and temporal_plan["modo"] == "todo":
+                        temporal_plan = None
                 if newer_adjustment is not None:
                     adjustment = {"delta_total": 0, "por_ubicacion": [], "residual": 0}
                     skipped_note = (
@@ -6217,15 +6247,18 @@ class RandomInspectionVerifyItemAPIView(APIView):
                         adjustment = {"delta_total": 0, "por_ubicacion": [], "residual": 0}
                     elif temporal_plan is not None:
                         adjustment = _apply_random_inspection_adjustment(
-                            item, int(temporal_plan["cantidad_confirmada"]), temporal_plan["confirmed_by_location"]
+                            item,
+                            int(temporal_plan["cantidad_confirmada"]) + extra_total,
+                            temporal_plan["confirmed_by_location"],
+                            extra_list,
                         )
                     else:
                         adjustment = _apply_random_inspection_adjustment(
-                            item, int(cantidad_confirmada), confirmed_by_location or None
+                            item, int(cantidad_confirmada), confirmed_by_location or None, extra_list
                         )
                     if temporal_plan is not None:
                         temporal_moved = _move_not_found_to_temporal(item, temporal_plan)
-                        cantidad_confirmada = int(temporal_plan["cantidad_confirmada"])
+                        cantidad_confirmada = int(temporal_plan["cantidad_confirmada"]) + extra_total
                         adjustment["a_temporal"] = temporal_moved
                         if temporal_moved["cantidad"]:
                             temporal_note = (
@@ -7417,14 +7450,10 @@ class RandomInspectionAdminRevisionsAPIView(APIView):
                 {"detail": "No tienes permiso para consultar inspecciones aleatorias."},
                 status=status.HTTP_403_FORBIDDEN,
             )
+        # Sin `sucursal_id` = todas las sucursales a las que tiene acceso.
         sucursal_id = _normalize_int(request.query_params.get("sucursal_id"), 0)
-        if sucursal_id <= 0:
-            return Response(
-                {"detail": "Debes enviar un `sucursal_id` valido."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
         allowed_branch_ids = _get_allowed_inventory_branch_ids_for_user(request.user)
-        if allowed_branch_ids is not None and sucursal_id not in allowed_branch_ids:
+        if sucursal_id > 0 and allowed_branch_ids is not None and sucursal_id not in allowed_branch_ids:
             return Response(
                 {"detail": "No tienes acceso a esta sucursal."},
                 status=status.HTTP_403_FORBIDDEN,
@@ -7438,10 +7467,15 @@ class RandomInspectionAdminRevisionsAPIView(APIView):
         page = max(1, _normalize_int(request.query_params.get("page"), 1))
         page_size = min(100, max(1, _normalize_int(request.query_params.get("page_size"), 20)))
 
-        in_branch = Q(items__sucursal_id=sucursal_id)
+        if sucursal_id > 0:
+            in_branch = Q(items__sucursal_id=sucursal_id)
+        elif allowed_branch_ids is not None:
+            in_branch = Q(items__sucursal_id__in=sorted(allowed_branch_ids))
+        else:
+            in_branch = Q(items__sucursal_id__isnull=False)
         mismatch = in_branch & Q(items__estado_revision=InspeccionAleatoriaItem.EstadosRevision.NO_COINCIDE)
         queryset = (
-            InspeccionAleatoriaDiaria.objects.filter(items__sucursal_id=sucursal_id)
+            InspeccionAleatoriaDiaria.objects.filter(in_branch)
             .select_related("usuario", "division__bodega", "subdivision__division__bodega")
             .annotate(
                 n_productos=Count("items", filter=in_branch, distinct=True),
@@ -7522,7 +7556,7 @@ class RandomInspectionAdminRevisionsAPIView(APIView):
                 "page": int(current_page),
                 "page_size": int(page_size),
                 "total_pages": int(total_pages),
-                "sucursal_id": int(sucursal_id),
+                "sucursal_id": int(sucursal_id) if sucursal_id > 0 else None,
                 "estado": estado,
             },
             status=status.HTTP_200_OK,
@@ -7828,12 +7862,8 @@ class RandomInspectionAdminItemsAPIView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
+        # Sin `sucursal_id` = todas las sucursales a las que tiene acceso.
         sucursal_id = _normalize_int(request.query_params.get("sucursal_id"), 0)
-        if sucursal_id <= 0:
-            return Response(
-                {"detail": "Debes enviar un `sucursal_id` valido."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
 
         estado = _normalize_text(request.query_params.get("estado")).lower() or "pendiente"
         page = _normalize_int(request.query_params.get("page"), 1)
@@ -7845,7 +7875,7 @@ class RandomInspectionAdminItemsAPIView(APIView):
         page_size = min(page_size, 500 if _normalize_int(request.query_params.get("inspeccion_id"), 0) > 0 else 100)
 
         allowed_branch_ids = _get_allowed_inventory_branch_ids_for_user(request.user)
-        if allowed_branch_ids is not None and sucursal_id not in allowed_branch_ids:
+        if sucursal_id > 0 and allowed_branch_ids is not None and sucursal_id not in allowed_branch_ids:
             return Response(
                 {"detail": "No tienes acceso a esta sucursal."},
                 status=status.HTTP_403_FORBIDDEN,
@@ -7861,9 +7891,12 @@ class RandomInspectionAdminItemsAPIView(APIView):
                 "producto",
                 "verificado_por",
             )
-            .filter(sucursal_id=sucursal_id)
             .order_by("-updated_at", "-revisado_en", "-id")
         )
+        if sucursal_id > 0:
+            queryset = queryset.filter(sucursal_id=sucursal_id)
+        elif allowed_branch_ids is not None:
+            queryset = queryset.filter(sucursal_id__in=sorted(allowed_branch_ids))
         # Solo los productos de una revision (pantalla de Diferencias).
         inspeccion_id = _normalize_int(request.query_params.get("inspeccion_id"), 0)
         if inspeccion_id > 0:
