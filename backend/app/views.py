@@ -7559,11 +7559,44 @@ class RandomInspectionAdminInProgressAPIView(APIView):
             ).values_list("inspeccion_id", "sucursal__nombre").distinct():
                 if branch_name:
                     branch_names.setdefault(int(inspection_id), []).append(str(branch_name))
+        # Numero de conteo de cada revision: 1 si cuenta por primera vez, 2 o 3
+        # si es un reconteo (profundidad de la cadena de reconteos de sus items).
+        conteo_numero = {}
+        if inspections:
+            parent_of = dict(
+                InspeccionAleatoriaItem.objects.filter(
+                    inspeccion_id__in=[inspection.id for inspection in inspections],
+                    reconteo_de_id__isnull=False,
+                ).values_list("id", "reconteo_de_id")
+            )
+            inspection_of = dict(
+                InspeccionAleatoriaItem.objects.filter(
+                    inspeccion_id__in=[inspection.id for inspection in inspections],
+                    reconteo_de_id__isnull=False,
+                ).values_list("id", "inspeccion_id")
+            )
+            for item_id, parent_id in parent_of.items():
+                depth = 2
+                current = parent_id
+                while current is not None and depth < MAX_RANDOM_INSPECTION_COUNTS:
+                    grand = (
+                        InspeccionAleatoriaItem.objects.filter(pk=current)
+                        .values_list("reconteo_de_id", flat=True)
+                        .first()
+                    )
+                    if not grand:
+                        break
+                    depth += 1
+                    current = grand
+                inspection_id = inspection_of[item_id]
+                conteo_numero[inspection_id] = max(conteo_numero.get(inspection_id, 1), depth)
         return Response(
             {
                 "results": [
                     {
                         "id": int(inspection.id),
+                        "conteo_numero": int(conteo_numero.get(int(inspection.id), 1)),
+                        "conteo_max": MAX_RANDOM_INSPECTION_COUNTS,
                         "codigo": _normalize_text(inspection.codigo) or f"#{int(inspection.id)}",
                         "descripcion": _inspection_display_name(inspection),
                         "fecha_programada": inspection.fecha_programada.isoformat()

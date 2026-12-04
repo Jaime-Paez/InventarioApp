@@ -4145,11 +4145,17 @@ function QuickActions({
             : '',
           row?.fecha_programada ? `Fecha: ${formatDate(row.fecha_programada)}` : '',
         ].filter(Boolean),
-        badge: {
-          completada: { label: 'Completada', tone: 'done' },
-          en_revision: { label: 'En revisión', tone: 'active' },
-          sin_iniciar: { label: 'Sin iniciar', tone: 'idle' },
-        }[String(row?.avance || '')] || null,
+        badge: (() => {
+          const base = {
+            completada: { label: 'Contado', tone: 'done' },
+            en_revision: { label: 'En curso', tone: 'active' },
+            sin_iniciar: { label: 'Sin iniciar', tone: 'idle' },
+          }[String(row?.avance || '')]
+          if (!base) return null
+          const total = Number(row?.conteo_max) || 0
+          const numero = Number(row?.conteo_numero) || 0
+          return total && numero ? { ...base, label: `${base.label} (${numero}/${total})` } : base
+        })(),
         onOpen: () => {
           if (typeof onOpenInventoryReviewSection === 'function') {
             onOpenInventoryReviewSection(normalizeId(row?.id))
