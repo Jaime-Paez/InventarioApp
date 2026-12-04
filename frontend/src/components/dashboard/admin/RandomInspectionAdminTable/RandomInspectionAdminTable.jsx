@@ -2701,16 +2701,6 @@ function RandomInspectionAdminTable({
             header={(
               <div className="users-header">
                 <div className="users-header__left">
-                  <div className="search-input-container">
-                    <input
-                      type="text"
-                      value={porEncontrarSearch}
-                      onChange={(event) => setPorEncontrarSearch(event.target.value)}
-                      className="search-input"
-                      placeholder="Buscar en tabla"
-                    />
-                    <i className="pi pi-search search-input-icon" />
-                  </div>
                   <select
                     className="inspection-admin__head-select"
                     value={porEncontrarBranchId}
@@ -2724,6 +2714,16 @@ function RandomInspectionAdminTable({
                       </option>
                     ))}
                   </select>
+                  <div className="search-input-container">
+                    <input
+                      type="text"
+                      value={porEncontrarSearch}
+                      onChange={(event) => setPorEncontrarSearch(event.target.value)}
+                      className="search-input"
+                      placeholder="Buscar en tabla"
+                    />
+                    <i className="pi pi-search search-input-icon" />
+                  </div>
                   <button
                     className="rounded-icon-btn"
                     type="button"
