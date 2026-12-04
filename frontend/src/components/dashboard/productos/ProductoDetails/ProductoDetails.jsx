@@ -2100,7 +2100,7 @@ function ProductoDetails({
                     <h4>Datos comerciales del producto</h4>
                   </div>
                   <div className="create-salida__field-group create-salida__field-group--defined">
-                    <div className="create-user__grid create-user__grid--two">
+                    <div className={`create-user__grid ${showCostField ? 'create-user__grid--three' : 'create-user__grid--two'}`}>
                       {showCostField && <StaticFieldDisplay label="Costo" value={formData.costo_minimo ? `$ ${formData.costo_minimo}` : ''} />}
                       <StaticFieldDisplay label="Precio" value={formData.precio ? `$ ${formData.precio}` : ''} />
                       <StaticFieldDisplay label="Precio con IVA" value={formatCurrency(precioConIva)} />
