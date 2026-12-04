@@ -3341,7 +3341,7 @@ function RandomInspectionAdminTable({
                             ) : (
                               <label className="inspection-admin__verify-location-field">
                                 <span>
-                                  <strong>{String(item?.ubicacion_bodega || '').trim() || 'Cantidad real confirmada'}</strong>
+                                  <strong>{String(item?.ubicacion_bodega || '').trim() || String(locations?.[0]?.label || item?.encontrado_en?.label || '').trim() || 'Cantidad real confirmada'}</strong>
                                 </span>
                                 <input
                                   type="text"
