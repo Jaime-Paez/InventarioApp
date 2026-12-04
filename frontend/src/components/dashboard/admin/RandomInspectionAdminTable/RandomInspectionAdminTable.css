@@ -2521,7 +2521,7 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
 .inspection-admin__temporal-check {
   flex: 1 1 auto;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
   cursor: pointer;
 }
@@ -2533,9 +2533,10 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
   height: 18px;
   min-width: 0;
   min-height: 0;
-  margin: 2px 0 0;
+  margin: 0;
   padding: 0;
   font-size: inherit;
+  align-self: center;
 }
 .inspection-admin__temporal .inspection-admin__temporal-check span { display: grid; gap: 2px; min-width: 0; flex: 1 1 auto; text-align: left; }
 .inspection-admin__temporal-check strong { font-size: var(--font-size-sm, 13px); color: #92400e; }
