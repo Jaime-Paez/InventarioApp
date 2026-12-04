@@ -29,7 +29,7 @@ import {
 } from '../../../../utils/primeTableQuery'
 import { getModuleActions, moduleHasAnyAction } from '../../menuConfig'
 import { tableLayoutStore } from '../../../../utils/tableLayoutStore'
-import { attachAutoExpandColumns, autoFitTableColumns, makeWidthStateHandlers } from '../../../../utils/autoFitColumns'
+import { attachAutoExpandColumns, makeWidthStateHandlers } from '../../../../utils/autoFitColumns'
 import { memoryStore } from '../../../../utils/memoryStore'
 import { isPhoneViewport } from '../../../../utils/viewport'
 import MoneyInput from '../../common/MoneyInput'
@@ -621,10 +621,6 @@ function InventarioTableV2({ token, onSelect, user, moduleActions, permissionInd
       globalSearchValue: globalFilterValue,
     })
   }
-
-  const autoFitColumns = useCallback(() => {
-    autoFitTableColumns(tableWrapperRef.current, INVENTARIO_TABLE_LAYOUT_STATE_KEY)
-  }, [])
 
   const handleResetTable = () => {
     tableLayoutStore.removeItem(INVENTARIO_TABLE_COLUMNS_STORAGE_KEY)
@@ -1887,15 +1883,6 @@ function InventarioTableV2({ token, onSelect, user, moduleActions, permissionInd
 
         <button className="rounded-icon-btn" type="button" onClick={clearFilter} title="Limpiar filtros">
           <i className="pi pi-filter-slash" />
-        </button>
-
-        <button
-          className="rounded-icon-btn"
-          type="button"
-          onClick={autoFitColumns}
-          title="Ajustar columnas"
-        >
-          <i className="pi pi-arrows-h" />
         </button>
 
         <button className="rounded-icon-btn" type="button" onClick={(e) => opColumns.current?.toggle(e)} title="Campos">

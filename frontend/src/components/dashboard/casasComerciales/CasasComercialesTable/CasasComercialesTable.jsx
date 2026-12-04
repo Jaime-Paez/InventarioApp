@@ -15,7 +15,7 @@ import '../../admin/UsersTable/UsersTable.css'
 import useModalAnimation from '../../common/useModalAnimation'
 import { API_URL, authFetch } from '../../../../utils/api'
 import { tableLayoutStore } from '../../../../utils/tableLayoutStore'
-import { attachAutoExpandColumns, autoFitTableColumns, makeWidthStateHandlers } from '../../../../utils/autoFitColumns'
+import { attachAutoExpandColumns, makeWidthStateHandlers } from '../../../../utils/autoFitColumns'
 import { buildFileName, exportToExcel, exportToPdf } from '../../../../utils/exportUtils'
 import { getModuleActions } from '../../menuConfig'
 import {
@@ -313,10 +313,6 @@ function CasasComercialesTable({ token, onSelect, moduleActions, permissionIndex
       tableSortOrder: null,
     })
   }
-
-  const autoFitColumns = useCallback(() => {
-    autoFitTableColumns(tableWrapperRef.current, 'casas-comerciales-table-state-v2')
-  }, [])
 
   const handleResetTable = () => {
     tableLayoutStore.removeItem('casas-comerciales-table-columns')
@@ -641,15 +637,6 @@ function CasasComercialesTable({ token, onSelect, moduleActions, permissionIndex
 
         <button className="rounded-icon-btn" type="button" onClick={clearFilter} title="Limpiar filtros">
           <i className="pi pi-filter-slash" />
-        </button>
-
-        <button
-          className="rounded-icon-btn"
-          type="button"
-          onClick={autoFitColumns}
-          title="Ajustar columnas"
-        >
-          <i className="pi pi-arrows-h" />
         </button>
 
         <button className="rounded-icon-btn" type="button" onClick={(e) => opColumns.current?.toggle(e)} title="Campos">

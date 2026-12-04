@@ -16,7 +16,7 @@ import useModalAnimation from '../../common/useModalAnimation'
 import { API_URL, authFetch } from '../../../../utils/api'
 import { tableLayoutStore } from '../../../../utils/tableLayoutStore'
 import { buildFileName, exportToExcel, exportToPdf } from '../../../../utils/exportUtils'
-import { attachAutoExpandColumns, autoFitTableColumns, makeWidthStateHandlers } from '../../../../utils/autoFitColumns'
+import { attachAutoExpandColumns, makeWidthStateHandlers } from '../../../../utils/autoFitColumns'
 import { memoryStore } from '../../../../utils/memoryStore'
 import { isPhoneViewport } from '../../../../utils/viewport'
 
@@ -180,10 +180,6 @@ function UsersTable({
     setIsRefreshing(true)
     fetchUsers(globalFilterValue)
   }
-
-  const autoFitColumns = useCallback(() => {
-    autoFitTableColumns(tableWrapperRef.current, 'usuarios-table-state-v2')
-  }, [])
 
   const handleResetTable = () => {
     tableLayoutStore.removeItem('usuarios-table-columns')
@@ -637,15 +633,6 @@ function UsersTable({
 
         <button className="rounded-icon-btn" type="button" onClick={clearFilter} title="Limpiar filtros">
           <i className="pi pi-filter-slash" />
-        </button>
-
-        <button
-          className="rounded-icon-btn"
-          type="button"
-          onClick={autoFitColumns}
-          title="Ajustar columnas"
-        >
-          <i className="pi pi-arrows-h" />
         </button>
 
         <button className="rounded-icon-btn" type="button" onClick={(e) => opColumns.current?.toggle(e)} title="Campos">

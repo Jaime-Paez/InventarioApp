@@ -16,7 +16,7 @@ import './BodegasTable.css'
 import useModalAnimation from '../../common/useModalAnimation'
 import { API_URL, authFetch } from '../../../../utils/api'
 import { tableLayoutStore } from '../../../../utils/tableLayoutStore'
-import { attachAutoExpandColumns, autoFitTableColumns, makeWidthStateHandlers } from '../../../../utils/autoFitColumns'
+import { attachAutoExpandColumns, makeWidthStateHandlers } from '../../../../utils/autoFitColumns'
 import { buildFileName, exportToExcel, exportToPdf } from '../../../../utils/exportUtils'
 import { memoryStore } from '../../../../utils/memoryStore'
 import { isPhoneViewport } from '../../../../utils/viewport'
@@ -159,10 +159,6 @@ function BodegasTable({ token, onSelect, moduleActions }) {
     setIsRefreshing(true)
     fetchWarehouses('')
   }
-
-  const autoFitColumns = useCallback(() => {
-    autoFitTableColumns(tableWrapperRef.current, 'bodegas-table-state-v2')
-  }, [])
 
   const handleResetTable = () => {
     tableLayoutStore.removeItem('bodegas-table-columns')
@@ -615,15 +611,6 @@ function BodegasTable({ token, onSelect, moduleActions }) {
 
         <button className="rounded-icon-btn" type="button" onClick={clearFilter} title="Limpiar filtros">
           <i className="pi pi-filter-slash" />
-        </button>
-
-        <button
-          className="rounded-icon-btn"
-          type="button"
-          onClick={autoFitColumns}
-          title="Ajustar columnas"
-        >
-          <i className="pi pi-arrows-h" />
         </button>
 
         <button className="rounded-icon-btn" type="button" onClick={(e) => opColumns.current?.toggle(e)} title="Campos">

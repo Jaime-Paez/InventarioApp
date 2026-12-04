@@ -22,7 +22,7 @@ import { API_URL, authFetch } from '../../../utils/api'
 import useMovimientoSearchOptions from './useMovimientoSearchOptions'
 import { formatDate } from '../../../utils/dateFormat'
 import { tableLayoutStore } from '../../../utils/tableLayoutStore'
-import { attachAutoExpandColumns, autoFitTableColumns, makeWidthStateHandlers } from '../../../utils/autoFitColumns'
+import { attachAutoExpandColumns, makeWidthStateHandlers } from '../../../utils/autoFitColumns'
 import { buildFileName, exportToExcel, exportToPdf } from '../../../utils/exportUtils'
 import {
   buildPrimeColumnFiltersPayload,
@@ -749,10 +749,6 @@ function EntradasTable({
       globalSearchValue: '',
     })
   }
-
-  const autoFitColumns = useCallback(() => {
-    autoFitTableColumns(tableWrapperRef.current, 'entradas-table-state-v2')
-  }, [])
 
   const handleResetTable = () => {
     tableLayoutStore.removeItem('entradas-table-columns')
@@ -1611,15 +1607,6 @@ function EntradasTable({
 
         <button className="rounded-icon-btn" type="button" onClick={clearFilter} title="Limpiar filtros">
           <i className="pi pi-filter-slash" />
-        </button>
-
-        <button
-          className="rounded-icon-btn"
-          type="button"
-          onClick={autoFitColumns}
-          title="Ajustar columnas"
-        >
-          <i className="pi pi-arrows-h" />
         </button>
 
         <button className="rounded-icon-btn" type="button" onClick={(event) => opColumns.current?.toggle(event)} title="Campos">

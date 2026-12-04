@@ -26,7 +26,7 @@ import { getAppPortalRoot as getPortalRoot } from '../../../../utils/portalRoot'
 import { useCloseDropdownsOnTabSwitch } from '../../../../hooks/useCloseDropdownsOnTabSwitch'
 import { formatDate } from '../../../../utils/dateFormat'
 import { tableLayoutStore } from '../../../../utils/tableLayoutStore'
-import { attachAutoExpandColumns, autoFitTableColumns, makeWidthStateHandlers } from '../../../../utils/autoFitColumns'
+import { attachAutoExpandColumns, makeWidthStateHandlers } from '../../../../utils/autoFitColumns'
 import { buildFileName, exportToExcel, exportToPdf } from '../../../../utils/exportUtils'
 import { buildMovementProductExportRows } from '../../movimientos/movementTableProducts'
 import {
@@ -601,10 +601,6 @@ function SolicitudesTable({ token, onSelect, user, moduleActions, createBranchId
       tableSortOrder: null,
     })
   }
-
-  const autoFitColumns = useCallback(() => {
-    autoFitTableColumns(tableWrapperRef.current, 'solicitudes-table-state-v2')
-  }, [])
 
   const clearProductHoverHideTimer = useCallback(() => {
     if (!productHoverHideTimeoutRef.current) return
@@ -1699,15 +1695,6 @@ const handleResetTable = () => {
 
         <button className="rounded-icon-btn" type="button" onClick={clearFilter} title="Limpiar filtros">
           <i className="pi pi-filter-slash" />
-        </button>
-
-        <button
-          className="rounded-icon-btn"
-          type="button"
-          onClick={autoFitColumns}
-          title="Ajustar columnas"
-        >
-          <i className="pi pi-arrows-h" />
         </button>
 
         {statusFilter === 'solicitado' && (

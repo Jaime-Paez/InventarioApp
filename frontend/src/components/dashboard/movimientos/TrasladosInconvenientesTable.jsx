@@ -13,7 +13,7 @@ import { API_URL, authFetch } from '../../../utils/api'
 import { formatDateTime } from '../../../utils/dateFormat'
 import { fetchRemindersFromBackend } from '../common/reminders/remindersStorage'
 import { tableLayoutStore } from '../../../utils/tableLayoutStore'
-import { attachAutoExpandColumns, autoFitTableColumns, makeWidthStateHandlers } from '../../../utils/autoFitColumns'
+import { attachAutoExpandColumns, makeWidthStateHandlers } from '../../../utils/autoFitColumns'
 import { buildFileName, exportToExcel, exportToPdf } from '../../../utils/exportUtils'
 import { getAppPortalRoot } from '../../../utils/portalRoot'
 import { useCloseDropdownsOnTabSwitch } from '../../../hooks/useCloseDropdownsOnTabSwitch'
@@ -1743,10 +1743,6 @@ function TrasladosInconvenientesTable({
     setGlobalFilterValue('')
   }, [])
 
-  const autoFitColumns = useCallback(() => {
-    autoFitTableColumns(tableWrapperRef.current, 'traslados-inconvenientes-table-state-v3')
-  }, [])
-
   const handleResetTable = () => {
     tableLayoutStore.removeItem('traslados-inconvenientes-table-columns-v2')
     tableLayoutStore.removeItem('traslados-inconvenientes-table-state-v3')
@@ -2309,15 +2305,6 @@ function TrasladosInconvenientesTable({
 
         <button className="rounded-icon-btn" type="button" onClick={clearFilter} title="Limpiar filtros">
           <i className="pi pi-filter-slash" />
-        </button>
-
-        <button
-          className="rounded-icon-btn"
-          type="button"
-          onClick={autoFitColumns}
-          title="Ajustar columnas"
-        >
-          <i className="pi pi-arrows-h" />
         </button>
 
         <button className="rounded-icon-btn" type="button" onClick={(event) => opColumns.current?.toggle(event)} title="Campos">

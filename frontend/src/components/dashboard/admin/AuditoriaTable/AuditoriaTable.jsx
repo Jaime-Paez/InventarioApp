@@ -10,7 +10,7 @@ import './AuditoriaTable.css'
 import useModalAnimation from '../../common/useModalAnimation'
 import { API_URL, authFetch } from '../../../../utils/api'
 import { tableLayoutStore } from '../../../../utils/tableLayoutStore'
-import { attachAutoExpandColumns, autoFitTableColumns, makeWidthStateHandlers } from '../../../../utils/autoFitColumns'
+import { attachAutoExpandColumns, makeWidthStateHandlers } from '../../../../utils/autoFitColumns'
 import { buildPrimeOrdering } from '../../../../utils/primeTableQuery'
 
 const ACCION_COLORS = {
@@ -227,10 +227,6 @@ function AuditoriaTable({ token }) {
     setSortOrder(null)
   }
 
-  const autoFitColumns = useCallback(() => {
-    autoFitTableColumns(tableWrapperRef.current, 'auditoria-table-state-v2')
-  }, [])
-
   const handleResetTable = () => {
     tableLayoutStore.removeItem('auditoria-table-columns')
     tableLayoutStore.removeItem('auditoria-table-state-v2')
@@ -407,15 +403,6 @@ function AuditoriaTable({ token }) {
 
         <button className="rounded-icon-btn" type="button" onClick={handleClearAll} title="Limpiar filtros">
           <i className="pi pi-filter-slash" />
-        </button>
-
-        <button
-          className="rounded-icon-btn"
-          type="button"
-          onClick={autoFitColumns}
-          title="Ajustar columnas"
-        >
-          <i className="pi pi-arrows-h" />
         </button>
 
         <button
