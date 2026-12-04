@@ -13,6 +13,7 @@ import { tableLayoutStore } from './tableLayoutStore'
 // Una columna medida con menos de esto es una medicion invalida (tabla oculta
 // o aun sin pintar): esos anchos no se guardan ni se restauran.
 const MIN_VALID_COLUMN_WIDTH_PX = 20
+const MAX_RESTORED_COLUMN_WIDTH_PX = 600
 
 // PrimeReact guarda los anchos como "120.5,80,..." y al restaurar les agrega
 // "px" el mismo. Devuelve el mismo texto (sin "px") o null si algun ancho no
@@ -82,9 +83,18 @@ export const makeWidthStateHandlers = (storageKey) => {
       const entry = {}
       const widths = _validColumnWidths(parsed?.columnWidths)
       if (widths) {
-        entry.columnWidths = widths
+        // Una columna guardada exageradamente ancha (p. ej. cuando el texto
+        // largo la ensanchaba sola) se limita; el ancho de la tabla se ajusta.
+        const parts = widths.split(',').map(Number)
+        const capped = parts.map((px) => Math.min(px, MAX_RESTORED_COLUMN_WIDTH_PX))
+        const wasCapped = capped.some((px, index) => px !== parts[index])
+        entry.columnWidths = capped.join(',')
         const tableWidth = _validTableWidth(parsed?.tableWidth)
-        if (tableWidth) entry.tableWidth = tableWidth
+        if (wasCapped) {
+          entry.tableWidth = `${Math.round(capped.reduce((total, px) => total + px, 0))}px`
+        } else if (tableWidth) {
+          entry.tableWidth = tableWidth
+        }
       }
       if (parsed?.first != null) entry.first = parsed.first
       if (parsed?.rows != null) entry.rows = parsed.rows
@@ -204,6 +214,10 @@ export const attachAutoExpandColumns = (wrapperEl) => {
     const dtRoot = wrapperEl.querySelector('[data-pc-name="datatable"]')
     const tableEl = dtRoot?.querySelector('[data-pc-section="table"]')
     if (!tableEl) return
+
+    // Si el usuario ya ajusto los anchos (PrimeReact fija el ancho de la tabla
+    // al redimensionar o al restaurar lo guardado), se respetan tal cual.
+    if (tableEl.style.width) return
 
     const wrapperWidth = wrapperEl.clientWidth
     const tableWidth = tableEl.getBoundingClientRect().width

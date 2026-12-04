@@ -1215,6 +1215,8 @@ body:has(.dashboard-shell.dark) .p-overlaypanel.table-options-list.p-overlaypane
 .movimientos-table__product-lines {
   min-width: 0;
   flex: 1;
+  /* El texto largo no obliga a la columna a ensancharse: se recorta con ... */
+  contain: inline-size;
 }
 
 .movimientos-table__product-main {
