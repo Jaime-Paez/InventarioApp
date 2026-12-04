@@ -2832,7 +2832,6 @@ function RandomInspectionAdminTable({
         const cantidad = Number.parseInt(ubicarForm.cantidad, 10) || 0
         const loadingLabel = ubicarOptions.loading ? 'Cargando...' : ubicarOptions.error ? 'No se pudieron cargar' : null
         const valid = Boolean(ubicarForm.subdivision) && cantidad > 0 && cantidad <= disponible
-        const restante = Math.max(0, disponible - cantidad)
         return (
           <div className="inspection-admin__dialog-overlay" onMouseDown={() => { if (!ubicarSaving) setUbicarRow(null) }}>
             <div className="inspection-admin__dialog inspection-admin__dialog--ubicar" role="dialog" aria-modal="true" aria-label="Ubicar producto" onMouseDown={(event) => event.stopPropagation()}>
@@ -2933,13 +2932,6 @@ function RandomInspectionAdminTable({
                   </div>
                     </div>
                   </div>
-                  <small className="inspection-admin__ubicar-hint">
-                    {cantidad > disponible
-                      ? `Máximo ${disponible} u.`
-                      : restante > 0
-                        ? `Quedan ${restante} u. en TEMPORAL. El total de la sucursal no cambia.`
-                        : 'Salen todas de TEMPORAL y el producto sale de esta lista. El total de la sucursal no cambia.'}
-                  </small>
                 </div>
               </div>
               <div className="inspection-admin__dialog-actions">

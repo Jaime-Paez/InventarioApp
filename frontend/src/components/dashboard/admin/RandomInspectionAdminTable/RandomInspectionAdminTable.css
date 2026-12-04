@@ -2937,3 +2937,8 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
   padding-top: 0;
   padding-bottom: 0;
 }
+
+/* Sin titulos sobre los dropdowns: el input de cantidad arranca a la misma altura que ellos. */
+.inspection-admin__ubicar-where {
+  align-items: start;
+}
