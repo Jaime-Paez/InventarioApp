@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Loader2, Map as MapIcon, PackageCheck, Penci
 import { Button } from 'primereact/button'
 import { Column } from 'primereact/column'
 import ColumnsPanelButton from '../../common/ColumnsPanelButton'
+import { makeWidthStateHandlers } from '../../../../utils/autoFitColumns'
 import { handleColReorder, pickColumns, useTableColumnPrefs } from '../../../../utils/useTableColumnPrefs'
 import { DataTable } from 'primereact/datatable'
 import Toast from '../../common/AppToast'
@@ -334,6 +335,8 @@ function RandomInspectionAdminTable({
 }) {
   const summaryColumnPrefs = useTableColumnPrefs('revisiones-resumen', SUMMARY_COLUMN_KEYS)
   const itemsColumnPrefs = useTableColumnPrefs('revisiones-historial', ITEMS_COLUMN_KEYS)
+  const summaryWidthHandlers = useMemo(() => makeWidthStateHandlers('revisiones-resumen-table-state'), [])
+  const itemsWidthHandlers = useMemo(() => makeWidthStateHandlers('revisiones-historial-table-state'), [])
   const toast = useRef(null)
   const canRead = moduleActions?.puede_leer ?? true
   const canUpdate = moduleActions?.puede_actualizar ?? true
@@ -2314,6 +2317,11 @@ function RandomInspectionAdminTable({
             removableSort
             reorderableColumns
             onColReorder={handleColReorder(summaryColumnPrefs)}
+            resizableColumns
+            columnResizeMode="expand"
+            stateStorage="custom"
+            customSaveState={summaryWidthHandlers.save}
+            customRestoreState={summaryWidthHandlers.restore}
             rowClassName={() => 'p-selectable-row'}
             onRowClick={(event) => {
               if (event.originalEvent?.target?.closest?.('button')) return
@@ -2442,6 +2450,11 @@ function RandomInspectionAdminTable({
             lazy
             reorderableColumns
             onColReorder={handleColReorder(itemsColumnPrefs)}
+            resizableColumns
+            columnResizeMode="expand"
+            stateStorage="custom"
+            customSaveState={itemsWidthHandlers.save}
+            customRestoreState={itemsWidthHandlers.restore}
             paginator
             first={Math.max(0, (Math.min(itemsPage, itemsTotalPages) - 1) * itemsPageSize)}
             rows={itemsPageSize}

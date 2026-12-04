@@ -112,6 +112,14 @@ function AuditoriaTable({ token }) {
     // synchronously on every real change.
   }, [])
 
+  const handleColumnReorder = (event) => {
+    const order = (Array.isArray(event?.columns) ? event.columns : []).map((col) => col.props.field)
+    const sorted = order.map((field) => selectedColumns.find((col) => col.field === field)).filter(Boolean)
+    if (!sorted.length) return
+    setSelectedColumns(sorted)
+    tableLayoutStore.setItemNow('auditoria-table-columns', JSON.stringify(sorted))
+  }
+
   const handleToggleColumn = (col) => {
     setSelectedColumns((prev) => {
       const next = prev.some((c) => c.field === col.field)
@@ -476,6 +484,8 @@ function AuditoriaTable({ token }) {
           sortOrder={sortOrder || 0}
           onSort={handleSortChange}
           removableSort
+          reorderableColumns
+          onColReorder={handleColumnReorder}
           key={tableResetKey}
           resizableColumns
           columnResizeMode="fit"

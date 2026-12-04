@@ -14,6 +14,7 @@ import './Taller.css'
 import { API_URL, authFetch } from '../../../utils/api'
 import { parseApiError } from './tallerConstants'
 import ColumnsPanelButton from '../common/ColumnsPanelButton'
+import { makeWidthStateHandlers } from '../../../utils/autoFitColumns'
 import { useTableColumnPrefs } from '../../../utils/useTableColumnPrefs'
 
 const SEARCH_DELAY_MS = 300
@@ -95,10 +96,9 @@ function CatalogoTallerTable({ token, moduleActions, config }) {
     return defs
   }, [config.columns, sinActivo])
   const columnKeys = useMemo(() => columnDefs.map((col) => col.key), [columnDefs])
-  const columnPrefs = useTableColumnPrefs(
-    `catalogo-${normalize(config.plural || config.title).replace(/[^a-z0-9]+/g, '-')}`,
-    columnKeys
-  )
+  const tableSlug = `catalogo-${normalize(config.plural || config.title).replace(/[^a-z0-9]+/g, '-')}`
+  const columnPrefs = useTableColumnPrefs(tableSlug, columnKeys)
+  const widthHandlers = useMemo(() => makeWidthStateHandlers(`${tableSlug}-table-state`), [tableSlug])
   const orderedDefs = columnPrefs.orderedKeys.map((key) => columnDefs.find((col) => col.key === key)).filter(Boolean)
   const visibleDefs = orderedDefs.filter((col) => !columnPrefs.hidden.includes(col.key))
   const visibles = useMemo(() => rows.filter((row) => {
@@ -241,6 +241,11 @@ function CatalogoTallerTable({ token, moduleActions, config }) {
           removableSort
           reorderableColumns
           onColReorder={(event) => columnPrefs.setVisibleOrder((event?.columns || []).map((col) => col.props.field))}
+          resizableColumns
+          columnResizeMode="expand"
+          stateStorage="custom"
+          customSaveState={widthHandlers.save}
+          customRestoreState={widthHandlers.restore}
           onRowDoubleClick={(event) => openForm(event.data)}
           rowClassName={(row) => `taller-row${sinActivo || row.activo ? '' : ' taller-row--inactive'}`}
         >

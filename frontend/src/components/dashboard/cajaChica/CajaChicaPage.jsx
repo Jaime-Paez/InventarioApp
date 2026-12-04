@@ -24,6 +24,7 @@ import {
   MovimientoDialog,
 } from './CajaChicaDialogs'
 import ColumnsPanelButton from '../common/ColumnsPanelButton'
+import { makeWidthStateHandlers } from '../../../utils/autoFitColumns'
 import { handleColReorder, pickColumns, useTableColumnPrefs } from '../../../utils/useTableColumnPrefs'
 import { ESTADO_CHIP, TIPO_LABELS, currentMonth, formatMoney, monthLabel, monthRange, parseApiError, shiftMonth } from './cajaChicaUtils'
 
@@ -53,6 +54,7 @@ const CAJA_COLUMN_KEYS = Object.keys(CAJA_COLUMNS)
 
 function CajaChicaPage({ token, user, moduleActions, isTabActive, onTitleSwitcherChange, pendingOpenCajaId, onPendingOpenCajaHandled }) {
   const cajaColumnPrefs = useTableColumnPrefs('caja-chica', CAJA_COLUMN_KEYS)
+  const cajaWidthHandlers = useMemo(() => makeWidthStateHandlers('caja-chica-table-state'), [])
   const toast = useRef(null)
   const isAdmin = Boolean(
     user?.is_superuser || user?.is_staff || user?.es_administrador || String(user?.rol || '').trim().toLowerCase() === 'administrador'
@@ -570,6 +572,11 @@ function CajaChicaPage({ token, user, moduleActions, isTabActive, onTitleSwitche
                     removableSort
                     reorderableColumns
                     onColReorder={handleColReorder(cajaColumnPrefs)}
+                    resizableColumns
+                    columnResizeMode="expand"
+                    stateStorage="custom"
+                    customSaveState={cajaWidthHandlers.save}
+                    customRestoreState={cajaWidthHandlers.restore}
                     rowClassName={(m) => (m.estado === 'pendiente' ? 'caja-row--pendiente' : m.estado === 'rechazado' ? 'caja-row--rechazado' : '')}
                   >
                     {pickColumns(cajaColumnPrefs, {

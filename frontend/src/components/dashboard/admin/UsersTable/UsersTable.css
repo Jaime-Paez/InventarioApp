@@ -1417,6 +1417,11 @@ body:has(.dashboard-shell.dark) .p-overlaypanel.table-options-list.p-overlaypane
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* El espacio del ojo solo se reserva cuando el ojo existe: sin el, el texto
+   usa todo el ancho de la columna y no se corta con "..." teniendo espacio. */
+.inventario-v2__location-main:has(+ .inventario-v2__location-eye) {
   padding-right: 28px;
 }
 

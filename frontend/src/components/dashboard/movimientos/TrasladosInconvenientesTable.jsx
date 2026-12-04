@@ -1776,6 +1776,19 @@ function TrasladosInconvenientesTable({
     setProcessedRows(null)
   }, [])
 
+  const handleColumnReorder = useCallback(
+    (event) => {
+      const order = (Array.isArray(event?.columns) ? event.columns : []).map((col) => col.props.field)
+      setSelectedColumns((prev) => {
+        const sorted = order.map((field) => prev.find((item) => item.nombrevar === field)).filter(Boolean)
+        if (!sorted.length) return prev
+        tableLayoutStore.setItemNow('traslados-inconvenientes-table-columns-v2', JSON.stringify(sorted))
+        return sorted
+      })
+    },
+    []
+  )
+
   const handleCheckboxChangeColumn = useCallback(
     (column) => {
       const key = column?.nombrevar
@@ -2577,6 +2590,8 @@ function TrasladosInconvenientesTable({
             if (!isCheckboxSelection(event)) return
             setSelectedRows(event.value || [])
           }}
+          reorderableColumns
+          onColReorder={handleColumnReorder}
           resizableColumns
           columnResizeMode="expand"
           stateStorage="custom"

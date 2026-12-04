@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { DataTable } from 'primereact/datatable'
 import { Column } from 'primereact/column'
 import { Button } from 'primereact/button'
@@ -11,6 +11,7 @@ import { formatDateTime } from '../../../utils/dateFormat'
 import OrdenTallerModal from './OrdenTallerModal'
 import GarantiaDialog from './GarantiaDialog'
 import ColumnsPanelButton from '../common/ColumnsPanelButton'
+import { makeWidthStateHandlers } from '../../../utils/autoFitColumns'
 import { useTableColumnPrefs } from '../../../utils/useTableColumnPrefs'
 import { ESTADO_FILTROS, estadoInfo, formatMoney, formatOrdenNumero, parseApiError } from './tallerConstants'
 import { TallerDialogsOcultos } from './tallerDialogContext'
@@ -179,6 +180,7 @@ function OrdenesTallerTable({ token, user, moduleActions, isTabActive }) {
   ]
   const columnKeys = columnDefs.map((col) => col.key)
   const columnPrefs = useTableColumnPrefs('ordenes-taller', columnKeys)
+  const widthHandlers = useMemo(() => makeWidthStateHandlers('ordenes-taller-table-state'), [])
   const orderedDefs = columnPrefs.orderedKeys.map((key) => columnDefs.find((col) => col.key === key)).filter(Boolean)
   const visibleDefs = orderedDefs.filter((col) => !columnPrefs.hidden.includes(col.key))
 
@@ -301,6 +303,11 @@ function OrdenesTallerTable({ token, user, moduleActions, isTabActive }) {
           removableSort
           reorderableColumns
           onColReorder={(event) => columnPrefs.setVisibleOrder((event?.columns || []).map((col) => col.props.field))}
+          resizableColumns
+          columnResizeMode="expand"
+          stateStorage="custom"
+          customSaveState={widthHandlers.save}
+          customRestoreState={widthHandlers.restore}
           sortField={sortField || undefined}
           sortOrder={sortOrder || 0}
           onSort={(event) => { setSortField(event.sortField || null); setSortOrder(event.sortOrder || null) }}
