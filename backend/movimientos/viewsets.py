@@ -91,7 +91,7 @@ from .serializers import (
     resolve_subtipo_key,
     SALIDA_SUBTYPE_PREFIXES,
 )
-from .historial import build_movement_history
+from .historial import build_compra_local_distribucion, build_movement_history
 from .historial_producto import build_product_movement_history, history_branch_options as build_history_branch_options
 from .inconveniente_borrador import parse_borrador_items
 from .stock_availability import get_available_transfer_quantities_by_product
