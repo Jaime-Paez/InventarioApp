@@ -253,6 +253,9 @@ def _compra_local_events(movimiento):
 
 
 def build_movement_history(movimiento):
+    # En una compra local el historial es solo la tabla de llegada y envios.
+    if es_compra_local(movimiento):
+        return []
     events, has_creation = _audit_events(movimiento)
     if not has_creation and movimiento.fecha:
         events.append(
@@ -270,6 +273,14 @@ def build_movement_history(movimiento):
     return events
 
 
+def es_compra_local(movimiento):
+    return (
+        not movimiento.es_legado
+        and "ent" in str(getattr(movimiento.tipo_movimiento, "nombre", "") or "").lower()
+        and "compra" in str(getattr(movimiento.sub_tipo_movimiento, "nombre", "") or "").lower()
+    )
+
+
 def build_compra_local_distribucion(movimiento):
     """Tabla de una compra local: por producto lo que llego, lo que se envio a
     cada sucursal (con el numero de traslado) y lo que se quedo en la sucursal
@@ -279,6 +290,8 @@ def build_compra_local_distribucion(movimiento):
     from importaciones.models import ImportacionEnvioDetalle
     from .models import DetalleMovimiento, SolicitudTrasladoDetalle
 
+    if not es_compra_local(movimiento):
+        return None
     llegaron = defaultdict(int)
     info = {}
     for d in DetalleMovimiento.objects.filter(
@@ -303,8 +316,6 @@ def build_compra_local_distribucion(movimiento):
         enviado[pid][nombre] += int(cantidad or 0)
         if doc:
             documentos[nombre].add(doc)
-    if not enviado:
-        return None
     sucursales = sorted({nombre for items in enviado.values() for nombre in items})
     filas = []
     for pid, total in llegaron.items():

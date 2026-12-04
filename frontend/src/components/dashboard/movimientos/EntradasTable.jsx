@@ -852,7 +852,7 @@ function EntradasTable({
   }, [clearProductHoverHideTimer])
 
   const showProductHoverCard = useCallback(
-    (event, products) => {
+    (event, products, mode = 'productos') => {
       const normalizedProducts = Array.isArray(products) ? products : []
       if (!normalizedProducts.length) {
         hideProductHoverCard()
@@ -895,6 +895,7 @@ function EntradasTable({
         left,
         top,
         products: normalizedProducts,
+        mode,
       })
     },
     [clearProductHoverHideTimer, hideProductHoverCard]
@@ -1040,6 +1041,53 @@ function EntradasTable({
             <i className="pi pi-eye" />
           </button>
         ) : null}
+      </div>
+    )
+  }
+
+  // "Enviado a" de una compra local: sucursales con sus unidades; el ojo
+  // abre el detalle de que producto y cuantas unidades se mando a cada una.
+  const enviadoBodyTemplate = (rowData) => {
+    const envios = Array.isArray(rowData?.compra_enviada_a) ? rowData.compra_enviada_a : []
+    if (!envios.length) {
+      return (
+        <span className="cell-tooltip" style={{ color: '#9ca3af' }}>
+          -
+        </span>
+      )
+    }
+    const rows = envios.flatMap((envio) =>
+      (envio.productos || []).map((p) => ({
+        sucursal: envio.sucursal,
+        documento: (envio.documentos || []).join(', '),
+        producto_codigo: p.codigo,
+        producto_nombre: p.nombre,
+        cantidad: p.cantidad,
+      }))
+    )
+    return (
+      <div className="movimientos-table__product-cell">
+        <div className="movimientos-table__product-lines">
+          <span className="cell-tooltip movimientos-table__product-main" data-pr-tooltip={rowData.enviado_a_texto}>
+            {envios.map((e) => `${e.sucursal} (${e.cantidad})`).join(', ')}
+          </span>
+        </div>
+        <button
+          type="button"
+          className="movimientos-table__product-eye"
+          aria-label="Ver qué se envió a cada sucursal"
+          onClick={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+          }}
+          onMouseDown={(event) => event.stopPropagation()}
+          onMouseEnter={(event) => showProductHoverCard(event, rows, 'envios')}
+          onMouseLeave={scheduleHideProductHoverCard}
+          onFocus={(event) => showProductHoverCard(event, rows, 'envios')}
+          onBlur={scheduleHideProductHoverCard}
+        >
+          <i className="pi pi-eye" />
+        </button>
       </div>
     )
   }
@@ -1712,6 +1760,8 @@ function EntradasTable({
                 ? totalBodyTemplate
                 : field === 'productos_resumen'
                   ? productsBodyTemplate
+                  : field === 'enviado_a_texto'
+                  ? enviadoBodyTemplate
                   : field === 'fecha'
                     ? (rowData) => cellWithTooltip(rowData, field, formatDate(rowData?.fecha))
                     : (rowData) => cellWithTooltip(rowData, field)
@@ -1742,6 +1792,34 @@ function EntradasTable({
             onMouseEnter={clearProductHoverHideTimer}
             onMouseLeave={scheduleHideProductHoverCard}
           >
+            {productHoverCard.mode === 'envios' ? (
+              <>
+                <div className="movimientos-table__product-hover-title">Enviado a</div>
+                <table className="movimientos-table__product-hover-table">
+                  <thead>
+                    <tr>
+                      <th>Sucursal</th>
+                      <th>Traslado</th>
+                      <th>Producto</th>
+                      <th className="movimientos-table__product-hover-qty">Cantidad</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {productHoverCard.products.map((row, index) => (
+                      <tr key={`entrada-envio-hover-row-${index}`}>
+                        <td>{row.sucursal}</td>
+                        <td>{row.documento || '-'}</td>
+                        <td title={String(row.producto_nombre || '').trim()}>
+                          {String(row.producto_codigo || '-').trim()}
+                        </td>
+                        <td className="movimientos-table__product-hover-qty">{row.cantidad}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </>
+            ) : (
+              <>
             <div className="movimientos-table__product-hover-title">Productos</div>
             <table className="movimientos-table__product-hover-table">
               <thead>
@@ -1770,6 +1848,8 @@ function EntradasTable({
                 ))}
               </tbody>
             </table>
+              </>
+            )}
           </div>
         )}
 

@@ -18,16 +18,19 @@ const eventClassName = (event) => {
 
 // Historial de un movimiento (entrada/salida): creacion, ediciones, estados,
 // etapas del traslado, envios de una compra local e inconvenientes.
-function MovementHistoryTab({ token, movimientoId, isOpen, entityLabel = '', onError }) {
+function MovementHistoryTab({ token, movimientoId, isOpen, entityLabel = '', initialDistribucion = null, onError }) {
   const [events, setEvents] = useState([])
-  const [distribucion, setDistribucion] = useState(null)
+  const [distribucion, setDistribucion] = useState(initialDistribucion)
   const [loading, setLoading] = useState(false)
+  useEffect(() => {
+    if (initialDistribucion) setDistribucion(initialDistribucion)
+  }, [initialDistribucion])
   const [error, setError] = useState('')
 
   useEffect(() => {
     if (!isOpen || !movimientoId || !token) return undefined
     let cancelled = false
-    setLoading(true)
+    setLoading(!distribucion)
     setError('')
     authFetch(`${API_URL}/movimientos/movimiento_inventario/${movimientoId}/historial/`, {}, token)
       .then(async (response) => {
@@ -50,6 +53,7 @@ function MovementHistoryTab({ token, movimientoId, isOpen, entityLabel = '', onE
     return () => {
       cancelled = true
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, movimientoId, token, onError])
 
   return (
@@ -63,8 +67,8 @@ function MovementHistoryTab({ token, movimientoId, isOpen, entityLabel = '', onE
 
       <div className="entity-reminders__pane entity-reminders__pane--list entity-reminders__table-wrap">
         {loading && <p className="entity-reminders__empty">Cargando historial...</p>}
-        {!loading && error && <p className="entity-reminders__empty">{error}</p>}
-        {!loading && !error && distribucion && (
+        {!loading && error && !distribucion && <p className="entity-reminders__empty">{error}</p>}
+        {distribucion && (
           <div className="movimientos-history__distribucion">
             <p className="create-user__eyebrow">Llegada y envíos a sucursales</p>
             <div className="movimientos-history__distribucion-scroll">
@@ -103,7 +107,7 @@ function MovementHistoryTab({ token, movimientoId, isOpen, entityLabel = '', onE
         {!loading && !error && !events.length && !distribucion && (
           <p className="entity-reminders__empty">Este registro todavia no tiene historial.</p>
         )}
-        {!loading && !error && events.length > 0 && (
+        {!loading && !error && !distribucion && events.length > 0 && (
           <div className="recordatorios-popup__detail-history">
             <ol className="recordatorios-popup__detail-history-list">
               {events.map((event, index) => {

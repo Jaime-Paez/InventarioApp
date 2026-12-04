@@ -1472,6 +1472,7 @@ function EntradaDetails({
         esSucursalMatriz: Boolean(salida?.es_sucursal_matriz),
         // null si no aplica; 0 = ya no queda nada de la compra por enviar.
         compraEnviadaA: Array.isArray(salida?.compra_enviada_a) ? salida.compra_enviada_a : [],
+        compraDistribucion: salida?.compra_distribucion || null,
         compraPorRepartir: Number.isFinite(salida?.compra_por_repartir) ? salida.compra_por_repartir : null,
       },
       clienteForm,
@@ -4053,6 +4054,7 @@ const appendBranchIfMissing = (resolvedBranches, existingBranchIds, branchIdRaw,
                     movimientoId={entradaId}
                     isOpen={open}
                     entityLabel={modalTitle}
+                    initialDistribucion={formData.compraDistribucion}
                     onError={notifyError}
                   />
                 )}

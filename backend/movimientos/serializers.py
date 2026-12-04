@@ -829,6 +829,17 @@ class MovimientoInventarioSerializer(serializers.ModelSerializer):
     # sucursales"; con mas de 0 el listado muestra el indicador.
     compra_por_repartir = serializers.SerializerMethodField(read_only=True)
     compra_enviada_a = serializers.SerializerMethodField(read_only=True)
+    # Tabla de llegada y envios de la compra local (solo al abrir una compra,
+    # no en el listado): el historial la muestra sin esperar otra consulta.
+    compra_distribucion = serializers.SerializerMethodField(read_only=True)
+
+    def get_compra_distribucion(self, obj):
+        from .historial import build_compra_local_distribucion
+
+        view = self.context.get("view")
+        if not isinstance(obj, MovimientoInventario) or getattr(view, "action", None) != "retrieve":
+            return None
+        return build_compra_local_distribucion(obj)
 
     def get_es_sucursal_matriz(self, obj):
         from app.reposicion import central_branch_id
@@ -898,24 +909,44 @@ class MovimientoInventarioSerializer(serializers.ModelSerializer):
 
         totales = defaultdict(int)
         documentos = defaultdict(set)
-        for nombre, doc, cantidad in ImportacionEnvioDetalle.objects.filter(
+        productos = defaultdict(lambda: defaultdict(int))
+        nombres = {}
+        for nombre, doc, cantidad, codigo, desc in ImportacionEnvioDetalle.objects.filter(
             envio__compra_local_id=obj.pk
-        ).values_list("envio__sucursal__nombre", "envio__no_documento", "cantidad"):
+        ).values_list(
+            "envio__sucursal__nombre", "envio__no_documento", "cantidad", "producto__codigo", "producto__nombre"
+        ):
             totales[nombre] += int(cantidad or 0)
+            productos[nombre][codigo] += int(cantidad or 0)
+            nombres[codigo] = desc
             if doc:
                 documentos[nombre].add(doc)
-        for nombre, doc, cantidad in SolicitudTrasladoDetalle.objects.filter(
+        for nombre, doc, cantidad, codigo, desc in SolicitudTrasladoDetalle.objects.filter(
             solicitud__compra_local_id=obj.pk
         ).exclude(
             solicitud__estado=SolicitudTraslado.Estados.CANCELADA
         ).values_list(
-            "solicitud__sucursal_solicitante__nombre", "solicitud__no_documento", "cantidad"
+            "solicitud__sucursal_solicitante__nombre",
+            "solicitud__no_documento",
+            "cantidad",
+            "producto__codigo",
+            "producto__nombre",
         ):
             totales[nombre] += int(cantidad or 0)
+            productos[nombre][codigo] += int(cantidad or 0)
+            nombres[codigo] = desc
             if doc:
                 documentos[nombre].add(doc)
         return [
-            {"sucursal": nombre, "cantidad": cant, "documentos": sorted(documentos[nombre])}
+            {
+                "sucursal": nombre,
+                "cantidad": cant,
+                "documentos": sorted(documentos[nombre]),
+                "productos": [
+                    {"codigo": codigo, "nombre": nombres.get(codigo, ""), "cantidad": cantidad}
+                    for codigo, cantidad in sorted(productos[nombre].items())
+                ],
+            }
             for nombre, cant in sorted(totales.items())
         ]
 
@@ -1062,6 +1093,7 @@ class MovimientoInventarioSerializer(serializers.ModelSerializer):
             "es_sucursal_matriz",
             "compra_por_repartir",
             "compra_enviada_a",
+            "compra_distribucion",
             "es_legado",
             "creado_por",
             "creado_por_nombre",
