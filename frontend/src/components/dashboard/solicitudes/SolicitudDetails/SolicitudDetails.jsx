@@ -213,6 +213,10 @@ const buildGroupItem = (solicitud) => {
         ? productoSolicitado?.casa_comercial_data?.nombre || productoSolicitado?.casa_comercial_nombre || ''
         : ''
     ),
+    casaComercialId: tabla === 'producto_solicitado' ? Number(productoSolicitado?.casa_comercial_id || 0) : 0,
+    productoReferencia: String(
+      tabla === 'producto' ? productoCatalogo?.referencia || '' : productoSolicitado?.referencia || ''
+    ).trim(),
     productoOems: tabla === 'producto'
       ? (Array.isArray(productoCatalogo?.oem_codigos) ? productoCatalogo.oem_codigos : [])
       : (Array.isArray(productoSolicitado?.oem_codigos) ? productoSolicitado.oem_codigos : []),
@@ -1222,10 +1226,17 @@ function SolicitudDetails({
 
   const handleOpenRevisarModal = (item) => {
     const canAcceptWithoutReferences = Boolean(item?.existsInCatalog || item?.tabla === 'producto')
+    // Con codigo JP (catalogo) o con referencia + casa comercial ya se sabe a
+    // quien pedirlo: no se eligen casas comerciales. Solo con OEM, normal.
+    const conReferenciaYCasa = Boolean(item?.productoReferencia && item?.casaComercialId)
     setRevisarTarget({
       id: item.id,
       nombre: item.productoNombre,
       canAcceptWithoutReferences,
+      skipsCasas: canAcceptWithoutReferences || conReferenciaYCasa,
+      conReferenciaYCasa: !canAcceptWithoutReferences && conReferenciaYCasa,
+      referencia: item.productoReferencia || '',
+      casaComercialNombre: item.casaComercialNombre || '',
       oems: item.productoOems || [],
       codigo: item.productoCodigo || '',
       comentario: item.comentario || '',
@@ -1994,6 +2005,12 @@ function SolicitudDetails({
                     />
                     <StaticFieldDisplay label="Descripción" value={revisarTarget.nombre || '-'} />
                     <StaticFieldDisplay label="Código" value={revisarTarget.codigo || '-'} />
+                    {revisarTarget.referencia && (
+                      <StaticFieldDisplay label="Referencia" value={revisarTarget.referencia} />
+                    )}
+                    {revisarTarget.casaComercialNombre && (
+                      <StaticFieldDisplay label="Casa comercial" value={revisarTarget.casaComercialNombre} />
+                    )}
                     <StaticFieldDisplay label="Comentario" value={revisarTarget.comentario || '-'} />
                     <StaticFieldDisplay label="Cantidad" value={revisarTarget.cantidad ?? '-'} />
                   </div>
@@ -2001,16 +2018,20 @@ function SolicitudDetails({
 
                 <div className="create-solicitud-details__review-helper">
                   <span className="create-solicitud-details__review-helper-label">
-                    {revisarTarget.canAcceptWithoutReferences ? 'Producto existente' : 'Producto nuevo'}
+                    {revisarTarget.canAcceptWithoutReferences
+                      ? 'Producto existente'
+                      : revisarTarget.conReferenciaYCasa ? 'Con referencia y casa comercial' : 'Producto nuevo'}
                   </span>
                   <p>
                     {revisarTarget.canAcceptWithoutReferences
-                      ? 'Este producto ya existe en el catálogo. Puedes agregar nuevas referencias de casas comerciales si es necesario, o aceptarlo directamente.'
-                      : 'Agrega una o varias referencias con su casa comercial.'}
+                      ? 'Este producto ya existe en el catálogo (código JP): no hace falta elegir casas comerciales. Acéptalo o archívalo.'
+                      : revisarTarget.conReferenciaYCasa
+                        ? `Ya viene con la referencia ${revisarTarget.referencia} de ${revisarTarget.casaComercialNombre}: no hace falta elegir casas comerciales. Acéptalo o archívalo.`
+                        : 'Agrega una o varias referencias con su casa comercial.'}
                   </p>
                 </div>
 
-                {revisarTarget.canAcceptWithoutReferences && (
+                {revisarTarget.canAcceptWithoutReferences && !revisarTarget.skipsCasas && (
                   <div className="create-solicitud-details__oem-section">
                     <span className="create-solicitud-details__oem-section-label">Productos en catálogo con este OEM</span>
                     {revisarOemProductsLoading && <small className="muted" style={{ padding: '6px 0' }}>Cargando...</small>}
@@ -2082,6 +2103,7 @@ function SolicitudDetails({
                   </div>
                 )}
 
+                {!revisarTarget.skipsCasas && (
                 <div className="create-user__locations-table create-salida__products-table create-solicitud-details__review-table">
                     <div className="create-user__locations-row create-user__locations-row--head">
                       <span>Casa comercial</span>
@@ -2246,6 +2268,7 @@ function SolicitudDetails({
                       )
                     })}
                   </div>
+                )}
               </div>
 
               {revisarError && (

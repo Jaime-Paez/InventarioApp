@@ -192,7 +192,7 @@ class ProductoLiteSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Producto
-        fields = ["id", "codigo", "nombre", "oem_codigos", "casas_comerciales"]
+        fields = ["id", "codigo", "nombre", "referencia", "oem_codigos", "casas_comerciales"]
 
     def get_oem_codigos(self, obj):
         codigos = []

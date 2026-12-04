@@ -87,3 +87,57 @@ class PedidosRepetidosTests(TestCase):
         for row in rows.values():
             self.assertEqual(row["repetidos"], [])
             self.assertEqual(len(row["usuarios_pidieron"]), 1)
+
+
+class RevisionSinCasasTests(TestCase):
+    """Con codigo JP o con referencia + casa comercial no se eligen casas en
+    la revision; solo con OEM sigue el proceso normal."""
+
+    def setUp(self):
+        from casa_comercial.models import CasaComercial
+
+        User = get_user_model()
+        self.admin = User.objects.create_superuser(username="adm@test.com", email="adm@test.com", password="x")
+        self.client_api = APIClient()
+        self.client_api.force_authenticate(self.admin)
+        self.sucursal = Sucursal.objects.create(nombre="Valle", direccion="Av 1")
+        self.casa = CasaComercial.objects.create(nombre="Mann Filter", codigo="MF")
+
+    def _crear(self, producto):
+        response = self.client_api.post(
+            f"{BASE}crear-lote/",
+            {"sucursal_id": self.sucursal.id, "productos": [producto]},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201, response.data)
+        return Solicitud.objects.get(pk=response.data["results"][0]["id"])
+
+    def _revisar(self, solicitud, referencias=None):
+        return self.client_api.post(
+            f"{BASE}{solicitud.id}/revisar/", {"referencias": referencias or []}, format="json"
+        )
+
+    def test_guarda_la_casa_comercial_que_manda_el_formulario(self):
+        solicitud = self._crear({
+            "nombre": "Filtro aire", "referencia": "8A0172", "producto_casa_comercial_id": self.casa.id, "cantidad": 1,
+        })
+        self.assertEqual(solicitud.producto_solicitado.casa_comercial, self.casa)
+
+    def test_con_referencia_y_casa_se_acepta_sin_elegir_casas(self):
+        solicitud = self._crear({
+            "nombre": "Filtro aire", "referencia": "8A0172", "producto_casa_comercial_id": self.casa.id, "cantidad": 1,
+        })
+        response = self._revisar(solicitud)
+        self.assertEqual(response.status_code, 200, response.data)
+        solicitud.refresh_from_db()
+        self.assertEqual(solicitud.estado, Solicitud.Estado.REVISADO)
+        revision = solicitud.revisiones.get()
+        self.assertEqual((revision.casa_comercial, revision.referencia), (self.casa, "8A0172"))
+        aceptados = self.client_api.get(f"{BASE}aceptados-por-casa/", {"casa_comercial_id": self.casa.id})
+        self.assertEqual([r["referencia"] for r in aceptados.data["results"]], ["8A0172"])
+
+    def test_solo_oem_pide_referencias(self):
+        solicitud = self._crear({"nombre": "Bomba", "oems": ["9801234"], "cantidad": 1})
+        self.assertEqual(self._revisar(solicitud).status_code, 400)
+        response = self._revisar(solicitud, [{"casa_comercial_id": self.casa.id, "referencia": "X1"}])
+        self.assertEqual(response.status_code, 200, response.data)

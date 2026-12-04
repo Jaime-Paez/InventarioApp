@@ -488,10 +488,17 @@ class SolicitudViewSet(viewsets.ModelViewSet):
         )
 
         referencias_raw = request.data.get("referencias", [])
-        producto_resuelto_id = getattr(getattr(solicitud, "producto_solicitado", None), "producto_id", None)
+        producto_solicitado = getattr(solicitud, "producto_solicitado", None)
+        producto_resuelto_id = getattr(producto_solicitado, "producto_id", None)
+        # Pedido con referencia y su casa comercial: ya se sabe a quien
+        # pedirlo, en la revision no se eligen casas comerciales.
+        referencia_propia = str(getattr(producto_solicitado, "referencia", "") or "").strip()
+        casa_propia_id = getattr(producto_solicitado, "casa_comercial_id", None)
+        tiene_referencia_y_casa = bool(referencia_propia and casa_propia_id)
         puede_revisar_sin_referencias = bool(
             solicitud.tabla == Solicitud.Tabla.PRODUCTO
             or producto_resuelto_id
+            or tiene_referencia_y_casa
         )
 
         if not isinstance(referencias_raw, list):
@@ -504,6 +511,8 @@ class SolicitudViewSet(viewsets.ModelViewSet):
                 {"referencias": "Debe agregar al menos una referencia."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        if not referencias_raw and tiene_referencia_y_casa and not producto_resuelto_id:
+            referencias_raw = [{"casa_comercial_id": casa_propia_id, "referencia": referencia_propia}]
 
         with transaction.atomic():
             RevisionReferencia.objects.filter(solicitud=solicitud).delete()
@@ -681,7 +690,8 @@ class SolicitudViewSet(viewsets.ModelViewSet):
 
             codigo = str(item.get("codigo") or "").strip()
 
-            casa_comercial_id = item.get("casa_comercial_id")
+            # El formulario la manda como producto_casa_comercial_id.
+            casa_comercial_id = item.get("casa_comercial_id") or item.get("producto_casa_comercial_id")
             casa_comercial = None
             if casa_comercial_id not in (None, ""):
                 try:

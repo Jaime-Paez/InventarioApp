@@ -274,6 +274,7 @@ function CreateSolicitud({
   const oemPanelRef = useRef(null)
   const codigoPanelRef = useRef(null)
   const casaComercialDropdownRef = useRef(null)
+  const casaComercialPanelRef = useRef(null)
   const clienteSearchTimerRef = useRef(null)
   const referenciaSearchTimerRef = useRef(null)
   const referenciaSearchSeqRef = useRef(0)
@@ -796,7 +797,7 @@ function CreateSolicitud({
         }
       }
       if (showCasaComercialDropdown) {
-        if (!casaComercialDropdownRef.current || !casaComercialDropdownRef.current.contains(event.target)) {
+        if (!casaComercialDropdownRef.current?.contains(event.target) && !casaComercialPanelRef.current?.contains(event.target)) {
           setShowCasaComercialDropdown(false)
         }
       }
@@ -1419,6 +1420,14 @@ function CreateSolicitud({
       }
     }
 
+    if (!hasProductoId && referencia && !hasCasaComercialId) {
+      setProductoError({
+        title: `Falta la casa comercial de la referencia ${referencia}`,
+        reason: 'Si pones una referencia, elige de qué casa comercial es. Así en la revisión ya no hay que buscar casas comerciales para este producto.',
+      })
+      return
+    }
+
     const codigoEscrito = String(productoDraft.codigo || '').trim().toUpperCase()
     if (codigoEscrito && !hasProductoId) {
       setProductoError({
@@ -1769,6 +1778,9 @@ function CreateSolicitud({
   const productoCantidadInvalid = productoAttempted && (!Number.isFinite(draftCantidadRaw) || draftCantidadRaw <= 0)
   const sucursalInvalid = submitAttempted && !sucursalId
   const productosInvalid = submitAttempted && !productos.length
+  // Con referencia se pide la casa comercial: la columna aparece solo entonces.
+  const draftReferenciaText = String(productoDraft.referencia || '').trim()
+  const showCasaColumn = Boolean(draftReferenciaText) || productos.some((item) => String(item.referencia || '').trim())
 
   // Lo que impide crear la solicitud, visible sobre los botones.
   const submitBlocker = (() => {
@@ -1931,11 +1943,12 @@ function CreateSolicitud({
                     Escribe nuestro código (Jaime Páez) y el OEM y la descripción se llenan solos. Si el producto no está en el catálogo, deja el código vacío y pon la referencia y/o el OEM.
                   </p>
                   <div
-                    className={`create-user__locations-table create-solicitud__products-table${productosInvalid ? ' create-solicitud__products-table--invalid' : ''}`}
+                    className={`create-user__locations-table create-solicitud__products-table${showCasaColumn ? ' create-solicitud__products-table--casa' : ''}${productosInvalid ? ' create-solicitud__products-table--invalid' : ''}`}
                   >
                     <div className="create-user__locations-row create-user__locations-row--head">
                       <span>Código JP</span>
                       <span>Referencia</span>
+                      {showCasaColumn && <span>Casa comercial</span>}
                       <span>OEM</span>
                       <span>Descripción</span>
                       <span>Comentario</span>
@@ -2017,6 +2030,51 @@ function CreateSolicitud({
                         />
                       </span>
 
+                      {showCasaColumn && (
+                        <span>
+                          <div className="create-solicitud__inline-dropdown" ref={casaComercialDropdownRef}>
+                            <input
+                              className={productoError && draftReferenciaText && !productoDraft.casaComercialId ? 'create-solicitud__input--invalid' : ''}
+                              name="casaComercial"
+                              type="text"
+                              placeholder={draftReferenciaText ? 'Casa comercial' : '-'}
+                              value={showCasaComercialDropdown ? casaComercialSearchTerm : productoDraft.casaComercialNombre}
+                              onChange={handleCasaComercialSearchChange}
+                              onFocus={() => {
+                                setCasaComercialSearchTerm('')
+                                setCasaComercialOptions([])
+                                setShowCasaComercialDropdown(true)
+                              }}
+                              disabled={loading || !draftReferenciaText || Boolean(selectedDraftProducto)}
+                              autoComplete="off"
+                            />
+                            <InlinePanel anchorRef={casaComercialDropdownRef} panelRef={casaComercialPanelRef} open={showCasaComercialDropdown} className="create-solicitud__inline-panel create-solicitud__inline-panel--casa">
+                              <div className="create-solicitud__inline-results">
+                                {casaComercialLoading && <small className="muted">Buscando...</small>}
+                                {!casaComercialLoading && String(casaComercialSearchTerm || '').trim().length < 2 && (
+                                  <small className="muted">Escribe al menos 2 letras de la casa comercial.</small>
+                                )}
+                                {!casaComercialLoading && String(casaComercialSearchTerm || '').trim().length >= 2 && !casaComercialOptions.length && (
+                                  <small className="muted">Ninguna casa comercial coincide.</small>
+                                )}
+                                {casaComercialOptions.map((casa) => (
+                                  <button
+                                    key={`casa-opt-${casa.id}`}
+                                    type="button"
+                                    className={`create-solicitud__result-row create-solicitud__result-row--casa${String(productoDraft.casaComercialId) === String(casa.id) ? ' is-selected' : ''}`}
+                                    onMouseDown={(event) => event.preventDefault()}
+                                    onClick={() => handleCasaComercialSelect(casa)}
+                                  >
+                                    <span className="result-codigo">{String(casa.codigo || '').trim() || '-'}</span>
+                                    <span className="result-nombre">{String(casa.nombre || '').trim() || '-'}</span>
+                                  </button>
+                                ))}
+                              </div>
+                            </InlinePanel>
+                          </div>
+                        </span>
+                      )}
+
                       <span>
                         <input
                           name="oems"
@@ -2088,6 +2146,7 @@ function CreateSolicitud({
                       <div key={item.uid} className="create-user__locations-row">
                         <span>{item.productoId ? (item.codigo || '-') : '-'}</span>
                         <span>{item.referencia || '-'}</span>
+                        {showCasaColumn && <span>{item.casaComercialNombre || '-'}</span>}
                         <span>{item.oems?.length ? item.oems.join(', ') : '-'}</span>
                         <span>{item.nombre || '-'}</span>
                         <span>{item.comentario || '-'}</span>

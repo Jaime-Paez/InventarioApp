@@ -692,3 +692,30 @@
 .create-solicitud__submit-blocker {
   margin: 0 16px 8px;
 }
+
+/* Con referencia aparece la columna Casa comercial (8 columnas). */
+.create-solicitud__products-table.create-solicitud__products-table--casa .create-user__locations-row {
+  grid-template-columns:
+    minmax(70px, 0.7fr)
+    minmax(70px, 0.7fr)
+    minmax(90px, 0.8fr)
+    minmax(70px, 0.7fr)
+    minmax(100px, 1.2fr)
+    minmax(80px, 0.9fr)
+    minmax(54px, 0.54fr)
+    minmax(56px, 0.56fr);
+}
+
+.create-solicitud__inline-panel--casa {
+  right: auto;
+  width: clamp(240px, 22vw, 320px);
+  max-width: min(320px, calc(100vw - 32px));
+}
+
+.create-solicitud__result-row.create-solicitud__result-row--casa {
+  grid-template-columns: minmax(60px, 0.5fr) minmax(150px, 1.5fr);
+}
+
+.create-solicitud__products-table .create-user__locations-row--form input:disabled::placeholder {
+  color: var(--color-text-secondary, #9ca3af);
+}
