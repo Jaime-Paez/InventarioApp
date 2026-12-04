@@ -3728,31 +3728,6 @@ const appendBranchIfMissing = (resolvedBranches, existingBranchIds, branchIdRaw,
 
                 </section>
 
-                {Array.isArray(formData.compraEnviadaA) && formData.compraEnviadaA.length > 0 && (
-                  <section className="create-user__section">
-                    <div className="create-user__section-header">
-                      <div>
-                        <p className="create-user__eyebrow">Compra local</p>
-                        <h4>Enviado a</h4>
-                      </div>
-                    </div>
-                    <div className="create-user__locations-table">
-                      <div className="create-user__locations-row create-user__locations-row--head" style={{ gridTemplateColumns: '1fr 100px 1fr' }}>
-                        <span>Sucursal</span>
-                        <span>Unidades</span>
-                        <span>No. traslado</span>
-                      </div>
-                      {formData.compraEnviadaA.map((envio) => (
-                        <div key={envio.sucursal} className="create-user__locations-row" style={{ gridTemplateColumns: '1fr 100px 1fr' }}>
-                          <span>{envio.sucursal}</span>
-                          <span>{envio.cantidad}</span>
-                          <span>{(envio.documentos || []).join(', ') || '-'}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </section>
-                )}
-
                 <section className="create-user__section">
                   <div className="create-user__section-header">
                     <div>

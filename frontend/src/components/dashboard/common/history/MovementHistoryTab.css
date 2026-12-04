@@ -1,0 +1,40 @@
+.movimientos-history__distribucion {
+  margin-bottom: 16px;
+}
+.movimientos-history__distribucion-scroll {
+  overflow: auto;
+  max-height: 360px;
+  border-radius: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+}
+.movimientos-history__distribucion-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.movimientos-history__distribucion-table th {
+  position: sticky;
+  top: 0;
+  background: #1a1a2e;
+  color: #fff;
+  padding: 10px 12px;
+  text-align: center;
+  white-space: nowrap;
+}
+.movimientos-history__distribucion-table th small {
+  display: block;
+  font-weight: 400;
+  opacity: 0.75;
+  font-size: 0.7rem;
+}
+.movimientos-history__distribucion-table td {
+  padding: 8px 12px;
+  text-align: center;
+  background: #f0e8dc;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  color: #1a1a2e;
+}
+.movimientos-history__distribucion-table td:nth-child(1),
+.movimientos-history__distribucion-table td:nth-child(2) {
+  text-align: left;
+}

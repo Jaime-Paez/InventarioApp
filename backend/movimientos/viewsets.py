@@ -2910,7 +2910,12 @@ class MovimientoInventarioViewSet(viewsets.ModelViewSet):
         """Historial del movimiento: creacion, ediciones, estados, etapas del
         traslado, envios de la compra local e inconvenientes."""
         instance = self.get_object()
-        return Response({"eventos": build_movement_history(instance)})
+        return Response(
+            {
+                "eventos": build_movement_history(instance),
+                "distribucion": build_compra_local_distribucion(instance),
+            }
+        )
 
     @action(detail=False, methods=["get"], url_path="historial-producto")
     def historial_producto(self, request):

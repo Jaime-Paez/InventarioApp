@@ -226,15 +226,6 @@ def _compra_local_events(movimiento):
     envios = movimiento.envios_compra.select_related("sucursal", "llegada_confirmada_por", "recibido_por")
     for envio in envios:
         sucursal = str(getattr(envio.sucursal, "nombre", "") or "").strip() or "otra sucursal"
-        documento = str(envio.no_documento or "").strip()
-        events.append(
-            _event(
-                envio.fecha,
-                "envio",
-                f"Enviado a {sucursal}",
-                f"Documento: {documento}" if documento else "",
-            )
-        )
         if envio.llegada_confirmada_en:
             events.append(
                 _event(
@@ -253,19 +244,6 @@ def _compra_local_events(movimiento):
                     actor=format_actor_display_name(envio.recibido_por),
                 )
             )
-
-    for traslado in movimiento.traslados_compra.select_related("sucursal_solicitante", "enviado_por"):
-        sucursal = str(getattr(traslado.sucursal_solicitante, "nombre", "") or "").strip() or "otra sucursal"
-        documento = str(traslado.no_documento or "").strip()
-        events.append(
-            _event(
-                traslado.fecha,
-                "envio",
-                f"Enviado a {sucursal}",
-                f"Traslado: {documento}" if documento else "",
-                format_actor_display_name(traslado.enviado_por),
-            )
-        )
 
     for inconveniente in ImportacionInconveniente.objects.filter(compra_local=movimiento).prefetch_related(
         "historial__actor"
@@ -290,3 +268,59 @@ def build_movement_history(movimiento):
         event.pop("_sort", None)
         event.pop("_labels", None)
     return events
+
+
+def build_compra_local_distribucion(movimiento):
+    """Tabla de una compra local: por producto lo que llego, lo que se envio a
+    cada sucursal (con el numero de traslado) y lo que se quedo en la sucursal
+    de la compra. None si no hay envios que mostrar."""
+    from collections import defaultdict
+
+    from importaciones.models import ImportacionEnvioDetalle
+    from .models import DetalleMovimiento, SolicitudTrasladoDetalle
+
+    llegaron = defaultdict(int)
+    info = {}
+    for d in DetalleMovimiento.objects.filter(
+        movimiento_inventario=movimiento, producto_id__isnull=False
+    ).select_related("producto"):
+        llegaron[d.producto_id] += int(d.cantidad or 0)
+        info[d.producto_id] = (d.producto.codigo, d.producto.nombre)
+
+    enviado = defaultdict(lambda: defaultdict(int))
+    documentos = defaultdict(set)
+    for pid, nombre, doc, cantidad in ImportacionEnvioDetalle.objects.filter(
+        envio__compra_local=movimiento
+    ).values_list("producto_id", "envio__sucursal__nombre", "envio__no_documento", "cantidad"):
+        enviado[pid][nombre] += int(cantidad or 0)
+        if doc:
+            documentos[nombre].add(doc)
+    for pid, nombre, doc, cantidad in SolicitudTrasladoDetalle.objects.filter(
+        solicitud__compra_local=movimiento
+    ).exclude(solicitud__estado="cancelada").values_list(
+        "producto_id", "solicitud__sucursal_solicitante__nombre", "solicitud__no_documento", "cantidad"
+    ):
+        enviado[pid][nombre] += int(cantidad or 0)
+        if doc:
+            documentos[nombre].add(doc)
+    if not enviado:
+        return None
+    sucursales = sorted({nombre for items in enviado.values() for nombre in items})
+    filas = []
+    for pid, total in llegaron.items():
+        envios = {nombre: enviado[pid].get(nombre, 0) for nombre in sucursales}
+        filas.append(
+            {
+                "codigo": info[pid][0],
+                "nombre": info[pid][1],
+                "llegaron": total,
+                "se_quedaron": max(0, total - sum(envios.values())),
+                "envios": envios,
+            }
+        )
+    filas.sort(key=lambda f: f["codigo"])
+    return {
+        "sucursal": str(getattr(movimiento.sucursal, "nombre", "") or ""),
+        "sucursales": [{"nombre": n, "documentos": sorted(documentos[n])} for n in sucursales],
+        "filas": filas,
+    }
