@@ -1,3 +1,4 @@
+import re
 import uuid
 
 from django.db import transaction
@@ -347,7 +348,10 @@ class SolicitudViewSet(viewsets.ModelViewSet):
             getattr(sucursal, "id", None),
             action_key="puede_crear",
         )
-        serializer.save(fecha=timezone.localdate())
+        serializer.save(
+            fecha=timezone.localdate(),
+            creado_por=self.request.user if getattr(self.request.user, "is_authenticated", False) else None,
+        )
 
     def perform_update(self, serializer):
         sucursal = serializer.validated_data.get("sucursal", serializer.instance.sucursal)
@@ -719,6 +723,7 @@ class SolicitudViewSet(viewsets.ModelViewSet):
                 {
                     "tipo": Solicitud.Tabla.PRODUCTO_SOLICITADO,
                     "codigo": codigo,
+                    "referencia": str(item.get("referencia") or "").strip()[:255],
                     "nombre": nombre,
                     "casa_comercial": casa_comercial,
                     "oem_codigos": oem_codigos,
@@ -727,6 +732,7 @@ class SolicitudViewSet(viewsets.ModelViewSet):
                 }
             )
 
+        creado_por = request.user if getattr(request.user, "is_authenticated", False) else None
         with transaction.atomic():
             solicitudes = []
             grupo_codigo = uuid.uuid4().hex
@@ -747,10 +753,12 @@ class SolicitudViewSet(viewsets.ModelViewSet):
                         sucursal=sucursal,
                         cliente=cliente,
                         producto=item["producto"],
+                        creado_por=creado_por,
                     )
                 else:
                     producto_solicitado = ProductoSolicitado.objects.create(
                         codigo=item.get("codigo") or "",
+                        referencia=item.get("referencia") or "",
                         nombre=item["nombre"],
                         casa_comercial=item.get("casa_comercial"),
                     )
@@ -777,6 +785,7 @@ class SolicitudViewSet(viewsets.ModelViewSet):
                         sucursal=sucursal,
                         cliente=cliente,
                         producto_solicitado=producto_solicitado,
+                        creado_por=creado_por,
                     )
                 solicitudes.append(solicitud)
 
@@ -888,7 +897,7 @@ class SolicitudViewSet(viewsets.ModelViewSet):
                     producto_id = None
                     codigo = str(ps.codigo or "").strip()
                     nombre = str(ps.nombre or "").strip()
-                    referencia = revision_ref
+                    referencia = revision_ref or str(ps.referencia or "").strip()
                     precio = None
                     oem_codigos = [
                         str(r.oem.codigo)
@@ -996,13 +1005,142 @@ class SolicitudViewSet(viewsets.ModelViewSet):
                 if group_key in members_by_group:
                     members_by_group[group_key].append(row)
 
+        repeat_index = self._build_repeat_index()
+
         payload = []
         for group_key in ordered_group_keys:
             representative = representatives[group_key]
             group_rows = members_by_group.get(group_key) or [representative]
-            payload.append(self._serialize_group_row_payload(group_rows))
+            row_payload = self._serialize_group_row_payload(group_rows)
+            row_payload.update(self._build_group_repeats(group_rows, repeat_index))
+            payload.append(row_payload)
 
         return payload
+
+    # ---- Mismo producto pedido varias veces --------------------------------
+    # Dos pedidos son del mismo producto si comparten codigo JP, un OEM o una
+    # referencia (comparados sin espacios, guiones ni mayusculas).
+
+    @staticmethod
+    def _normalize_repeat_key(value):
+        key = re.sub(r"[^A-Z0-9]", "", str(value or "").upper())
+        return key if len(key) >= 3 else ""
+
+    @classmethod
+    def _producto_repeat_keys(cls, producto):
+        if producto is None:
+            return set()
+        values = [producto.codigo, getattr(producto, "referencia", "")]
+        values += [r.oem.codigo for r in producto.oem_productos.all() if getattr(r, "oem", None)]
+        values += [r.valor for r in producto.referencias.all()]
+        keys = {key for key in (cls._normalize_repeat_key(v) for v in values) if key}
+        keys.add(f"#P{producto.pk}")
+        return keys
+
+    @classmethod
+    def _row_repeat_keys(cls, row):
+        if row.tabla == Solicitud.Tabla.PRODUCTO:
+            return cls._producto_repeat_keys(row.producto)
+        ps = row.producto_solicitado
+        if ps is None:
+            return set()
+        values = [ps.codigo, ps.referencia]
+        values += [r.oem.codigo for r in ps.oem_relaciones.all() if getattr(r, "oem", None)]
+        keys = {key for key in (cls._normalize_repeat_key(v) for v in values) if key}
+        if ps.producto_id:
+            keys |= cls._producto_repeat_keys(ps.producto)
+        return keys
+
+    @staticmethod
+    def _user_display_name(user):
+        if user is None:
+            return ""
+        full = f"{user.first_name or ''} {user.last_name or ''}".strip()
+        return full or str(user.email or user.username or "").strip()
+
+    @classmethod
+    def _row_product_label(cls, row):
+        if row.tabla == Solicitud.Tabla.PRODUCTO and row.producto:
+            return str(row.producto.codigo or row.producto.nombre or "").strip()
+        ps = row.producto_solicitado
+        if ps is None:
+            return ""
+        if ps.producto_id and ps.producto:
+            return str(ps.producto.codigo or ps.nombre or "").strip()
+        oems = [str(r.oem.codigo) for r in ps.oem_relaciones.all() if getattr(r, "oem", None)]
+        return str(ps.referencia or (oems[0] if oems else "") or ps.codigo or ps.nombre or "").strip()
+
+    def _build_repeat_index(self):
+        rows = list(
+            Solicitud.objects.select_related(
+                "creado_por",
+                "producto",
+                "producto_solicitado",
+                "producto_solicitado__producto",
+            ).prefetch_related(
+                "producto__oem_productos__oem",
+                "producto__referencias",
+                "producto_solicitado__oem_relaciones__oem",
+                "producto_solicitado__producto__oem_productos__oem",
+                "producto_solicitado__producto__referencias",
+            )
+        )
+        by_key = {}
+        keys_by_row = {}
+        for row in rows:
+            keys = self._row_repeat_keys(row)
+            keys_by_row[row.pk] = keys
+            for key in keys:
+                by_key.setdefault(key, []).append(row)
+        return {"by_key": by_key, "keys_by_row": keys_by_row}
+
+    def _build_group_repeats(self, group_rows, repeat_index):
+        """Quien pidio esta solicitud y, por producto, si alguien mas pidio lo
+        mismo en otra solicitud (con quien, cuando y en que estado)."""
+        sorted_rows = sorted(group_rows, key=lambda item: int(getattr(item, "id", 0) or 0))
+        lead = sorted_rows[0]
+        group_code = str(getattr(lead, "grupo_codigo", "") or "").strip()
+        pedido_por = self._user_display_name(getattr(lead, "creado_por", None))
+
+        repetidos = []
+        usuarios = [pedido_por] if pedido_por else []
+        for row in sorted_rows:
+            keys = repeat_index["keys_by_row"].get(row.pk) or self._row_repeat_keys(row)
+            matches = {}
+            for key in keys:
+                for other in repeat_index["by_key"].get(key, []):
+                    if other.pk == row.pk:
+                        continue
+                    if group_code and str(other.grupo_codigo or "").strip() == group_code:
+                        continue
+                    matches[other.pk] = other
+            if not matches:
+                continue
+            pedidos = []
+            for other in sorted([row, *matches.values()], key=lambda item: (item.fecha, item.pk)):
+                nombre = self._user_display_name(other.creado_por)
+                if nombre and nombre not in usuarios:
+                    usuarios.append(nombre)
+                pedidos.append({
+                    "solicitud_id": other.pk,
+                    "solicitud_codigo": str(other.codigo or "").strip(),
+                    "fecha": other.fecha.isoformat() if other.fecha else "",
+                    "usuario": nombre,
+                    "estado": str(other.estado or ""),
+                    "cantidad": int(other.cantidad or 0),
+                    "es_esta": other.pk == row.pk,
+                })
+            repetidos.append({
+                "producto": self._row_product_label(row),
+                "veces": len(pedidos),
+                "pedidos": pedidos,
+            })
+
+        return {
+            "pedido_por": pedido_por,
+            "usuarios_pidieron": usuarios if repetidos else ([pedido_por] if pedido_por else []),
+            "repetidos": repetidos,
+        }
 
     def _serialize_group_row_payload(self, group_rows):
         sorted_rows = sorted(group_rows, key=lambda item: int(getattr(item, "id", 0) or 0))
@@ -1030,6 +1168,7 @@ class SolicitudViewSet(viewsets.ModelViewSet):
             tabla = str(getattr(row, "tabla", "") or "")
             if tabla == Solicitud.Tabla.PRODUCTO:
                 producto = getattr(row, "producto", None)
+                referencia = str(getattr(producto, "referencia", "") or "").strip() if producto else ""
                 codigo = str(getattr(producto, "codigo", "") or "").strip() if producto else ""
                 nombre = str(getattr(producto, "nombre", "") or "").strip() if producto else ""
                 oem_codigos = (
@@ -1038,6 +1177,7 @@ class SolicitudViewSet(viewsets.ModelViewSet):
                 )
             else:
                 ps = getattr(row, "producto_solicitado", None)
+                referencia = str(getattr(ps, "referencia", "") or "").strip() if ps else ""
                 codigo = str(getattr(ps, "codigo", "") or "").strip() if ps else ""
                 nombre = str(getattr(ps, "nombre", "") or "").strip() if ps else ""
                 oem_codigos = (
@@ -1047,6 +1187,7 @@ class SolicitudViewSet(viewsets.ModelViewSet):
             detalles.append({
                 "producto_codigo": codigo,
                 "producto_nombre": nombre,
+                "referencia": referencia,
                 "oem": ", ".join(filter(None, oem_codigos)),
                 "cantidad": int(getattr(row, "cantidad", 0) or 0),
                 "comentario": str(getattr(row, "comentario", "") or "").strip(),

@@ -1135,13 +1135,7 @@ function CreateSolicitud({
     setProductoError(null)
     const normalizedValue = name === 'codigo' ? String(value || '').toUpperCase() : value
     const shouldDetachSelectedProduct =
-      selectedDraftProducto && ['referencia', 'codigo', 'nombre', 'oems'].includes(name)
-
-    if (name === 'referencia') {
-      const shouldShow = String(normalizedValue || '').trim().length >= 1
-      setShowReferenciaDropdown(shouldShow)
-      if (!shouldShow) setReferenciaOptions([])
-    }
+      selectedDraftProducto && ['codigo', 'nombre', 'oems'].includes(name)
 
     if (name === 'codigo') {
       const shouldShow = String(normalizedValue || '').trim().length >= 1
@@ -1396,7 +1390,7 @@ function CreateSolicitud({
     let hasProductoId = Number.isFinite(productoIdRaw) && productoIdRaw > 0
 
     const referencia = String(productoDraft.referencia || '').trim()
-    let codigo = String(productoDraft.codigo || '').trim().toUpperCase() || referencia.toUpperCase()
+    let codigo = String(productoDraft.codigo || '').trim().toUpperCase()
     let nombre = String(productoDraft.nombre || '').trim()
     let oemList = draftOemList
     const comentario = String(productoDraft.comentario || '').trim()
@@ -1409,7 +1403,7 @@ function CreateSolicitud({
     if (!hasProductoId && (referencia || codigo || oemList.length)) {
       try {
         const matchedProducto = await resolveSingleExistingProduct({
-          codigoInput: referencia || codigo,
+          codigoInput: codigo || referencia,
           oemInput: productoDraft.oems,
         })
         if (matchedProducto) {
@@ -1623,7 +1617,7 @@ function CreateSolicitud({
 
         const newProductPayload = {
           ...base,
-          codigo: String(item.codigo || item.referencia || '').trim(),
+          codigo: String(item.codigo || '').trim(),
           referencia: String(item.referencia || '').trim(),
           nombre: String(item.nombre || '').trim(),
           oems: Array.isArray(item.oems) ? item.oems : parseOemInput(item.oems),
@@ -1934,13 +1928,14 @@ function CreateSolicitud({
                   </div>
 
                   <p className="create-solicitud__products-hint">
-                    Escribe nuestro código (Jaime Páez) y el OEM y la descripción se llenan solos. Si el producto no está en el catálogo, deja el código vacío y pon solo el OEM.
+                    Escribe nuestro código (Jaime Páez) y el OEM y la descripción se llenan solos. Si el producto no está en el catálogo, deja el código vacío y pon la referencia y/o el OEM.
                   </p>
                   <div
                     className={`create-user__locations-table create-solicitud__products-table${productosInvalid ? ' create-solicitud__products-table--invalid' : ''}`}
                   >
                     <div className="create-user__locations-row create-user__locations-row--head">
                       <span>Código JP</span>
+                      <span>Referencia</span>
                       <span>OEM</span>
                       <span>Descripción</span>
                       <span>Comentario</span>
@@ -2008,6 +2003,18 @@ function CreateSolicitud({
                             </div>
                           </InlinePanel>
                         </div>
+                      </span>
+
+                      <span>
+                        <input
+                          name="referencia"
+                          type="text"
+                          placeholder="Referencia"
+                          value={productoDraft.referencia}
+                          onChange={handleProductoDraftChange}
+                          disabled={loading}
+                          autoComplete="off"
+                        />
                       </span>
 
                       <span>
@@ -2080,6 +2087,7 @@ function CreateSolicitud({
                     {productos.map((item) => (
                       <div key={item.uid} className="create-user__locations-row">
                         <span>{item.productoId ? (item.codigo || '-') : '-'}</span>
+                        <span>{item.referencia || '-'}</span>
                         <span>{item.oems?.length ? item.oems.join(', ') : '-'}</span>
                         <span>{item.nombre || '-'}</span>
                         <span>{item.comentario || '-'}</span>

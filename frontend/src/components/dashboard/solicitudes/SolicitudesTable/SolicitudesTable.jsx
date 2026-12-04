@@ -18,6 +18,7 @@ import StaticFieldDisplay from '../../movimientos/StaticFieldDisplay'
 import '../../admin/UsersTable/UsersTable.css'
 import '../../movimientos/TrasladosInconvenientesTable.css'
 import '../../movimientos/CreateSalida.css'
+import './SolicitudesTable.css'
 
 import useModalAnimation from '../../common/useModalAnimation'
 import { API_URL, authFetch } from '../../../../utils/api'
@@ -314,6 +315,7 @@ function SolicitudesTable({ token, onSelect, user, moduleActions, createBranchId
           ? detallesRaw.map((d) => ({
               producto_codigo: String(d?.producto_codigo || '').trim(),
               producto_nombre: String(d?.producto_nombre || '').trim(),
+              referencia: String(d?.referencia || '').trim(),
               cantidad: d?.cantidad,
               comentario: String(d?.comentario || '').trim(),
               oem: String(d?.oem || '').trim(),
@@ -346,6 +348,11 @@ function SolicitudesTable({ token, onSelect, user, moduleActions, createBranchId
           productos,
           revisiones: Array.isArray(item?.revisiones) ? item.revisiones : [],
           estado_counts: item?.estado_counts || null,
+          repetidos: Array.isArray(item?.repetidos) ? item.repetidos : [],
+          usuarios_pidieron: Array.isArray(item?.usuarios_pidieron) ? item.usuarios_pidieron.filter(Boolean) : [],
+          usuarios_pidieron_text: (Array.isArray(item?.usuarios_pidieron) ? item.usuarios_pidieron.filter(Boolean) : []).join(', ')
+            || String(item?.pedido_por || item?.creado_por_nombre || '').trim()
+            || '-',
         }
       })
 
@@ -648,6 +655,47 @@ function SolicitudesTable({ token, onSelect, user, moduleActions, createBranchId
 
   useEffect(() => () => { clearProductHoverHideTimer() }, [clearProductHoverHideTimer])
 
+  // "Pedido por": quien pidio y, si se repite, todos los que pidieron lo mismo.
+  const [pedidosHoverCard, setPedidosHoverCard] = useState(null)
+  const pedidosHoverHideTimeoutRef = useRef(null)
+  const clearPedidosHoverHideTimer = useCallback(() => {
+    if (!pedidosHoverHideTimeoutRef.current) return
+    clearTimeout(pedidosHoverHideTimeoutRef.current)
+    pedidosHoverHideTimeoutRef.current = null
+  }, [])
+  const scheduleHidePedidosHoverCard = useCallback(() => {
+    clearPedidosHoverHideTimer()
+    pedidosHoverHideTimeoutRef.current = setTimeout(() => {
+      pedidosHoverHideTimeoutRef.current = null
+      setPedidosHoverCard(null)
+    }, 120)
+  }, [clearPedidosHoverHideTimer])
+  const showPedidosHoverCard = useCallback((event, rowData) => {
+    clearPedidosHoverHideTimer()
+    const rect = event?.currentTarget?.getBoundingClientRect?.()
+    if (!rect) return
+    const width = 520
+    let left = rect.right + 10
+    if (left + width > window.innerWidth - SOLICITUD_PRODUCT_HOVER_CARD_MARGIN) {
+      left = Math.max(SOLICITUD_PRODUCT_HOVER_CARD_MARGIN, rect.left - width - 10)
+    }
+    const maxTop = Math.max(window.innerHeight - 320, SOLICITUD_PRODUCT_HOVER_CARD_MARGIN)
+    const top = Math.min(Math.max(rect.top - 8, SOLICITUD_PRODUCT_HOVER_CARD_MARGIN), maxTop)
+    setPedidosHoverCard({
+      left,
+      top,
+      codigo: String(rowData?.codigo || '').trim(),
+      usuarios: Array.isArray(rowData?.usuarios_pidieron) ? rowData.usuarios_pidieron : [],
+      repetidos: Array.isArray(rowData?.repetidos) ? rowData.repetidos : [],
+    })
+  }, [clearPedidosHoverHideTimer])
+  useEffect(() => () => { clearPedidosHoverHideTimer() }, [clearPedidosHoverHideTimer])
+  useEffect(() => {
+    const handleScroll = () => { clearPedidosHoverHideTimer(); setPedidosHoverCard(null) }
+    window.addEventListener('scroll', handleScroll, true)
+    return () => window.removeEventListener('scroll', handleScroll, true)
+  }, [clearPedidosHoverHideTimer])
+
   useEffect(() => {
     const handleScroll = () => hideProductHoverCard()
     window.addEventListener('scroll', handleScroll, true)
@@ -928,6 +976,7 @@ const handleResetTable = () => {
         header: 'Productos',
         filterPlaceholder: 'Buscar por productos',
       },
+      { nombrevar: 'usuarios_pidieron_text', header: 'Pedido por', filterPlaceholder: 'Buscar por usuario' },
     ],
     []
   )
@@ -958,6 +1007,18 @@ const handleResetTable = () => {
               .map((column) => availableColumns.get(column?.nombrevar))
               .filter(Boolean)
           : []
+        // Columna nueva "Pedido por": se muestra una vez aunque haya un orden
+        // guardado de antes; despues se respeta si la ocultan.
+        if (
+          nextColumns.length &&
+          !tableLayoutStore.getItem('solicitudes-table-columns-pedido-por') &&
+          !nextColumns.some((column) => column.nombrevar === 'usuarios_pidieron_text')
+        ) {
+          const pedidoPor = availableColumns.get('usuarios_pidieron_text')
+          if (pedidoPor) nextColumns.push(pedidoPor)
+          tableLayoutStore.setItemNow('solicitudes-table-columns', JSON.stringify(nextColumns))
+        }
+        tableLayoutStore.setItemNow('solicitudes-table-columns-pedido-por', '1')
         setSelectedColumns(nextColumns.length ? nextColumns : columnsData)
       } catch {
         setSelectedColumns(columnsData)
@@ -1168,6 +1229,42 @@ const handleResetTable = () => {
           onMouseLeave={scheduleHideProductHoverCard}
           onFocus={(e) => showProductHoverCard(e, products)}
           onBlur={scheduleHideProductHoverCard}
+        >
+          <i className="pi pi-eye" />
+        </button>
+      </div>
+    )
+  }
+
+  const pedidoPorBodyTemplate = (rowData) => {
+    const usuarios = Array.isArray(rowData?.usuarios_pidieron) ? rowData.usuarios_pidieron : []
+    const repetidos = Array.isArray(rowData?.repetidos) ? rowData.repetidos : []
+    if (!usuarios.length && !repetidos.length) {
+      return <span className="cell-tooltip" style={{ color: '#9ca3af' }}>-</span>
+    }
+    const visible = usuarios.slice(0, 2).join(', ')
+    const extra = usuarios.length > 2 ? ` +${usuarios.length - 2}` : ''
+    const maxVeces = repetidos.reduce((max, item) => Math.max(max, Number(item?.veces || 0)), 0)
+    return (
+      <div className="movimientos-table__product-cell solicitudes-pedido-por">
+        <div className="movimientos-table__product-lines">
+          {repetidos.length > 0 && (
+            <span className="solicitudes-pedido-por__chip" data-title="Alguien más pidió el mismo producto (mismo código JP, OEM o referencia)">
+              {`Pedido ${maxVeces} veces`}
+            </span>
+          )}
+          <span className="movimientos-table__product-main solicitudes-pedido-por__names">{`${visible}${extra}`}</span>
+        </div>
+        <button
+          type="button"
+          className="movimientos-table__product-eye"
+          aria-label="Ver quién pidió"
+          onClick={(e) => { e.preventDefault(); e.stopPropagation() }}
+          onMouseDown={(e) => e.stopPropagation()}
+          onMouseEnter={(e) => showPedidosHoverCard(e, rowData)}
+          onMouseLeave={scheduleHidePedidosHoverCard}
+          onFocus={(e) => showPedidosHoverCard(e, rowData)}
+          onBlur={scheduleHidePedidosHoverCard}
         >
           <i className="pi pi-eye" />
         </button>
@@ -2255,6 +2352,9 @@ const handleResetTable = () => {
               case 'producto_solicitado_nombre':
                 bodyTemplate = (rowData) => solicitudProductBodyTemplate(rowData)
                 break
+              case 'usuarios_pidieron_text':
+                bodyTemplate = (rowData) => pedidoPorBodyTemplate(rowData)
+                break
               case 'cantidad':
                 bodyTemplate = (rowData) => numericBodyTemplate(rowData, column.nombrevar)
                 className = 'column-max-min-width--small'
@@ -2708,6 +2808,7 @@ const handleResetTable = () => {
             <colgroup>
               <col style={{ width: '120px' }} />
               <col style={{ width: '80px' }} />
+              <col style={{ width: '100px' }} />
               <col />
               <col style={{ width: '58px' }} />
               <col style={{ width: '100px' }} />
@@ -2716,6 +2817,7 @@ const handleResetTable = () => {
               <tr>
                 <th>OEM</th>
                 <th>Código JP</th>
+                <th>Referencia</th>
                 <th>Producto</th>
                 <th className="movimientos-table__product-hover-qty">Cant.</th>
                 <th>Comentario</th>
@@ -2730,6 +2832,7 @@ const handleResetTable = () => {
                   <td title={String(product?.producto_codigo || '-').trim()}>
                     {String(product?.producto_codigo || '-').trim()}
                   </td>
+                  <td>{String(product?.referencia || '-').trim()}</td>
                   <td title={String(product?.producto_nombre || '-').trim()}>
                     {String(product?.producto_nombre || '-').trim()}
                   </td>
@@ -2743,6 +2846,62 @@ const handleResetTable = () => {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {pedidosHoverCard && (
+        <div
+          className="movimientos-table__product-hover-card solicitudes-pedidos-hover"
+          role="tooltip"
+          style={{ top: pedidosHoverCard.top, left: pedidosHoverCard.left, width: 520 }}
+          onMouseEnter={clearPedidosHoverHideTimer}
+          onMouseLeave={scheduleHidePedidosHoverCard}
+        >
+          <div className="movimientos-table__product-hover-title">Usuarios que pidieron</div>
+          <p className="solicitudes-pedidos-hover__users">
+            {pedidosHoverCard.usuarios.length ? pedidosHoverCard.usuarios.join(', ') : 'Sin usuario registrado'}
+          </p>
+          {pedidosHoverCard.repetidos.length === 0 ? (
+            <p className="solicitudes-pedidos-hover__empty">Nadie más pidió estos productos.</p>
+          ) : (
+            pedidosHoverCard.repetidos.map((repetido, index) => (
+              <div key={`pedido-rep-${index}`} className="solicitudes-pedidos-hover__group">
+                <div className="solicitudes-pedidos-hover__product">
+                  <strong>{repetido.producto || 'Producto'}</strong>
+                  <span>{`pedido ${repetido.veces} veces`}</span>
+                </div>
+                <table className="movimientos-table__product-hover-table" style={{ tableLayout: 'fixed', width: '100%' }}>
+                  <colgroup>
+                    <col style={{ width: '110px' }} />
+                    <col style={{ width: '86px' }} />
+                    <col />
+                    <col style={{ width: '48px' }} />
+                    <col style={{ width: '86px' }} />
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th>Solicitud</th>
+                      <th>Fecha</th>
+                      <th>Usuario</th>
+                      <th className="movimientos-table__product-hover-qty">Cant.</th>
+                      <th>Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(repetido.pedidos || []).map((pedido) => (
+                      <tr key={`pedido-${pedido.solicitud_id}`} className={pedido.es_esta ? 'solicitudes-pedidos-hover__row--this' : ''}>
+                        <td>{pedido.solicitud_codigo || '-'}{pedido.es_esta ? ' (esta)' : ''}</td>
+                        <td>{pedido.fecha ? formatDate(pedido.fecha, pedido.fecha) : '-'}</td>
+                        <td>{pedido.usuario || '-'}</td>
+                        <td className="movimientos-table__product-hover-qty">{pedido.cantidad ?? '-'}</td>
+                        <td>{({ solicitado: 'Pendiente', revisado: 'Revisada', archivado: 'Archivada' })[pedido.estado] || pedido.estado || '-'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ))
+          )}
         </div>
       )}
 

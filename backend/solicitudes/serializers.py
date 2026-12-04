@@ -138,6 +138,7 @@ class ProductoSolicitadoSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "codigo",
+            "referencia",
             "nombre",
             "casa_comercial_nombre",
             "casa_comercial_id",
@@ -215,6 +216,7 @@ class ProductoSolicitadoLiteSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "codigo",
+            "referencia",
             "nombre",
             "casa_comercial_nombre",
             "casa_comercial_id",
@@ -319,6 +321,7 @@ class SolicitudSerializer(serializers.ModelSerializer):
     producto_conseguido = serializers.SerializerMethodField()
     producto_resuelto_data = serializers.SerializerMethodField()
     revisiones = RevisionReferenciaSerializer(many=True, read_only=True)
+    creado_por_nombre = serializers.SerializerMethodField()
     cliente_nombres = serializers.CharField(write_only=True, required=False, allow_blank=True)
     cliente_apellidos = serializers.CharField(write_only=True, required=False, allow_blank=True)
     cliente_cedula_ruc = serializers.CharField(write_only=True, required=False, allow_blank=True)
@@ -370,6 +373,7 @@ class SolicitudSerializer(serializers.ModelSerializer):
             "producto_resuelto_data",
             "estado",
             "revisiones",
+            "creado_por_nombre",
             "cliente_nombres",
             "cliente_apellidos",
             "cliente_cedula_ruc",
@@ -540,6 +544,13 @@ class SolicitudSerializer(serializers.ModelSerializer):
         else:
             data["producto_id"] = instance.producto_solicitado_id
         return data
+
+    def get_creado_por_nombre(self, obj):
+        user = getattr(obj, "creado_por", None)
+        if user is None:
+            return ""
+        full = f"{user.first_name or ''} {user.last_name or ''}".strip()
+        return full or str(user.email or user.username or "").strip()
 
     def get_cliente_nombre(self, obj):
         if not obj.cliente_id:

@@ -1,0 +1,71 @@
+/* Columna "Pedido por": quien pidio y aviso si el producto se pidio varias veces. */
+.solicitudes-pedido-por .movimientos-table__product-lines {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.solicitudes-pedido-por__chip {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  color: #92400e;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.solicitudes-pedido-por__names {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.solicitudes-pedidos-hover__users {
+  margin: 0 0 8px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.solicitudes-pedidos-hover__empty {
+  margin: 0;
+  color: var(--color-text-secondary, #6b7280);
+  font-size: 0.85rem;
+}
+
+.solicitudes-pedidos-hover__group + .solicitudes-pedidos-hover__group {
+  margin-top: 10px;
+}
+
+.solicitudes-pedidos-hover__product {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.solicitudes-pedidos-hover__product span {
+  color: #b45309;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.solicitudes-pedidos-hover__row--this td {
+  font-weight: 700;
+}
+
+.dashboard-shell.dark .solicitudes-pedido-por__chip,
+body.app-theme-dark .solicitudes-pedido-por__chip {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.55);
+  color: #fcd34d;
+}
+
+.dashboard-shell.dark .solicitudes-pedidos-hover__product span,
+body.app-theme-dark .solicitudes-pedidos-hover__product span {
+  color: #fcd34d;
+}

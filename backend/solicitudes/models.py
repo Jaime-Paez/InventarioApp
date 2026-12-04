@@ -3,6 +3,7 @@ import uuid
 import unicodedata
 
 from django.core.exceptions import ValidationError
+from django.conf import settings
 from django.db import models
 
 from casa_comercial.models import CasaComercial
@@ -85,6 +86,8 @@ class ProductoSolicitado(models.Model):
     """Producto solicitado por un cliente que aún no está en inventario."""
 
     codigo = models.CharField(max_length=80, blank=True)
+    # Referencia de la casa comercial (codigo del fabricante/proveedor).
+    referencia = models.CharField(max_length=255, blank=True, default="")
     nombre = models.CharField(max_length=255)
     casa_comercial = models.ForeignKey(
         CasaComercial,
@@ -162,6 +165,14 @@ class Solicitud(models.Model):
         max_length=20,
         choices=Estado.choices,
         default=Estado.SOLICITADO,
+    )
+    creado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        related_name="solicitudes_creadas",
+        null=True,
+        blank=True,
+        help_text="Usuario que pidio el producto.",
     )
 
     class Meta:
