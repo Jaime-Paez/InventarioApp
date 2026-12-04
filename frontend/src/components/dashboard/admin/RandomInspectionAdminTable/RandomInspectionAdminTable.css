@@ -2662,3 +2662,8 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
   white-space: nowrap;
   font-weight: 700;
 }
+
+.inspection-admin__ubicar-existing { display: flex; flex-wrap: wrap; gap: 6px; }
+.inspection-admin__ubicar-chip { display: inline-flex; align-items: center; gap: 8px; border: 1px solid #aeb6c2; background: #f4f7fb; border-radius: 999px; padding: 6px 12px; cursor: pointer; font-weight: 600; }
+.inspection-admin__ubicar-chip strong { color: #1f6b3a; }
+.inspection-admin__ubicar-chip.is-active { border-color: #86c79a; background: #e8f6ed; }

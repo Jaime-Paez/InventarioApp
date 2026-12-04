@@ -382,6 +382,8 @@ function RandomInspectionAdminTable({
   const [ubicarOptions, setUbicarOptions] = useState({ loading: false, error: false, options: [] })
   const [ubicarForm, setUbicarForm] = useState({ bodega: '', division: '', subdivision: '', cantidad: '' })
   const [ubicarSaving, setUbicarSaving] = useState(false)
+  // Ubicaciones que el producto ya tiene en la sucursal (referencia para ubicarlo).
+  const [ubicarExisting, setUbicarExisting] = useState({ loading: false, items: [] })
   const [expandedRevisionId, setExpandedRevisionId] = useState('')
   // Detalle de una revision: resumen arriba y productos abajo (con scroll),
   // en una ventana que se mueve, maximiza y cambia de tamano como las demas.
@@ -1180,6 +1182,39 @@ function RandomInspectionAdminTable({
     setUbicarRow(row)
     setUbicarForm({ bodega: '', division: '', subdivision: '', cantidad: String(toCount(row?.cantidad) || '') })
     setUbicarOptions({ loading: true, error: false, options: [] })
+    setUbicarExisting({ loading: true, items: [] })
+    authFetch(`${API_URL}/productos/listado/${encodeURIComponent(row?.producto_id)}/?include_inventory_context=1`, {}, token)
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error('error'))))
+      .then((payload) => {
+        const context = payload?.inventario_context ?? payload?.inventory_context ?? {}
+        const entries = Array.isArray(context?.inventario_entries)
+          ? context.inventario_entries
+          : (Array.isArray(context?.inventarioEntries) ? context.inventarioEntries : [])
+        const specials = new Set(['TEMPORAL', 'POR UBICAR'])
+        const items = []
+        entries.forEach((entry) => {
+          const subdivision = entry?.subdivision
+          const division = subdivision?.division
+          const bodega = division?.bodega
+          if (normalizeId(bodega?.sucursal?.id ?? bodega?.sucursal_id) !== normalizeId(row?.sucursal_id)) return
+          const quantity = Number.parseInt(String(entry?.cantidad ?? 0), 10) || 0
+          if (quantity <= 0) return
+          if (specials.has(String(division?.nombre || '').trim().toUpperCase())) return
+          const id = normalizeId(subdivision?.id)
+          if (!id) return
+          const existing = items.find((item) => item.id === id)
+          if (existing) { existing.cantidad += quantity; return }
+          items.push({
+            id,
+            bodegaId: normalizeId(bodega?.id),
+            divisionId: normalizeId(division?.id),
+            label: [bodega?.nombre, division?.nombre, subdivision?.nombre].map((part) => String(part || '').trim()).filter(Boolean).join(' › '),
+            cantidad: quantity,
+          })
+        })
+        setUbicarExisting({ loading: false, items })
+      })
+      .catch(() => setUbicarExisting({ loading: false, items: [] }))
     authFetch(`${API_URL}/inventario/subdivisiones/?page_size=2000&sucursal_id=${encodeURIComponent(row?.sucursal_id)}`, {}, token)
       .then((response) => (response.ok ? response.json() : Promise.reject(new Error('error'))))
       .then((payload) => {
@@ -2812,6 +2847,31 @@ function RandomInspectionAdminTable({
                 <div className="inspection-admin__ubicar-facts">
                   <div><span>Sucursal</span><strong>{String(ubicarRow?.sucursal_nombre || '-').trim()}</strong></div>
                   <div><span>En TEMPORAL</span><strong>{`${disponible} u.`}</strong></div>
+                </div>
+
+                <div className="inspection-admin__ubicar-step">
+                  <span className="inspection-admin__ubicar-step-title">Ya tiene en esta sucursal</span>
+                  {ubicarExisting.loading ? (
+                    <small className="inspection-admin__ubicar-hint">Cargando...</small>
+                  ) : ubicarExisting.items.length ? (
+                    <div className="inspection-admin__ubicar-existing">
+                      {ubicarExisting.items.map((item) => (
+                        <button
+                          key={`ubicar-existing-${item.id}`}
+                          type="button"
+                          className={`inspection-admin__ubicar-chip${ubicarForm.subdivision === item.id ? ' is-active' : ''}`}
+                          onClick={() => setUbicarForm((prev) => ({ ...prev, bodega: item.bodegaId, division: item.divisionId, subdivision: item.id }))}
+                          disabled={ubicarSaving}
+                        >
+                          <span>{item.label}</span>
+                          <strong>{`${item.cantidad} u.`}</strong>
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <small className="inspection-admin__ubicar-hint">No tiene ubicación en esta sucursal todavía.</small>
+                  )}
+                  {ubicarExisting.items.length > 0 && <small className="inspection-admin__ubicar-hint">Toca una para ubicarlo ahí.</small>}
                 </div>
 
                 <div className="inspection-admin__ubicar-step">
