@@ -4128,6 +4128,12 @@ function QuickActions({
   }, [isPendingReviewsOpen])
 
   const handlePendingReviewsClick = useCallback(() => {
+    // El administrador va a la seccion de Revision de inventario, donde ve todas
+    // las que estan en curso (de todos los usuarios y sucursales) y escoge cual abrir.
+    if (isAdministrator && typeof onOpenInventoryReviewSection === 'function') {
+      setIsPendingReviewsOpen(false)
+      if (onOpenInventoryReviewSection() !== false) return
+    }
     // Con una sola revision se abre directo; con varias se elige en la lista.
     if (pendingReviewReminders.length === 1) {
       setIsPendingReviewsOpen(false)
@@ -4137,7 +4143,7 @@ function QuickActions({
     setIsInTransitShipmentsOpen(false)
     setIsPendingShipmentsOpen(false)
     setIsPendingReviewsOpen((open) => !open)
-  }, [handleOpenRandomInspectionFromReminder, pendingReviewReminders])
+  }, [handleOpenRandomInspectionFromReminder, isAdministrator, onOpenInventoryReviewSection, pendingReviewReminders])
 
   // Los avisos del dock van siempre como icono + numero; el nombre sale al
   // pasar el mouse (data-title).
