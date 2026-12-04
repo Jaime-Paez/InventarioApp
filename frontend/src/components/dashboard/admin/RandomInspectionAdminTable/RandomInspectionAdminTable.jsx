@@ -3423,7 +3423,7 @@ function RandomInspectionAdminTable({
                               const option = allOptions.find((candidate) => candidate.id === draft.addSub)
                               patchDraft({
                                 extras: [...extras, { id: draft.addSub, label: option?.label || '-', cantidad: addQty }],
-                                addBodega: '', addDivision: '', addSub: '', addCantidad: '', addOpen: false,
+                                addBodega: '', addDivision: '', addSub: '', addCantidad: '',
                               })
                             }
                             return (
@@ -3497,15 +3497,8 @@ function RandomInspectionAdminTable({
                                           searchPlaceholder="Buscar subdivisión"
                                         />
                                       </div>
-                                      <div className="inspection-admin__verify-add-actions">
-                                        <button type="button" className="inspection-admin__ubicar-all" onClick={addExtra} disabled={busy || !canAdd}>
-                                          Agregar
-                                        </button>
-                                        <button type="button" className="inspection-admin__action" onClick={() => patchDraft({ addOpen: false, addBodega: '', addDivision: '', addSub: '', addCantidad: '' })} disabled={busy}>
-                                          Cancelar
-                                        </button>
-                                      </div>
                                     </div>
+                                    <div className="inspection-admin__verify-add-side">
                                     <input
                                       type="text"
                                       inputMode="numeric"
@@ -3515,6 +3508,15 @@ function RandomInspectionAdminTable({
                                       onChange={(event) => patchDraft({ addCantidad: String(event.target.value || '').replace(/\D+/g, '').slice(0, 5) })}
                                       disabled={busy}
                                     />
+                                      <div className="inspection-admin__verify-add-actions">
+                                        <button type="button" className="inspection-admin__ubicar-all" onClick={addExtra} disabled={busy || !canAdd}>
+                                          Agregar
+                                        </button>
+                                        <button type="button" className="inspection-admin__action" onClick={() => patchDraft({ addOpen: false, addBodega: '', addDivision: '', addSub: '', addCantidad: '' })} disabled={busy}>
+                                          Cancelar
+                                        </button>
+                                      </div>
+                                    </div>
                                   </div>
                                 )}
                               </>

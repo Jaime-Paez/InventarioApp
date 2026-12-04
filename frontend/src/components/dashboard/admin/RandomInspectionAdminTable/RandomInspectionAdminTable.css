@@ -2695,7 +2695,13 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
 }
 
 .inspection-admin__verify-location-field--add {
-  align-items: center;
+  align-items: start;
+}
+
+.inspection-admin__verify-add-side {
+  display: grid;
+  gap: 8px;
+  align-self: end;
 }
 
 .inspection-admin__verify-location-field--add input {
@@ -2713,9 +2719,12 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
 }
 
 .inspection-admin__verify-add-actions {
-  display: flex;
-  justify-content: flex-end;
+  display: grid;
   gap: 8px;
+}
+
+.inspection-admin__verify-add-actions > button {
+  width: 100%;
 }
 
 .inspection-admin__verify-locations .inspection-admin__add-location-btn {
