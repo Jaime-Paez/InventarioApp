@@ -2977,3 +2977,79 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
   width: 28px;
   height: 28px;
 }
+
+/* Ubicaciones existentes: neutras hasta que se elige una (entonces se ponen verdes). */
+.inspection-admin__ubicar-chip {
+  border: 1px solid var(--color-border);
+  border-left: 5px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+}
+
+.inspection-admin__ubicar-chip > span > i {
+  color: var(--color-text-secondary);
+}
+
+.inspection-admin__ubicar-chip > strong {
+  background: color-mix(in srgb, var(--color-border) 55%, transparent);
+  color: var(--color-text-primary);
+}
+
+.inspection-admin__ubicar-chip:hover:not(:disabled):not(.is-active) {
+  border-color: #b7dcc3;
+  border-left-color: #b7dcc3;
+  background: var(--color-surface);
+}
+
+.inspection-admin__ubicar-chip.is-active {
+  border-color: #86c79a;
+  border-left-color: #4caf73;
+  background: #e8f6ed;
+  color: #1f6b3a;
+}
+
+.inspection-admin__ubicar-chip.is-active > span > i {
+  color: #2f8f55;
+}
+
+.inspection-admin__ubicar-chip.is-active > strong {
+  background: #cdebd7;
+  color: #1f6b3a;
+}
+
+/* Dropdowns e input grandes, con separacion pareja (nada se desborda de su celda). */
+.inspection-admin__ubicar-where {
+  gap: 20px;
+}
+
+.inspection-admin__ubicar-where-main .quick-actions__receive-location-row--review {
+  gap: 14px;
+}
+
+.inspection-admin__dialog .quick-actions__receive-location-row--review .quick-actions__receive-location-field,
+.inspection-admin__dialog .quick-actions__receive-location-row--review .quick-actions__receive-dropdown {
+  min-width: 0;
+}
+
+.inspection-admin__dialog .quick-actions__receive-location-row--review .quick-actions__receive-dropdown-trigger,
+.inspection-admin__verify-locations .quick-actions__receive-location-row--review .quick-actions__receive-dropdown-trigger,
+.inspection-admin__relocate .quick-actions__receive-location-row--review .quick-actions__receive-dropdown-trigger,
+.inspection-admin__ubicar-qty .inspection-admin__ubicar-qty-row input,
+.inspection-admin__verify-location-field--add .inspection-admin__verify-add-side input {
+  height: 4.5rem;
+  min-height: 4.5rem;
+  max-height: 4.5rem;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.inspection-admin__dialog .quick-actions__receive-location-row--review .quick-actions__receive-dropdown-trigger span,
+.inspection-admin__verify-locations .quick-actions__receive-location-row--review .quick-actions__receive-dropdown-trigger span,
+.inspection-admin__relocate .quick-actions__receive-location-row--review .quick-actions__receive-dropdown-trigger span {
+  font-size: 1.05rem;
+}
+
+.inspection-admin__ubicar-qty .inspection-admin__ubicar-qty-row input {
+  font-size: 1.5rem;
+}
