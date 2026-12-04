@@ -674,6 +674,7 @@ class SolicitudViewSet(viewsets.ModelViewSet):
                 productos_normalizados.append(
                     {
                         "tipo": Solicitud.Tabla.PRODUCTO,
+                        "es_apoyo": bool(item.get("apoyo")),
                         "producto": producto,
                         "cantidad": cantidad,
                         "comentario": comentario,
@@ -732,6 +733,7 @@ class SolicitudViewSet(viewsets.ModelViewSet):
             productos_normalizados.append(
                 {
                     "tipo": Solicitud.Tabla.PRODUCTO_SOLICITADO,
+                    "es_apoyo": bool(item.get("apoyo")),
                     "codigo": codigo,
                     "referencia": str(item.get("referencia") or "").strip()[:255],
                     "nombre": nombre,
@@ -764,6 +766,7 @@ class SolicitudViewSet(viewsets.ModelViewSet):
                         cliente=cliente,
                         producto=item["producto"],
                         creado_por=creado_por,
+                        es_apoyo=bool(item.get("es_apoyo")),
                     )
                 else:
                     producto_solicitado = ProductoSolicitado.objects.create(
@@ -796,6 +799,7 @@ class SolicitudViewSet(viewsets.ModelViewSet):
                         cliente=cliente,
                         producto_solicitado=producto_solicitado,
                         creado_por=creado_por,
+                        es_apoyo=bool(item.get("es_apoyo")),
                     )
                 solicitudes.append(solicitud)
 
@@ -811,6 +815,107 @@ class SolicitudViewSet(viewsets.ModelViewSet):
             },
             status=status.HTTP_201_CREATED,
         )
+
+    @action(detail=False, methods=["post"], url_path="ya-pedido")
+    def ya_pedido(self, request):
+        """Antes de pedir un producto: si alguien ya lo pidio (mismo codigo JP,
+        OEM o referencia) o ya se esta importando. Body: {producto_id, codigo,
+        referencia, oems}."""
+        from importaciones.models import Importacion, ImportacionDetalle
+
+        payload = request.data if isinstance(request.data, dict) else {}
+        keys = set()
+        producto = None
+        raw_producto_id = payload.get("producto_id")
+        if raw_producto_id not in (None, ""):
+            try:
+                producto = (
+                    Producto.objects.prefetch_related("oem_productos__oem", "referencias")
+                    .filter(pk=int(raw_producto_id))
+                    .first()
+                )
+            except (TypeError, ValueError):
+                producto = None
+        if producto is not None:
+            keys |= self._producto_repeat_keys(producto)
+        raw_oems = payload.get("oems") or []
+        if isinstance(raw_oems, str):
+            raw_oems = re.split(r"[,;]", raw_oems)
+        for value in [payload.get("codigo"), payload.get("referencia"), *raw_oems]:
+            key = self._normalize_repeat_key(value)
+            if key:
+                keys.add(key)
+        if not keys:
+            return Response({"solicitudes": [], "importaciones": []})
+
+        index = self._build_repeat_index()
+        matched = {}
+        for key in keys:
+            for row in index["by_key"].get(key, []):
+                if row.estado == Solicitud.Estado.ARCHIVADO:
+                    continue
+                matched[row.pk] = row
+        estado_labels = {
+            Solicitud.Estado.SOLICITADO: "Pendiente de revisar",
+            Solicitud.Estado.REVISADO: "Revisada",
+        }
+        solicitudes = [
+            {
+                "solicitud_id": row.pk,
+                "solicitud_codigo": str(row.codigo or "").strip(),
+                "fecha": row.fecha.isoformat() if row.fecha else "",
+                "usuario": self._user_display_name(row.creado_por),
+                "sucursal": str(getattr(row.sucursal, "nombre", "") or ""),
+                "estado": str(row.estado or ""),
+                "estado_label": estado_labels.get(row.estado, str(row.estado or "")),
+                "cantidad": int(row.cantidad or 0),
+                "producto": self._row_product_label(row),
+                "es_apoyo": bool(row.es_apoyo),
+            }
+            for row in sorted(
+                (Solicitud.objects.select_related("sucursal", "creado_por", "producto", "producto_solicitado", "producto_solicitado__producto")
+                 .prefetch_related("producto_solicitado__oem_relaciones__oem")
+                 .filter(pk__in=list(matched))),
+                key=lambda item: (item.fecha, item.pk),
+            )
+        ]
+
+        importaciones = {}
+        activos = [
+            Importacion.ESTADO_BORRADOR,
+            Importacion.ESTADO_COTIZACION,
+            Importacion.ESTADO_CONFIRMACION,
+            Importacion.ESTADO_EN_CAMINO,
+        ]
+        detalles = ImportacionDetalle.objects.filter(
+            importacion__estado__in=activos, quitado=False
+        ).values_list(
+            "importacion_id", "producto_id", "codigo", "referencia", "oem", "cantidad",
+            "importacion__codigo", "importacion__estado", "importacion__casa_comercial__nombre",
+        )
+        producto_key = f"#P{producto.pk}" if producto is not None else None
+        for imp_id, det_producto_id, codigo, referencia, oem, cantidad, imp_codigo, imp_estado, casa in detalles:
+            det_keys = {self._normalize_repeat_key(codigo), self._normalize_repeat_key(referencia)}
+            det_keys |= {self._normalize_repeat_key(part) for part in re.split(r"[,;/]", str(oem or ""))}
+            det_keys.discard("")
+            if det_producto_id:
+                det_keys.add(f"#P{det_producto_id}")
+            if not (det_keys & keys) and not (producto_key and producto_key in det_keys):
+                continue
+            entry = importaciones.setdefault(imp_id, {
+                "importacion_id": imp_id,
+                "codigo": str(imp_codigo or "").strip(),
+                "estado": str(imp_estado or ""),
+                "estado_label": dict(Importacion.ESTADO_CHOICES).get(imp_estado, imp_estado),
+                "casa_comercial": str(casa or "").strip(),
+                "cantidad": 0,
+            })
+            entry["cantidad"] += int(cantidad or 0)
+
+        return Response({
+            "solicitudes": solicitudes,
+            "importaciones": sorted(importaciones.values(), key=lambda item: item["importacion_id"], reverse=True),
+        })
 
     @action(detail=False, methods=["get"], url_path="aceptados-por-casa")
     def aceptados_por_casa(self, request):
@@ -1139,6 +1244,7 @@ class SolicitudViewSet(viewsets.ModelViewSet):
                     "estado": str(other.estado or ""),
                     "cantidad": int(other.cantidad or 0),
                     "es_esta": other.pk == row.pk,
+                    "es_apoyo": bool(other.es_apoyo),
                 })
             repetidos.append({
                 "producto": self._row_product_label(row),
@@ -1147,6 +1253,7 @@ class SolicitudViewSet(viewsets.ModelViewSet):
             })
 
         return {
+            "es_apoyo": any(bool(row.es_apoyo) for row in sorted_rows),
             "pedido_por": pedido_por,
             "usuarios_pidieron": usuarios if repetidos else ([pedido_por] if pedido_por else []),
             "repetidos": repetidos,

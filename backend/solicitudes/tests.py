@@ -141,3 +141,40 @@ class RevisionSinCasasTests(TestCase):
         self.assertEqual(self._revisar(solicitud).status_code, 400)
         response = self._revisar(solicitud, [{"casa_comercial_id": self.casa.id, "referencia": "X1"}])
         self.assertEqual(response.status_code, 200, response.data)
+
+
+class YaPedidoTests(PedidosRepetidosTests):
+    """Antes de pedir: avisa si ya lo pidieron o si ya se esta importando; se
+    puede pedir igual como apoyo."""
+
+    def _ya_pedido(self, body):
+        response = self._client(self.luis).post(f"{BASE}ya-pedido/", body, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        return response.data
+
+    def test_avisa_si_alguien_ya_lo_pidio(self):
+        self._crear(self.ana, [{"nombre": "Bomba", "referencia": "AB-123", "cantidad": 2}])
+        data = self._ya_pedido({"referencia": "ab123"})
+        self.assertEqual(len(data["solicitudes"]), 1)
+        self.assertEqual(data["solicitudes"][0]["usuario"], "Ana Perez")
+        self.assertEqual(self._ya_pedido({"referencia": "ZZ-999"})["solicitudes"], [])
+
+    def test_avisa_si_ya_se_esta_importando(self):
+        from importaciones.models import Importacion, ImportacionDetalle
+
+        from casa_comercial.models import CasaComercial
+
+        casa = CasaComercial.objects.create(nombre="Mann", codigo="MN")
+        importacion = Importacion.objects.create(codigo="IMP-1", estado=Importacion.ESTADO_EN_CAMINO, casa_comercial=casa)
+        ImportacionDetalle.objects.create(importacion=importacion, producto=self.producto, cantidad=5)
+        data = self._ya_pedido({"producto_id": self.producto.id})
+        self.assertEqual([i["codigo"] for i in data["importaciones"]], ["IMP-1"])
+        self.assertEqual(data["importaciones"][0]["cantidad"], 5)
+
+    def test_apoyar_queda_marcado(self):
+        self._crear(self.ana, [{"producto_id": self.producto.id, "cantidad": 1}])
+        row = self._crear(self.luis, [{"producto_id": self.producto.id, "cantidad": 1, "apoyo": True}])
+        self.assertTrue(Solicitud.objects.get(pk=row["id"]).es_apoyo)
+        self.assertTrue(row["es_apoyo"])
+        apoyos = [p["es_apoyo"] for p in row["repetidos"][0]["pedidos"]]
+        self.assertEqual(sorted(apoyos), [False, True])

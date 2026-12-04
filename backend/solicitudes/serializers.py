@@ -374,6 +374,7 @@ class SolicitudSerializer(serializers.ModelSerializer):
             "estado",
             "revisiones",
             "creado_por_nombre",
+            "es_apoyo",
             "cliente_nombres",
             "cliente_apellidos",
             "cliente_cedula_ruc",
@@ -385,7 +386,7 @@ class SolicitudSerializer(serializers.ModelSerializer):
             "producto_casa_comercial_id",
             "producto_oems",
         ]
-        read_only_fields = ["codigo", "fecha", "grupo_codigo"]
+        read_only_fields = ["codigo", "fecha", "grupo_codigo", "es_apoyo"]
 
     def validate(self, attrs):
         cliente_payload = self._pop_write_payload(

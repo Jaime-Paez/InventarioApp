@@ -719,3 +719,60 @@
 .create-solicitud__products-table .create-user__locations-row--form input:disabled::placeholder {
   color: var(--color-text-secondary, #9ca3af);
 }
+
+/* Aviso "ya fue pedido / ya se esta importando" y etiqueta Apoyo. */
+.create-solicitud__ya-pedido {
+  max-width: 560px;
+}
+
+.create-solicitud__ya-pedido-product {
+  font-weight: 700;
+}
+
+.create-solicitud__ya-pedido-block {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  color: #78350f;
+  text-align: left;
+}
+
+.create-solicitud__ya-pedido-block ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.create-solicitud__ya-pedido-block li {
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.dashboard-shell.dark .create-solicitud__ya-pedido-block,
+body.app-theme-dark .create-solicitud__ya-pedido-block {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #fde68a;
+}
+
+.create-solicitud__apoyo-chip {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #dbeafe;
+  border: 1px solid #60a5fa;
+  color: #1e40af;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.dashboard-shell.dark .create-solicitud__apoyo-chip,
+body.app-theme-dark .create-solicitud__apoyo-chip {
+  background: rgba(96, 165, 250, 0.16);
+  border-color: rgba(96, 165, 250, 0.5);
+  color: #bfdbfe;
+}

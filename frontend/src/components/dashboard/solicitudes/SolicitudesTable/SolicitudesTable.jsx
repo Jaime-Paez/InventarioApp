@@ -1248,6 +1248,11 @@ const handleResetTable = () => {
     return (
       <div className="movimientos-table__product-cell solicitudes-pedido-por">
         <div className="movimientos-table__product-lines">
+          {rowData?.es_apoyo && (
+            <span className="solicitudes-pedido-por__chip solicitudes-pedido-por__chip--apoyo" data-title="Se pidió apoyando un pedido que ya existía">
+              Apoyo
+            </span>
+          )}
           {repetidos.length > 0 && (
             <span className="solicitudes-pedido-por__chip" data-title="Alguien más pidió el mismo producto (mismo código JP, OEM o referencia)">
               {`Pedido ${maxVeces} veces`}
@@ -2892,7 +2897,7 @@ const handleResetTable = () => {
                       <tr key={`pedido-${pedido.solicitud_id}`} className={pedido.es_esta ? 'solicitudes-pedidos-hover__row--this' : ''}>
                         <td>{pedido.solicitud_codigo || '-'}{pedido.es_esta ? ' (esta)' : ''}</td>
                         <td>{pedido.fecha ? formatDate(pedido.fecha, pedido.fecha) : '-'}</td>
-                        <td>{pedido.usuario || '-'}</td>
+                        <td>{pedido.usuario || '-'}{pedido.es_apoyo ? ' (apoyo)' : ''}</td>
                         <td className="movimientos-table__product-hover-qty">{pedido.cantidad ?? '-'}</td>
                         <td>{({ solicitado: 'Pendiente', revisado: 'Revisada', archivado: 'Archivada' })[pedido.estado] || pedido.estado || '-'}</td>
                       </tr>

@@ -259,6 +259,7 @@ function CreateSolicitud({
   const [selectedClienteAutos, setSelectedClienteAutos] = useState([])
   const [autoConfirmData, setAutoConfirmData] = useState(null)
   const [stockWarningData, setStockWarningData] = useState(null)
+  const [yaPedidoData, setYaPedidoData] = useState(null)
   const [savingAuto, setSavingAuto] = useState(false)
   const [pendingAutoDraft, setPendingAutoDraft] = useState({ placa: '', modelo: '', anio: '', marca: '' })
   const [fetchingClienteAutos, setFetchingClienteAutos] = useState(false)
@@ -1376,6 +1377,45 @@ function CreateSolicitud({
     [token]
   )
 
+  const finishAgregarProducto = async (item) => {
+    if (item.productoId) {
+      try {
+        const { stockTotal: stockDisponible, sucursalesStock } = await fetchProductoStockInfo(item.productoId)
+        if (stockDisponible > 0) {
+          const detalleStock = formatStockByBranch(sucursalesStock)
+          const warningMsg = detalleStock
+            ? `Este producto tiene stock disponible (${stockDisponible}) en: ${detalleStock}.`
+            : `Este producto tiene stock disponible (${stockDisponible}).`
+          setStockWarningData({ item, message: warningMsg })
+          return
+        }
+      } catch (err) {
+        notifyError(err?.message || 'No se pudo validar el stock del producto.')
+        return
+      }
+    }
+
+    setProductos((prev) => [...prev, item])
+    setProductoDraft(initialProductoDraft)
+    setSelectedDraftProducto(null)
+    setProductoAttempted(false)
+    setShowReferenciaDropdown(false)
+    setShowCodigoDropdown(false)
+    setShowOemDropdown(false)
+    setShowCasaComercialDropdown(false)
+    setReferenciaOptions([])
+    setCodigoOptions([])
+    setOemOptions([])
+    setCasaComercialOptions([])
+  }
+
+  const handleApoyarProducto = async () => {
+    if (!yaPedidoData?.item) return
+    const item = { ...yaPedidoData.item, apoyo: true }
+    setYaPedidoData(null)
+    await finishAgregarProducto(item)
+  }
+
   const handleAgregarProducto = async () => {
     if (addingProductoRef.current || loading) return
     addingProductoRef.current = true
@@ -1489,35 +1529,36 @@ function CreateSolicitud({
       cantidad,
     }
 
-    if (hasProductoId) {
-      try {
-        const { stockTotal: stockDisponible, sucursalesStock } = await fetchProductoStockInfo(productoIdRaw)
-        if (stockDisponible > 0) {
-          const detalleStock = formatStockByBranch(sucursalesStock)
-          const warningMsg = detalleStock
-            ? `Este producto tiene stock disponible (${stockDisponible}) en: ${detalleStock}.`
-            : `Este producto tiene stock disponible (${stockDisponible}).`
-          setStockWarningData({ item, message: warningMsg })
+    // Si alguien ya lo pidio o ya se esta importando: aviso, y se puede
+    // "apoyar" el pedido (se pide igual, marcado como apoyo).
+    try {
+      const yaPedidoRes = await authFetch(
+        `${API_URL}/solicitudes/solicitudes/ya-pedido/`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            producto_id: hasProductoId ? productoIdRaw : null,
+            codigo,
+            referencia,
+            oems: oemList,
+          }),
+        },
+        token
+      )
+      if (yaPedidoRes.ok) {
+        const yaPedido = await yaPedidoRes.json().catch(() => ({}))
+        const solicitudesPrevias = Array.isArray(yaPedido?.solicitudes) ? yaPedido.solicitudes : []
+        const importacionesActivas = Array.isArray(yaPedido?.importaciones) ? yaPedido.importaciones : []
+        if (solicitudesPrevias.length || importacionesActivas.length) {
+          setYaPedidoData({ item, solicitudes: solicitudesPrevias, importaciones: importacionesActivas })
           return
         }
-      } catch (err) {
-        notifyError(err?.message || 'No se pudo validar el stock del producto.')
-        return
       }
+    } catch {
+      // Si no se pudo consultar, se sigue normal.
     }
 
-    setProductos((prev) => [...prev, item])
-    setProductoDraft(initialProductoDraft)
-    setSelectedDraftProducto(null)
-    setProductoAttempted(false)
-    setShowReferenciaDropdown(false)
-    setShowCodigoDropdown(false)
-    setShowOemDropdown(false)
-    setShowCasaComercialDropdown(false)
-    setReferenciaOptions([])
-    setCodigoOptions([])
-    setOemOptions([])
-    setCasaComercialOptions([])
+    await finishAgregarProducto(item)
     } finally {
       addingProductoRef.current = false
       setAddingProducto(false)
@@ -1615,6 +1656,7 @@ function CreateSolicitud({
         const base = {
           cantidad: Number(item.cantidad),
           comentario: String(item.comentario || '').trim(),
+          apoyo: Boolean(item.apoyo),
         }
 
         if (item.productoId) {
@@ -2079,7 +2121,7 @@ function CreateSolicitud({
                         <input
                           name="oems"
                           type="text"
-                          placeholder={selectedDraftProducto ? 'OEM' : 'OEM (se llena con el código)'}
+                          placeholder="OEM"
                           value={productoDraft.oems}
                           onChange={handleProductoDraftChange}
                           disabled={loading}
@@ -2148,7 +2190,12 @@ function CreateSolicitud({
                         <span>{item.referencia || '-'}</span>
                         {showCasaColumn && <span>{item.casaComercialNombre || '-'}</span>}
                         <span>{item.oems?.length ? item.oems.join(', ') : '-'}</span>
-                        <span>{item.nombre || '-'}</span>
+                        <span>
+                          {item.apoyo && (
+                            <span className="create-solicitud__apoyo-chip" data-title="Lo pides apoyando un pedido que ya existe">Apoyo</span>
+                          )}
+                          {item.nombre || '-'}
+                        </span>
                         <span>{item.comentario || '-'}</span>
                         <span className="create-solicitud__quantity-cell">{item.cantidad}</span>
                         <span className="create-user__locations-cell create-user__locations-cell--action">
@@ -2538,6 +2585,72 @@ function CreateSolicitud({
                   onClick={handleConfirmStockWarning}
                 >
                   Sí, agregar
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {yaPedidoData && (
+          <div
+            className="create-solicitud__confirm-overlay"
+            onMouseDown={() => setYaPedidoData(null)}
+          >
+            <div className="create-solicitud__confirm-card create-solicitud__ya-pedido" onMouseDown={(e) => e.stopPropagation()}>
+              <h4>
+                {yaPedidoData.importaciones.length
+                  ? 'Este producto ya se está importando'
+                  : 'Este producto ya fue pedido'}
+              </h4>
+              <p className="create-solicitud__ya-pedido-product">
+                {[yaPedidoData.item.codigo, yaPedidoData.item.referencia, yaPedidoData.item.nombre].filter(Boolean).join(' · ')}
+              </p>
+              {yaPedidoData.importaciones.length > 0 && (
+                <div className="create-solicitud__ya-pedido-block">
+                  <strong>En importación</strong>
+                  <ul>
+                    {yaPedidoData.importaciones.map((imp) => (
+                      <li key={`imp-${imp.importacion_id}`}>
+                        {`${imp.codigo || 'Importación'} · ${imp.estado_label || imp.estado}${imp.casa_comercial ? ` · ${imp.casa_comercial}` : ''} · ${imp.cantidad} u.`}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {yaPedidoData.solicitudes.length > 0 && (
+                <div className="create-solicitud__ya-pedido-block">
+                  <strong>Ya lo pidieron</strong>
+                  <ul>
+                    {yaPedidoData.solicitudes.map((sol) => {
+                      const [y, m, d] = String(sol.fecha || '').split('-')
+                      const fecha = y && m && d ? `${d}/${m}/${y}` : ''
+                      return (
+                        <li key={`sol-${sol.solicitud_id}`}>
+                          {[sol.solicitud_codigo, sol.usuario || 'Sin usuario', sol.sucursal, fecha, `${sol.cantidad} u.`, sol.estado_label]
+                            .filter(Boolean)
+                            .join(' · ')}
+                          {sol.es_apoyo ? ' (apoyo)' : ''}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </div>
+              )}
+              <p>Puedes pedirlo igual apoyando el pedido: así se ve que lo necesitan varias personas o sucursales.</p>
+              <div className="create-solicitud__confirm-actions">
+                <button
+                  type="button"
+                  className="create-user__action create-user__action--secondary"
+                  onClick={() => setYaPedidoData(null)}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  className="create-user__action create-user__action--primary"
+                  onClick={handleApoyarProducto}
+                >
+                  Apoyar este producto
                 </button>
               </div>
             </div>

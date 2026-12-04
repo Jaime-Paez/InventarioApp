@@ -69,3 +69,16 @@ body.app-theme-dark .solicitudes-pedido-por__chip {
 body.app-theme-dark .solicitudes-pedidos-hover__product span {
   color: #fcd34d;
 }
+
+.solicitudes-pedido-por__chip.solicitudes-pedido-por__chip--apoyo {
+  background: #dbeafe;
+  border-color: #60a5fa;
+  color: #1e40af;
+}
+
+.dashboard-shell.dark .solicitudes-pedido-por__chip.solicitudes-pedido-por__chip--apoyo,
+body.app-theme-dark .solicitudes-pedido-por__chip.solicitudes-pedido-por__chip--apoyo {
+  background: rgba(96, 165, 250, 0.16);
+  border-color: rgba(96, 165, 250, 0.5);
+  color: #bfdbfe;
+}

@@ -174,6 +174,9 @@ class Solicitud(models.Model):
         blank=True,
         help_text="Usuario que pidio el producto.",
     )
+    # Se pidio sabiendo que otro ya lo habia pedido (o que ya se importa):
+    # "apoyar este producto" para que se vea que lo necesitan varios.
+    es_apoyo = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["-fecha", "id"]
