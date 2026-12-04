@@ -897,17 +897,27 @@ class MovimientoInventarioSerializer(serializers.ModelSerializer):
         from importaciones.models import ImportacionEnvioDetalle
 
         totales = defaultdict(int)
-        for nombre, cantidad in ImportacionEnvioDetalle.objects.filter(
+        documentos = defaultdict(set)
+        for nombre, doc, cantidad in ImportacionEnvioDetalle.objects.filter(
             envio__compra_local_id=obj.pk
-        ).values_list("envio__sucursal__nombre", "cantidad"):
+        ).values_list("envio__sucursal__nombre", "envio__no_documento", "cantidad"):
             totales[nombre] += int(cantidad or 0)
-        for nombre, cantidad in SolicitudTrasladoDetalle.objects.filter(
+            if doc:
+                documentos[nombre].add(doc)
+        for nombre, doc, cantidad in SolicitudTrasladoDetalle.objects.filter(
             solicitud__compra_local_id=obj.pk
         ).exclude(
             solicitud__estado=SolicitudTraslado.Estados.CANCELADA
-        ).values_list("solicitud__sucursal_solicitante__nombre", "cantidad"):
+        ).values_list(
+            "solicitud__sucursal_solicitante__nombre", "solicitud__no_documento", "cantidad"
+        ):
             totales[nombre] += int(cantidad or 0)
-        return [{"sucursal": nombre, "cantidad": cant} for nombre, cant in sorted(totales.items())]
+            if doc:
+                documentos[nombre].add(doc)
+        return [
+            {"sucursal": nombre, "cantidad": cant, "documentos": sorted(documentos[nombre])}
+            for nombre, cant in sorted(totales.items())
+        ]
 
     def get_compra_por_repartir(self, obj):
         if not self._is_compra_local_repartible(obj):

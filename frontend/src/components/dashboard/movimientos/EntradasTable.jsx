@@ -348,7 +348,7 @@ function EntradasTable({
           productos,
           productos_resumen: buildMovementProductsSearchText(productos) || '-',
           enviado_a_texto: Array.isArray(row?.compra_enviada_a) && row.compra_enviada_a.length
-            ? row.compra_enviada_a.map((e) => `${e.sucursal} (${e.cantidad})`).join(', ')
+            ? row.compra_enviada_a.map((e) => `${e.sucursal} (${e.cantidad})${e.documentos?.length ? ` ${e.documentos.join('/')}` : ''}`).join(', ')
             : '-',
           productos_codigos:
             productos.map((product) => product?.producto_codigo).filter(Boolean).join(', ') || '-',

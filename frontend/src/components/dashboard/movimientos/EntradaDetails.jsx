@@ -3737,14 +3737,16 @@ const appendBranchIfMissing = (resolvedBranches, existingBranchIds, branchIdRaw,
                       </div>
                     </div>
                     <div className="create-user__locations-table">
-                      <div className="create-user__locations-row create-user__locations-row--head" style={{ gridTemplateColumns: '1fr 120px' }}>
+                      <div className="create-user__locations-row create-user__locations-row--head" style={{ gridTemplateColumns: '1fr 100px 1fr' }}>
                         <span>Sucursal</span>
                         <span>Unidades</span>
+                        <span>No. traslado</span>
                       </div>
                       {formData.compraEnviadaA.map((envio) => (
-                        <div key={envio.sucursal} className="create-user__locations-row" style={{ gridTemplateColumns: '1fr 120px' }}>
+                        <div key={envio.sucursal} className="create-user__locations-row" style={{ gridTemplateColumns: '1fr 100px 1fr' }}>
                           <span>{envio.sucursal}</span>
                           <span>{envio.cantidad}</span>
+                          <span>{(envio.documentos || []).join(', ') || '-'}</span>
                         </div>
                       ))}
                     </div>
