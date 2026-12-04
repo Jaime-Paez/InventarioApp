@@ -321,16 +321,18 @@ class SolicitudViewSet(viewsets.ModelViewSet):
         if grupo_codigo:
             return super().list(request, *args, **kwargs)
 
-        queryset = self.filter_queryset(self.get_queryset())
+        # Los apoyos no son pedidos nuevos: se ven dentro de la solicitud que apoyan.
+        queryset = self.filter_queryset(self.get_queryset()).filter(apoya_a__isnull=True)
 
         flat = request.query_params.get("flat", "").strip() in ("1", "true")
         if flat:
             page = self.paginate_queryset(queryset)
             if page is not None:
                 serializer = self.get_serializer(page, many=True)
-                return self.get_paginated_response(serializer.data)
-            serializer = self.get_serializer(queryset, many=True)
-            return Response(serializer.data)
+                return self.get_paginated_response(self._attach_flat_repeats(page, serializer.data))
+            rows = list(queryset)
+            serializer = self.get_serializer(rows, many=True)
+            return Response(self._attach_flat_repeats(rows, serializer.data))
 
         grouped_rows = self._build_grouped_list_payload(queryset)
 
@@ -532,6 +534,8 @@ class SolicitudViewSet(viewsets.ModelViewSet):
                 )
             solicitud.estado = Solicitud.Estado.REVISADO
             solicitud.save(update_fields=["estado"])
+            # Los apoyos siguen el estado de la solicitud que apoyan.
+            solicitud.apoyos.update(estado=Solicitud.Estado.REVISADO)
 
         solicitud.refresh_from_db()
         serializer = self.get_serializer(solicitud)
@@ -572,6 +576,7 @@ class SolicitudViewSet(viewsets.ModelViewSet):
                 )
             solicitud.estado = Solicitud.Estado.ARCHIVADO
             solicitud.save(update_fields=["estado"])
+            solicitud.apoyos.update(estado=Solicitud.Estado.ARCHIVADO)
 
         solicitud.refresh_from_db()
         serializer = self.get_serializer(solicitud)
@@ -675,6 +680,7 @@ class SolicitudViewSet(viewsets.ModelViewSet):
                     {
                         "tipo": Solicitud.Tabla.PRODUCTO,
                         "es_apoyo": bool(item.get("apoyo")),
+                        "apoya_a_id": item.get("apoya_a_id"),
                         "producto": producto,
                         "cantidad": cantidad,
                         "comentario": comentario,
@@ -734,6 +740,7 @@ class SolicitudViewSet(viewsets.ModelViewSet):
                 {
                     "tipo": Solicitud.Tabla.PRODUCTO_SOLICITADO,
                     "es_apoyo": bool(item.get("apoyo")),
+                    "apoya_a_id": item.get("apoya_a_id"),
                     "codigo": codigo,
                     "referencia": str(item.get("referencia") or "").strip()[:255],
                     "nombre": nombre,
@@ -750,6 +757,25 @@ class SolicitudViewSet(viewsets.ModelViewSet):
             grupo_codigo = uuid.uuid4().hex
             codigo_solicitud = Solicitud.generate_next_codigo(sucursal)
             for item in productos_normalizados:
+                # Apoyo a una solicitud que ya existe: se suma a esa (no sale
+                # como pedido nuevo) y toma su estado.
+                apoya_a = None
+                if item.get("apoya_a_id") not in (None, ""):
+                    try:
+                        apoya_a = (
+                            Solicitud.objects.exclude(estado=Solicitud.Estado.ARCHIVADO)
+                            .filter(pk=int(item["apoya_a_id"]))
+                            .first()
+                        )
+                    except (TypeError, ValueError):
+                        apoya_a = None
+                    if apoya_a is not None and apoya_a.apoya_a_id:
+                        apoya_a = apoya_a.apoya_a
+                apoyo_fields = {
+                    "es_apoyo": bool(item.get("es_apoyo")) or apoya_a is not None,
+                    "apoya_a": apoya_a,
+                    "estado": apoya_a.estado if apoya_a is not None else Solicitud.Estado.SOLICITADO,
+                }
                 if item["tipo"] == Solicitud.Tabla.PRODUCTO:
                     solicitud = Solicitud.objects.create(
                         codigo=codigo_solicitud,
@@ -766,7 +792,7 @@ class SolicitudViewSet(viewsets.ModelViewSet):
                         cliente=cliente,
                         producto=item["producto"],
                         creado_por=creado_por,
-                        es_apoyo=bool(item.get("es_apoyo")),
+                        **apoyo_fields,
                     )
                 else:
                     producto_solicitado = ProductoSolicitado.objects.create(
@@ -799,7 +825,7 @@ class SolicitudViewSet(viewsets.ModelViewSet):
                         cliente=cliente,
                         producto_solicitado=producto_solicitado,
                         creado_por=creado_por,
-                        es_apoyo=bool(item.get("es_apoyo")),
+                        **apoyo_fields,
                     )
                 solicitudes.append(solicitud)
 
@@ -871,6 +897,7 @@ class SolicitudViewSet(viewsets.ModelViewSet):
                 "cantidad": int(row.cantidad or 0),
                 "producto": self._row_product_label(row),
                 "es_apoyo": bool(row.es_apoyo),
+                "apoya_a_id": row.apoya_a_id,
             }
             for row in sorted(
                 (Solicitud.objects.select_related("sucursal", "creado_por", "producto", "producto_solicitado", "producto_solicitado__producto")
@@ -956,7 +983,7 @@ class SolicitudViewSet(viewsets.ModelViewSet):
                 "producto_solicitado__oem_relaciones__oem",
                 "revisiones",
             )
-            .filter(estado=Solicitud.Estado.REVISADO)
+            .filter(estado=Solicitud.Estado.REVISADO, apoya_a__isnull=True)
             .filter(q_producto | q_solicitado)
             .exclude(
                 importacion_detalles__importacion__estado__in=["en_camino", "importada"]
@@ -1113,6 +1140,7 @@ class SolicitudViewSet(viewsets.ModelViewSet):
                     "producto__casas_comerciales",
                 )
                 .filter(grupo_codigo__in=list(dict.fromkeys(requested_group_codes)))
+                .filter(apoya_a__isnull=True)
                 .order_by("id")
             )
             for row in members_queryset:
@@ -1131,6 +1159,19 @@ class SolicitudViewSet(viewsets.ModelViewSet):
             payload.append(row_payload)
 
         return payload
+
+    def _attach_flat_repeats(self, rows, data):
+        """Lista plana (Aceptados/Archivados): por fila, quien pidio y quien
+        mas pidio el mismo producto."""
+        if not rows:
+            return data
+        repeat_index = self._build_repeat_index()
+        enriched = []
+        for row, item in zip(rows, data):
+            item = dict(item)
+            item.update(self._build_group_repeats([row], repeat_index))
+            enriched.append(item)
+        return enriched
 
     # ---- Mismo producto pedido varias veces --------------------------------
     # Dos pedidos son del mismo producto si comparten codigo JP, un OEM o una
@@ -1200,9 +1241,15 @@ class SolicitudViewSet(viewsets.ModelViewSet):
                 "producto_solicitado__producto__referencias",
             )
         )
+        # Lo que ya se importo quedo atendido: no cuenta como "ya pedido".
+        imported_ids = set(
+            Solicitud.objects.filter(importacion_detalles__importacion__estado="importada").values_list("id", flat=True)
+        )
         by_key = {}
         keys_by_row = {}
         for row in rows:
+            if row.pk in imported_ids:
+                continue
             keys = self._row_repeat_keys(row)
             keys_by_row[row.pk] = keys
             for key in keys:

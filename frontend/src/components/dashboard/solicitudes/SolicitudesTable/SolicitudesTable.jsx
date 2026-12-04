@@ -992,6 +992,7 @@ const handleResetTable = () => {
     { key: 'revisiones', header: 'Casas comerciales' },
     { key: 'cantidad', header: 'Cantidad' },
     { key: 'producto_solicitado_nombre', header: 'Descripción' },
+    { key: 'usuarios_pidieron_text', header: 'Pedido por' },
   ], [])
 
   const [selectedColumnsFlat, setSelectedColumnsFlat] = useState(columnsDataFlat)
@@ -1037,6 +1038,18 @@ const handleResetTable = () => {
         const nextColumns = Array.isArray(parsed)
           ? parsed.map((c) => availableColumns.get(c?.key)).filter(Boolean)
           : []
+        // Columna nueva "Pedido por": se muestra una vez aunque haya un orden
+        // guardado de antes; despues se respeta si la ocultan.
+        if (
+          nextColumns.length &&
+          !tableLayoutStore.getItem('solicitudes-flat-table-columns-pedido-por') &&
+          !nextColumns.some((c) => c.key === 'usuarios_pidieron_text')
+        ) {
+          const pedidoPor = availableColumns.get('usuarios_pidieron_text')
+          if (pedidoPor) nextColumns.push(pedidoPor)
+          tableLayoutStore.setItemNow('solicitudes-flat-table-columns', JSON.stringify(nextColumns))
+        }
+        tableLayoutStore.setItemNow('solicitudes-flat-table-columns-pedido-por', '1')
         setSelectedColumnsFlat(nextColumns.length ? nextColumns : columnsDataFlat)
       } catch {
         setSelectedColumnsFlat(columnsDataFlat)
@@ -2511,6 +2524,12 @@ const handleResetTable = () => {
                   <Column key="producto_solicitado_nombre" field="producto_solicitado_nombre" header={col.header}
                     body={(r) => cellWithTooltip(r, 'producto_solicitado_nombre')}
                     sortable className="column-max-min-width" style={{ minWidth: '140px' }} />
+                )
+              case 'usuarios_pidieron_text':
+                return (
+                  <Column key="usuarios_pidieron_text" field="usuarios_pidieron_text" header={col.header}
+                    body={(r) => pedidoPorBodyTemplate(r)}
+                    sortable style={{ minWidth: '200px' }} />
                 )
               default:
                 return null

@@ -177,6 +177,15 @@ class Solicitud(models.Model):
     # Se pidio sabiendo que otro ya lo habia pedido (o que ya se importa):
     # "apoyar este producto" para que se vea que lo necesitan varios.
     es_apoyo = models.BooleanField(default=False)
+    # Solicitud a la que se suma el apoyo: el apoyo no aparece como pedido
+    # nuevo, se ve en esa solicitud (aunque ya este aceptada).
+    apoya_a = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        related_name="apoyos",
+        null=True,
+        blank=True,
+    )
 
     class Meta:
         ordering = ["-fecha", "id"]

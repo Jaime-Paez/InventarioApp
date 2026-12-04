@@ -169,6 +169,15 @@ const normalizeClientePayload = (c) => ({
   direccion: String(c?.direccion || '').trim(),
 })
 
+// A que solicitud se suma un apoyo: la aceptada (revisada) mas reciente; si
+// ninguna esta aceptada, la pendiente mas reciente. Nunca otro apoyo.
+const pickApoyoTarget = (solicitudes) => {
+  const list = (Array.isArray(solicitudes) ? solicitudes : []).filter((sol) => sol?.solicitud_id && !sol?.apoya_a_id)
+  if (!list.length) return null
+  const byNewest = [...list].sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')) || Number(b.solicitud_id) - Number(a.solicitud_id))
+  return byNewest.find((sol) => sol.estado === 'revisado') || byNewest[0]
+}
+
 function InlinePanel({ anchorRef, panelRef, open, className, children }) {
   const [style, setStyle] = useState({})
 
@@ -1411,7 +1420,13 @@ function CreateSolicitud({
 
   const handleApoyarProducto = async () => {
     if (!yaPedidoData?.item) return
-    const item = { ...yaPedidoData.item, apoyo: true }
+    const target = pickApoyoTarget(yaPedidoData.solicitudes)
+    const item = {
+      ...yaPedidoData.item,
+      apoyo: true,
+      apoyaA: target ? target.solicitud_id : null,
+      apoyaACodigo: target ? target.solicitud_codigo : '',
+    }
     setYaPedidoData(null)
     await finishAgregarProducto(item)
   }
@@ -1657,6 +1672,7 @@ function CreateSolicitud({
           cantidad: Number(item.cantidad),
           comentario: String(item.comentario || '').trim(),
           apoyo: Boolean(item.apoyo),
+          ...(item.apoyaA ? { apoya_a_id: Number(item.apoyaA) } : {}),
         }
 
         if (item.productoId) {
@@ -1721,8 +1737,13 @@ function CreateSolicitud({
             list.findIndex((item) => normalizeId(item?.id) === normalizeId(recipient?.id)) === index
         )
 
-      if (reminderRecipients.length) {
-        const createdSolicitudes = parseApiList(data)
+      // Si todo eran apoyos a solicitudes que ya existen, no hay nada nuevo
+      // que revisar: no se manda recordatorio.
+      const soloApoyos = productos.length > 0 && productos.every((item) => item.apoyaA)
+      if (soloApoyos) {
+        // nada
+      } else if (reminderRecipients.length) {
+        const createdSolicitudes = parseApiList(data).filter((solicitudItem) => !solicitudItem?.apoya_a_id)
         const creatorId = normalizeId(currentCreatorId)
         const creatorName = String(currentCreatorName || 'Usuario').trim() || 'Usuario'
         const now = getNowDateParts()
@@ -2192,7 +2213,12 @@ function CreateSolicitud({
                         <span>{item.oems?.length ? item.oems.join(', ') : '-'}</span>
                         <span>
                           {item.apoyo && (
-                            <span className="create-solicitud__apoyo-chip" data-title="Lo pides apoyando un pedido que ya existe">Apoyo</span>
+                            <span
+                              className="create-solicitud__apoyo-chip"
+                              data-title={item.apoyaACodigo ? `Se suma a ${item.apoyaACodigo}: no sale como pedido nuevo` : 'Lo pides apoyando un pedido que ya existe'}
+                            >
+                              {item.apoyaACodigo ? `Apoyo a ${item.apoyaACodigo}` : 'Apoyo'}
+                            </span>
                           )}
                           {item.nombre || '-'}
                         </span>
@@ -2636,7 +2662,11 @@ function CreateSolicitud({
                   </ul>
                 </div>
               )}
-              <p>Puedes pedirlo igual apoyando el pedido: así se ve que lo necesitan varias personas o sucursales.</p>
+              <p>
+                {pickApoyoTarget(yaPedidoData.solicitudes)
+                  ? `Puedes apoyar el pedido: tu pedido se suma a ${pickApoyoTarget(yaPedidoData.solicitudes).solicitud_codigo} (no sale como solicitud nueva) y ahí se ve que lo necesitan varias personas o sucursales.`
+                  : 'Puedes pedirlo igual apoyando el pedido: así se ve que lo necesitan varias personas o sucursales.'}
+              </p>
               <div className="create-solicitud__confirm-actions">
                 <button
                   type="button"

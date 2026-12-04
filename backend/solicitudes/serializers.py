@@ -322,6 +322,7 @@ class SolicitudSerializer(serializers.ModelSerializer):
     producto_resuelto_data = serializers.SerializerMethodField()
     revisiones = RevisionReferenciaSerializer(many=True, read_only=True)
     creado_por_nombre = serializers.SerializerMethodField()
+    apoya_a_id = serializers.IntegerField(read_only=True)
     cliente_nombres = serializers.CharField(write_only=True, required=False, allow_blank=True)
     cliente_apellidos = serializers.CharField(write_only=True, required=False, allow_blank=True)
     cliente_cedula_ruc = serializers.CharField(write_only=True, required=False, allow_blank=True)
@@ -375,6 +376,7 @@ class SolicitudSerializer(serializers.ModelSerializer):
             "revisiones",
             "creado_por_nombre",
             "es_apoyo",
+            "apoya_a_id",
             "cliente_nombres",
             "cliente_apellidos",
             "cliente_cedula_ruc",

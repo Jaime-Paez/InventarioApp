@@ -12,9 +12,8 @@ from .models import Solicitud
 BASE = "/solicitudes/solicitudes/"
 
 
-class PedidosRepetidosTests(TestCase):
-    """Mismo producto pedido varias veces (codigo JP, OEM o referencia): la
-    tabla dice quienes lo pidieron."""
+class PedidosRepetidosBase(TestCase):
+    """Datos comunes: dos usuarios, una sucursal y un producto de catalogo."""
 
     def setUp(self):
         User = get_user_model()
@@ -47,6 +46,11 @@ class PedidosRepetidosTests(TestCase):
         data = response.data
         rows = data["results"] if isinstance(data, dict) else data
         return {row["codigo"]: row for row in rows}
+
+
+class PedidosRepetidosTests(PedidosRepetidosBase):
+    """Mismo producto pedido varias veces (codigo JP, OEM o referencia): la
+    tabla dice quienes lo pidieron."""
 
     def test_guarda_quien_pidio_y_la_referencia(self):
         row = self._crear(self.ana, [{"nombre": "Bomba", "referencia": "AB-123", "oems": ["OEM9"], "cantidad": 1}])
@@ -143,7 +147,7 @@ class RevisionSinCasasTests(TestCase):
         self.assertEqual(response.status_code, 200, response.data)
 
 
-class YaPedidoTests(PedidosRepetidosTests):
+class YaPedidoTests(PedidosRepetidosBase):
     """Antes de pedir: avisa si ya lo pidieron o si ya se esta importando; se
     puede pedir igual como apoyo."""
 
@@ -178,3 +182,67 @@ class YaPedidoTests(PedidosRepetidosTests):
         self.assertTrue(row["es_apoyo"])
         apoyos = [p["es_apoyo"] for p in row["repetidos"][0]["pedidos"]]
         self.assertEqual(sorted(apoyos), [False, True])
+
+
+class AceptadosPedidoPorTests(PedidosRepetidosBase):
+    def test_lista_plana_trae_pedido_por_y_repetidos(self):
+        self._crear(self.ana, [{"producto_id": self.producto.id, "cantidad": 1}])
+        self._crear(self.luis, [{"producto_id": self.producto.id, "cantidad": 1}])
+        response = self._client(self.ana).get(BASE, {"flat": "1"})
+        self.assertEqual(response.status_code, 200, response.data)
+        rows = response.data["results"] if isinstance(response.data, dict) else response.data
+        self.assertEqual(len(rows), 2)
+        for row in rows:
+            self.assertEqual(sorted(row["usuarios_pidieron"]), ["Ana Perez", "Luis Mora"])
+            self.assertEqual(row["repetidos"][0]["veces"], 2)
+
+
+class YaImportadoNoCuentaTests(PedidosRepetidosBase):
+    def test_lo_ya_importado_no_cuenta_como_repetido(self):
+        from casa_comercial.models import CasaComercial
+        from importaciones.models import Importacion, ImportacionDetalle
+
+        primera = self._crear(self.ana, [{"producto_id": self.producto.id, "cantidad": 1}])
+        casa = CasaComercial.objects.create(nombre="Mann", codigo="MN")
+        importacion = Importacion.objects.create(codigo="IMP-9", estado="importada", casa_comercial=casa)
+        ImportacionDetalle.objects.create(
+            importacion=importacion, producto=self.producto, cantidad=1, solicitud_id=primera["id"]
+        )
+        segunda = self._crear(self.luis, [{"producto_id": self.producto.id, "cantidad": 1}])
+        self.assertEqual(segunda["repetidos"], [])
+        data = self._client(self.luis).post(
+            f"{BASE}ya-pedido/", {"producto_id": self.producto.id}, format="json"
+        ).data
+        # Solo aparece la pendiente; la ya importada no.
+        self.assertEqual([r["solicitud_id"] for r in data["solicitudes"]], [segunda["id"]])
+        self.assertEqual(data["importaciones"], [])
+
+
+class ApoyoSeSumaTests(PedidosRepetidosBase):
+    """El apoyo a una solicitud ya aceptada no sale como pedido nuevo: se ve
+    en esa solicitud (Aceptados) como otra persona que lo pidio."""
+
+    def test_apoyo_a_solicitud_aceptada(self):
+        original = self._crear(self.ana, [{"producto_id": self.producto.id, "cantidad": 1}])
+        revisar = self._client(self.ana).post(f"{BASE}{original['id']}/revisar/", {"referencias": []}, format="json")
+        self.assertEqual(revisar.status_code, 200, revisar.data)
+
+        apoyo = self._crear(self.luis, [{
+            "producto_id": self.producto.id, "cantidad": 3, "apoyo": True, "apoya_a_id": original["id"],
+        }])
+        apoyo_obj = Solicitud.objects.get(pk=apoyo["id"])
+        self.assertEqual(apoyo_obj.apoya_a_id, original["id"])
+        self.assertEqual(apoyo_obj.estado, Solicitud.Estado.REVISADO)
+
+        # No aparece como pedido nuevo en Solicitudes.
+        grouped = self._client(self.ana).get(BASE).data
+        grouped_rows = grouped["results"] if isinstance(grouped, dict) else grouped
+        self.assertEqual([r["id"] for r in grouped_rows], [original["id"]])
+
+        # En Aceptados (lista plana) sale una sola fila, con los dos que lo pidieron.
+        flat = self._client(self.ana).get(BASE, {"flat": "1", "estado": "revisado"}).data
+        flat_rows = flat["results"] if isinstance(flat, dict) else flat
+        self.assertEqual([r["id"] for r in flat_rows], [original["id"]])
+        self.assertEqual(sorted(flat_rows[0]["usuarios_pidieron"]), ["Ana Perez", "Luis Mora"])
+        pedidos = flat_rows[0]["repetidos"][0]["pedidos"]
+        self.assertEqual([(p["usuario"], p["es_apoyo"]) for p in pedidos], [("Ana Perez", False), ("Luis Mora", True)])
