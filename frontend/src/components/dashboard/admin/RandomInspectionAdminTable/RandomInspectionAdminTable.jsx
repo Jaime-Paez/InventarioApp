@@ -2832,10 +2832,6 @@ function RandomInspectionAdminTable({
         const cantidad = Number.parseInt(ubicarForm.cantidad, 10) || 0
         const loadingLabel = ubicarOptions.loading ? 'Cargando...' : ubicarOptions.error ? 'No se pudieron cargar' : null
         const valid = Boolean(ubicarForm.subdivision) && cantidad > 0 && cantidad <= disponible
-        const bodegaSel = bodegas.find((option) => option.id === ubicarForm.bodega)
-        const divisionSel = divisiones.find((option) => option.id === ubicarForm.division)
-        const subdivisionSel = subdivisiones.find((option) => option.id === ubicarForm.subdivision)
-        const destino = [bodegaSel, divisionSel, subdivisionSel].filter(Boolean).map((option) => option.nombre)
         const restante = Math.max(0, disponible - cantidad)
         return (
           <div className="inspection-admin__dialog-overlay" onMouseDown={() => { if (!ubicarSaving) setUbicarRow(null) }}>
@@ -2886,6 +2882,7 @@ function RandomInspectionAdminTable({
                     <div className="inspection-admin__ubicar-where-main">
                   <div className="quick-actions__receive-location-row quick-actions__receive-location-row--review">
                   <ReceiveDropdown
+                    hideLabel
                     label="Bodega"
                     value={ubicarForm.bodega}
                     placeholder={loadingLabel || 'Selecciona'}
@@ -2897,6 +2894,7 @@ function RandomInspectionAdminTable({
                     searchPlaceholder="Buscar bodega"
                   />
                   <ReceiveDropdown
+                    hideLabel
                     label="División"
                     value={ubicarForm.division}
                     placeholder="Selecciona"
@@ -2908,6 +2906,7 @@ function RandomInspectionAdminTable({
                     searchPlaceholder="Buscar división"
                   />
                   <ReceiveDropdown
+                    hideLabel
                     label="Subdivisión"
                     value={ubicarForm.subdivision}
                     placeholder="Selecciona"
@@ -2919,13 +2918,8 @@ function RandomInspectionAdminTable({
                     searchPlaceholder="Buscar subdivisión"
                   />
                   </div>
-                  <div className={`inspection-admin__ubicar-dest${destino.length === 3 ? ' is-ready' : ''}`}>
-                    <i className="pi pi-map-marker" aria-hidden="true" />
-                    <span>{destino.length ? destino.join(' › ') : 'Elige bodega, división y subdivisión'}</span>
-                  </div>
                     </div>
                     <div className="inspection-admin__ubicar-qty">
-                      <span className="inspection-admin__ubicar-qty-label">Unidades</span>
                   <div className="inspection-admin__ubicar-qty-row">
                     <input
                       type="number"
@@ -3272,6 +3266,7 @@ function RandomInspectionAdminTable({
                               return (
                                 <div className="quick-actions__receive-location-row quick-actions__receive-location-row--review">
                                   <ReceiveDropdown
+                    hideLabel
                                     label="Bodega"
                                     value={draft.reubicarBodega || ''}
                                     placeholder={loadingLabel || 'Selecciona'}
@@ -3283,6 +3278,7 @@ function RandomInspectionAdminTable({
                                     searchPlaceholder="Buscar bodega"
                                   />
                                   <ReceiveDropdown
+                    hideLabel
                                     label="División"
                                     value={draft.reubicarDivision || ''}
                                     placeholder="Selecciona"
@@ -3294,6 +3290,7 @@ function RandomInspectionAdminTable({
                                     searchPlaceholder="Buscar división"
                                   />
                                   <ReceiveDropdown
+                    hideLabel
                                     label="Subdivisión"
                                     value={draft.reubicar || ''}
                                     placeholder="Selecciona"
@@ -3464,6 +3461,7 @@ function RandomInspectionAdminTable({
                                       <strong className="inspection-admin__verify-add-title">Agregar ubicación</strong>
                                       <div className="quick-actions__receive-location-row quick-actions__receive-location-row--review">
                                         <ReceiveDropdown
+                    hideLabel
                                           label="Bodega"
                                           value={draft.addBodega || ''}
                                           placeholder={loadingLabel || 'Selecciona'}
@@ -3475,6 +3473,7 @@ function RandomInspectionAdminTable({
                                           searchPlaceholder="Buscar bodega"
                                         />
                                         <ReceiveDropdown
+                    hideLabel
                                           label="División"
                                           value={draft.addDivision || ''}
                                           placeholder="Selecciona"
@@ -3486,6 +3485,7 @@ function RandomInspectionAdminTable({
                                           searchPlaceholder="Buscar división"
                                         />
                                         <ReceiveDropdown
+                    hideLabel
                                           label="Subdivisión"
                                           value={draft.addSub || ''}
                                           placeholder="Selecciona"

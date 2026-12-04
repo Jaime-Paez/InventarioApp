@@ -186,7 +186,7 @@ function UbicacionesInfo({ options, usadas, onPick, darkMode, disabled }) {
 }
 
 // Desplegable de la recepcion de traslados (Bodega / Division / Subdivision).
-export function ReceiveDropdown({ label, value, placeholder, options, onSelect, disabled, darkMode, emptyMessage, searchPlaceholder }) {
+export function ReceiveDropdown({ label, hideLabel, value, placeholder, options, onSelect, disabled, darkMode, emptyMessage, searchPlaceholder }) {
   const [rect, setRect] = useState(null)
   const [query, setQuery] = useState('')
   const triggerRef = useRef(null)
@@ -218,7 +218,7 @@ export function ReceiveDropdown({ label, value, placeholder, options, onSelect, 
 
   return (
     <div className="quick-actions__receive-location-field">
-      <small>{label}</small>
+      {!hideLabel && <small>{label}</small>}
       <div className="quick-actions__receive-dropdown">
         <button
           ref={triggerRef}

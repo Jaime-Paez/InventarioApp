@@ -2824,3 +2824,11 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
 .inspection-admin__relocate .quick-actions__receive-location-row--review .quick-actions__receive-location-field > small {
   display: none;
 }
+
+/* El input de cantidad tiene el mismo alto que los dropdowns. */
+.inspection-admin__ubicar-qty .inspection-admin__ubicar-qty-row input,
+.inspection-admin__verify-add-side input {
+  height: 80px;
+  min-height: 80px;
+  box-sizing: border-box;
+}
