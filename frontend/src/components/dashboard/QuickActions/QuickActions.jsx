@@ -4145,6 +4145,11 @@ function QuickActions({
             : '',
           row?.fecha_programada ? `Fecha: ${formatDate(row.fecha_programada)}` : '',
         ].filter(Boolean),
+        badge: {
+          completada: { label: 'Completada', tone: 'done' },
+          en_revision: { label: 'En revisión', tone: 'active' },
+          sin_iniciar: { label: 'Sin iniciar', tone: 'idle' },
+        }[String(row?.avance || '')] || null,
         onOpen: () => {
           if (typeof onOpenInventoryReviewSection === 'function') {
             onOpenInventoryReviewSection(normalizeId(row?.id))
@@ -6929,6 +6934,11 @@ function QuickActions({
                         {item.metas.map((meta) => (
                           <span key={meta} className="quick-actions__pending-shipments-item-meta">{meta}</span>
                         ))}
+                        {item.badge && (
+                          <span className={`quick-actions__review-badge quick-actions__review-badge--${item.badge.tone}`}>
+                            {item.badge.label}
+                          </span>
+                        )}
                       </button>
                     )
                   })}
