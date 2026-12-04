@@ -27,6 +27,7 @@ import { useCloseDropdownsOnTabSwitch } from '../../../../hooks/useCloseDropdown
 import { formatDate } from '../../../../utils/dateFormat'
 import { tableLayoutStore } from '../../../../utils/tableLayoutStore'
 import { attachAutoExpandColumns, makeWidthStateHandlers } from '../../../../utils/autoFitColumns'
+import { handleColReorder, pickColumns, useTableColumnPrefs } from '../../../../utils/useTableColumnPrefs'
 import { buildFileName, exportToExcel, exportToPdf } from '../../../../utils/exportUtils'
 import { buildMovementProductExportRows } from '../../movimientos/movementTableProducts'
 import {
@@ -36,6 +37,8 @@ import {
 } from '../../../../utils/primeTableQuery'
 import { memoryStore } from '../../../../utils/memoryStore'
 import { isPhoneViewport } from '../../../../utils/viewport'
+
+const IMPORTADOS_COLUMN_KEYS = ['fecha', 'solicitud', 'codigo', 'descripcion', 'oem', 'cantidad', 'importacion', 'ver']
 
 const normId = (value) => (value == null ? null : String(value))
 const buildClientsCacheSignature = (criteria, tableFilters, tableSortField, tableSortOrder, branchContextId, page, rows) =>
@@ -119,6 +122,9 @@ function SolicitudesTable({ token, onSelect, user, moduleActions, createBranchId
   // disponible en pantallas grandes, sin comprimir en pantallas chicas.
   useEffect(() => attachAutoExpandColumns(tableWrapperRef.current), [])
   const widthHandlers = useMemo(() => makeWidthStateHandlers('solicitudes-table-state-v2'), [])
+  // Tabla "Importados": orden y anchos de columnas guardados por usuario.
+  const importadosColumnPrefs = useTableColumnPrefs('solicitudes-importados', IMPORTADOS_COLUMN_KEYS)
+  const importadosWidthHandlers = useMemo(() => makeWidthStateHandlers('solicitudes-importados-table-state'), [])
   const clientsCacheRef = useRef({})
   const [tableResetKey, setTableResetKey] = useState(0)
   const [columnReorderKey, setColumnReorderKey] = useState(0)
@@ -2143,6 +2149,13 @@ const handleResetTable = () => {
               size="small"
               scrollable
               scrollHeight="flex"
+              reorderableColumns
+              onColReorder={handleColReorder(importadosColumnPrefs)}
+              resizableColumns
+              columnResizeMode="expand"
+              stateStorage="custom"
+              customSaveState={importadosWidthHandlers.save}
+              customRestoreState={importadosWidthHandlers.restore}
               paginator
               rows={25}
               rowsPerPageOptions={[10, 25, 50]}
@@ -2179,47 +2192,49 @@ const handleResetTable = () => {
                 </div>
               }
             >
-              <Column field="fecha" header="Fecha" sortable style={{ minWidth: '100px' }}
-                body={(r) => formatDate(r.fecha)} />
-              <Column field="solicitud_codigo" header="Solicitud" sortable style={{ minWidth: '100px' }} />
-              <Column field="codigo" header="Código JP" sortable style={{ minWidth: '100px' }}
-                body={(r) => r.codigo || '-'} />
-              <Column field="nombre" header="Descripción" sortable style={{ minWidth: '180px' }}
-                body={(r) => <span title={r.nombre}>{r.nombre || '-'}</span>} />
-              <Column field="oem" header="OEM" style={{ minWidth: '110px' }}
-                body={(r) => r.oem || '-'} />
-              <Column field="cantidad" header="Cantidad" sortable style={{ minWidth: '80px' }} />
-              <Column
-                header="Importación"
-                sortable
-                sortField="importacion_codigo"
-                style={{ minWidth: '170px' }}
-                body={(r) => {
-                  const isEnCamino = r.importacion_estado === 'en_camino'
-                  const color = isEnCamino ? '#d97706' : '#16a34a'
-                  const bg = isEnCamino ? 'rgba(217,119,6,0.1)' : 'rgba(22,163,74,0.1)'
-                  const label = isEnCamino ? 'En camino' : 'Importada'
-                  return (
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <span>{r.importacion_codigo}</span>
-                      <span style={{ fontWeight: 600, padding: '1px 7px', borderRadius: 999, background: bg, color, whiteSpace: 'nowrap' }}>{label}</span>
-                    </span>
-                  )
-                }}
-              />
-              <Column
-                header=""
-                style={{ minWidth: '130px', width: '130px' }}
-                body={(r) => (
-                  <Button
-                    type="button"
-                    label="Ver importación"
-                    className="users-topbtn transfer-issues-page__type-btn transfer-issues-page__type-btn--active"
-                    style={{ borderRadius: '999px' }}
-                    onClick={(e) => { e.stopPropagation(); onOpenImportacionDetails?.(r.importacion_id, r.importacion_estado) }}
-                  />
-                )}
-              />
+              {pickColumns(importadosColumnPrefs, {
+                fecha: <Column field="fecha" header="Fecha" sortable style={{ minWidth: '100px' }}
+                  body={(r) => formatDate(r.fecha)} />,
+                solicitud: <Column field="solicitud_codigo" header="Solicitud" sortable style={{ minWidth: '100px' }} />,
+                codigo: <Column field="codigo" header="Código JP" sortable style={{ minWidth: '100px' }}
+                  body={(r) => r.codigo || '-'} />,
+                descripcion: <Column field="nombre" header="Descripción" sortable style={{ minWidth: '180px' }}
+                  body={(r) => <span title={r.nombre}>{r.nombre || '-'}</span>} />,
+                oem: <Column field="oem" header="OEM" style={{ minWidth: '110px' }}
+                  body={(r) => r.oem || '-'} />,
+                cantidad: <Column field="cantidad" header="Cantidad" sortable style={{ minWidth: '80px' }} />,
+                importacion: <Column
+                  header="Importación"
+                  sortable
+                  sortField="importacion_codigo"
+                  style={{ minWidth: '170px' }}
+                  body={(r) => {
+                    const isEnCamino = r.importacion_estado === 'en_camino'
+                    const color = isEnCamino ? '#d97706' : '#16a34a'
+                    const bg = isEnCamino ? 'rgba(217,119,6,0.1)' : 'rgba(22,163,74,0.1)'
+                    const label = isEnCamino ? 'En camino' : 'Importada'
+                    return (
+                      <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <span>{r.importacion_codigo}</span>
+                        <span style={{ fontWeight: 600, padding: '1px 7px', borderRadius: 999, background: bg, color, whiteSpace: 'nowrap' }}>{label}</span>
+                      </span>
+                    )
+                  }}
+                />,
+                ver: <Column
+                  header=""
+                  style={{ minWidth: '130px', width: '130px' }}
+                  body={(r) => (
+                    <Button
+                      type="button"
+                      label="Ver importación"
+                      className="users-topbtn transfer-issues-page__type-btn transfer-issues-page__type-btn--active"
+                      style={{ borderRadius: '999px' }}
+                      onClick={(e) => { e.stopPropagation(); onOpenImportacionDetails?.(r.importacion_id, r.importacion_estado) }}
+                    />
+                  )}
+                />,
+              })}
             </DataTable>
           </>
         ) : !hasSearched ? (

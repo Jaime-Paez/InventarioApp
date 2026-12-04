@@ -1674,3 +1674,10 @@ body.app-theme-dark .reposicion__hint-reason span { color: #94a3b8; }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Ancho y orden de columnas (se guardan por usuario). */
+.reposicion__table th { position: sticky; }
+.reposicion__table.is-fixed td { overflow: hidden; text-overflow: ellipsis; }
+.reposicion__table th.is-drag-over { box-shadow: inset 3px 0 0 var(--color-primary); }
+.reposicion__resizer { position: absolute; top: 0; right: 0; bottom: 0; width: 8px; cursor: col-resize; }
+.reposicion__resizer:hover { background: color-mix(in srgb, var(--color-primary) 35%, transparent); }

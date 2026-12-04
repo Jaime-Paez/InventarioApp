@@ -14,6 +14,7 @@ import BlockerNotice from '../common/BlockerNotice'
 import ReposicionHint from './ReposicionHint'
 import { ESTADO_LABEL, causaInfo, claseInfo, estadoInfo } from './reposicionConstants'
 import MoneyInput from '../common/MoneyInput'
+import { useSimpleTableLayout } from '../../../utils/useSimpleTableLayout'
 
 // Reposicion de inventario por producto y sucursal (modelo de Willems):
 // revision continua (R, Q) para A/B y stock base periodico (B) para C.
@@ -51,6 +52,8 @@ const COLUMNS = [
   { field: 'sugerido', label: 'Sugerido', num: true },
   { field: 'estado', label: 'Estado' },
 ]
+
+const COLUMN_KEYS = COLUMNS.map((col) => col.field)
 
 const POLITICA_LABEL = {
   continua: 'Continua (R, Q)',
@@ -307,8 +310,64 @@ function ReposicionTable({ token, onOpenImportacionPrefill, onOpenCompraLocalPre
   const rows = !stale && Array.isArray(data?.results) ? data.results : []
   const counts = resumen?.conteo_por_estado || {}
 
+  const visibleColumnKeys = useMemo(
+    () => COLUMNS.filter((col) => !col.onlyAll || !sucursalId).map((col) => col.field),
+    [sucursalId]
+  )
+  const tableLayout = useSimpleTableLayout('reposicion', COLUMN_KEYS, visibleColumnKeys)
+  const columnByField = useMemo(() => Object.fromEntries(COLUMNS.map((col) => [col.field, col])), [])
+
   const sortBy = (field) => {
     setOrden((current) => (current === field ? `-${field}` : current === `-${field}` ? 'prioridad' : field))
+  }
+  const renderCell = (field, row) => {
+    switch (field) {
+      case 'codigo':
+        return (
+          <td>
+            <div className="reposicion__product">
+              <strong>{row.codigo}</strong>
+              <span>{row.nombre}</span>
+            </div>
+          </td>
+        )
+      case 'sucursal_nombre':
+        return <td>{row.sucursal_nombre}</td>
+      case 'clase':
+        return (
+          <td>
+            <span className={`reposicion__class is-${row.clase}`} {...hintProps(claseInfo(row.clase, cfg))}>
+              {row.clase === 'N' ? '—' : row.clase}
+            </span>
+          </td>
+        )
+      case 'venta_dia':
+        return <td className="is-num">{num(row.venta_dia, 2)}</td>
+      case 'dias_entrega':
+        return <td className="is-num">{`${num(row.dias_entrega, 0)} d`}</td>
+      case 'stock_seguridad':
+        return <td className="is-num">{num(row.stock_seguridad)}</td>
+      case 'pedir_en':
+        return <td className="is-num">{row.punto_pedido != null ? num(row.punto_pedido) : row.nivel_base != null ? `${num(row.nivel_base)} (B)` : '—'}</td>
+      case 'stock':
+        return <td className="is-num">{num(row.stock)}</td>
+      case 'en_camino':
+        return <td className="is-num">{row.en_camino ? num(row.en_camino) : '—'}</td>
+      case 'cobertura_dias':
+        return <td className="is-num">{row.cobertura_dias == null ? '—' : `${num(row.cobertura_dias, 0)} d`}</td>
+      case 'sugerido':
+        return <td className="is-num"><strong>{row.sugerido ? num(row.sugerido) : '—'}</strong></td>
+      case 'estado':
+        return (
+          <td>
+            <span className={`reposicion__status is-${row.estado}`} {...hintProps(estadoInfo(row.estado, row, cfg))}>
+              {ESTADO_LABEL[row.estado] || row.estado}
+            </span>
+          </td>
+        )
+      default:
+        return <td />
+    }
   }
   const sortIcon = (field) => {
     if (orden === field) return <ArrowUp size={12} />
@@ -483,35 +542,52 @@ function ReposicionTable({ token, onOpenImportacionPrefill, onOpenCompraLocalPre
           </div>
           {error && <p className="reposicion__error">{error}</p>}
           <div className="reposicion__table-wrap" onScroll={() => setHint(null)}>
-            <table className="reposicion__table">
+            <table
+              className={`reposicion__table${tableLayout.isFixed ? ' is-fixed' : ''}`}
+              ref={tableLayout.tableRef}
+              style={tableLayout.tableStyle}
+            >
               <thead>
                 <tr>
-                  {COLUMNS.filter((col) => !col.onlyAll || !sucursalId).map((col) => (
-                    <th
-                      key={col.field}
-                      className={`${col.num ? 'is-num' : ''}${orden.replace('-', '') === col.field ? ' is-sorted' : ''}`}
-                      onClick={() => sortBy(col.field)}
-                      title={col.title}
-                      aria-sort={orden === col.field ? 'ascending' : orden === `-${col.field}` ? 'descending' : 'none'}
-                    >
-                      <span className="reposicion__th">
-                        {col.label}
-                        {sortIcon(col.field)}
-                      </span>
-                    </th>
-                  ))}
+                  {tableLayout.orderedKeys.map((field) => {
+                    const col = columnByField[field]
+                    const headerProps = tableLayout.headerProps(field)
+                    return (
+                      <th
+                        key={field}
+                        {...headerProps}
+                        className={`${col.num ? 'is-num' : ''}${orden.replace('-', '') === col.field ? ' is-sorted' : ''}${headerProps.className ? ` ${headerProps.className}` : ''}`}
+                        onClick={() => sortBy(col.field)}
+                        title={col.title}
+                        aria-sort={orden === col.field ? 'ascending' : orden === `-${col.field}` ? 'descending' : 'none'}
+                      >
+                        <span className="reposicion__th">
+                          {col.label}
+                          {sortIcon(col.field)}
+                        </span>
+                        <span
+                          className="reposicion__resizer"
+                          role="separator"
+                          aria-label={`Cambiar el ancho de ${col.label}`}
+                          onMouseDown={(event) => tableLayout.startResize(field, event)}
+                          onClick={(event) => event.stopPropagation()}
+                          draggable={false}
+                        />
+                      </th>
+                    )
+                  })}
                 </tr>
               </thead>
               <tbody>
                 {!rows.length && loading && (
                   <tr>
-                    <td colSpan={sucursalId ? 11 : 12} className="reposicion__empty">
+                    <td colSpan={tableLayout.orderedKeys.length} className="reposicion__empty">
                       <span className="reposicion__loading-row"><Loader2 size={16} className="is-spinning" /> Cargando productos...</span>
                     </td>
                   </tr>
                 )}
                 {!rows.length && !loading && (
-                  <tr><td colSpan={sucursalId ? 11 : 12} className="reposicion__empty">No hay productos con este filtro.</td></tr>
+                  <tr><td colSpan={tableLayout.orderedKeys.length} className="reposicion__empty">No hay productos con este filtro.</td></tr>
                 )}
                 {rows.map((row) => {
                   const key = `${row.sucursal_id}-${row.producto_id}`
@@ -523,31 +599,7 @@ function ReposicionTable({ token, onOpenImportacionPrefill, onOpenCompraLocalPre
                         tabIndex={0}
                         onKeyDown={(event) => { if (event.key === 'Enter') setOpenRow(row) }}
                       >
-                        <td>
-                          <div className="reposicion__product">
-                            <strong>{row.codigo}</strong>
-                            <span>{row.nombre}</span>
-                          </div>
-                        </td>
-                        {!sucursalId && <td>{row.sucursal_nombre}</td>}
-                        <td>
-                          <span className={`reposicion__class is-${row.clase}`} {...hintProps(claseInfo(row.clase, cfg))}>
-                            {row.clase === 'N' ? '—' : row.clase}
-                          </span>
-                        </td>
-                        <td className="is-num">{num(row.venta_dia, 2)}</td>
-                        <td className="is-num">{`${num(row.dias_entrega, 0)} d`}</td>
-                        <td className="is-num">{num(row.stock_seguridad)}</td>
-                        <td className="is-num">{row.punto_pedido != null ? num(row.punto_pedido) : row.nivel_base != null ? `${num(row.nivel_base)} (B)` : '—'}</td>
-                        <td className="is-num">{num(row.stock)}</td>
-                        <td className="is-num">{row.en_camino ? num(row.en_camino) : '—'}</td>
-                        <td className="is-num">{row.cobertura_dias == null ? '—' : `${num(row.cobertura_dias, 0)} d`}</td>
-                        <td className="is-num"><strong>{row.sugerido ? num(row.sugerido) : '—'}</strong></td>
-                        <td>
-                          <span className={`reposicion__status is-${row.estado}`} {...hintProps(estadoInfo(row.estado, row, cfg))}>
-                            {ESTADO_LABEL[row.estado] || row.estado}
-                          </span>
-                        </td>
+                        {tableLayout.orderedKeys.map((field) => <React.Fragment key={field}>{renderCell(field, row)}</React.Fragment>)}
                       </tr>
                     </React.Fragment>
                   )
