@@ -1578,8 +1578,15 @@ def _purge_orphan_random_inspection_reminders(store):
     referenced_ids = {inspection_id for inspection_id in map(_inspection_id, payload) if inspection_id}
     if not referenced_ids:
         return False
+    # Una inspeccion sin ningun producto (se borraron despues de crearla) no se
+    # puede contar ni verificar: su recordatorio tampoco debe quedar para siempre.
     existing_ids = set(
-        InspeccionAleatoriaDiaria.objects.filter(pk__in=referenced_ids).values_list("id", flat=True)
+        InspeccionAleatoriaDiaria.objects.filter(pk__in=referenced_ids)
+        .filter(
+            Exists(InspeccionAleatoriaItem.objects.filter(inspeccion_id=OuterRef("pk")))
+            | Q(created_at__gte=timezone.now() - timedelta(minutes=10))
+        )
+        .values_list("id", flat=True)
     )
     if referenced_ids <= existing_ids:
         return False
