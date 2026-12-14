@@ -6691,8 +6691,8 @@ def _parse_optional_date(value):
 
 
 def _products_counted_on_entry(sucursal_id, *, desde=None, hasta=None):
-    """Productos que ya se contaron al ingresar (compra local o importacion
-    recibida en la sucursal): al recibir se cuenta todo lo que llega, asi que
+    """Productos que ya se contaron al ingresar (compra local, importacion o
+    traslado recibido en la sucursal): al recibir se cuenta todo lo que llega, asi que
     no hace falta volver a mandarlos a contar en la revision.
 
     Solo vale si todo el stock que hay hoy en la sucursal salio de esos
@@ -6712,6 +6712,7 @@ def _products_counted_on_entry(sucursal_id, *, desde=None, hasta=None):
     ).filter(
         Q(movimiento_inventario__sub_tipo_movimiento__nombre__icontains="compra")
         | Q(movimiento_inventario__sub_tipo_movimiento__nombre__icontains="importaci")
+        | Q(movimiento_inventario__sub_tipo_movimiento__nombre__icontains="traslad")
     )
     if desde:
         details = details.filter(movimiento_inventario__fecha__gte=desde)

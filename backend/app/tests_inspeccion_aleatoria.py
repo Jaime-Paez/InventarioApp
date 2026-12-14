@@ -2194,13 +2194,14 @@ class ContadoAlIngresarTests(InspeccionAleatoriaBaseTestCase):
         _, subdivision = self._mapa()
         self.assertIn(self.producto.id, [p["producto_id"] for p in subdivision["pendientes"]])
 
-    def test_traslados_y_registros_previos_no_cuentan(self):
+    def test_traslado_recibido_cuenta_y_registros_previos_no(self):
+        # El traslado se cuenta al recibirlo; los registros previos (legado) no.
         self._ingresar(self.producto, 10, subtipo=self.traslado)
         self._ingresar(self.producto_2, 4, es_legado=True)
         _, subdivision = self._mapa()
         self.assertEqual(
-            sorted(p["producto_id"] for p in subdivision["pendientes"]),
-            sorted([self.producto.id, self.producto_2.id]),
+            [p["producto_id"] for p in subdivision["pendientes"]],
+            [self.producto_2.id],
         )
 
     def test_ya_contados_avisa_lo_contado_al_ingresar(self):
