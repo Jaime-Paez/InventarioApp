@@ -1746,8 +1746,7 @@ function RandomInspectionAdminTable({
     }
 
     if (action === 'aprobar') {
-      const bigShortfall = getBigShortfall(Number(item?.cantidad_esperada || 0), body.cantidad_confirmada, configData)
-      body.no_encontrado_a_temporal = draft?.aTemporal ?? bigShortfall > 0
+      body.no_encontrado_a_temporal = draft?.aTemporal === true
     }
 
     if (action === 'aprobar' && changedFromCount) {
@@ -3087,7 +3086,7 @@ function RandomInspectionAdminTable({
         const confirmed = confirmedBase + extrasTotal
         // Se marca sola solo si el faltante es grande; si no, la marca el admin.
         const bigShortfall = Number.isFinite(confirmed) ? getBigShortfall(expected, confirmed, configData) : 0
-        const aTemporal = draft?.aTemporal ?? bigShortfall > 0
+        const aTemporal = draft?.aTemporal === true
         const perLocationValues = baseLocationValues.map((location) => {
           const toTemporal = !location.removed && aTemporal && notFoundCandidates.locations.some((candidate) => String(candidate.subdivision_id) === String(location.subdivision_id)) && location.value === 0
           return {
@@ -3669,7 +3668,7 @@ function RandomInspectionAdminTable({
                                 <span>
                                   <strong>
                                     {bigShortfall > 0
-                                      ? `Diferencia grande: las ${bigShortfall} u. que faltan van a pasar a POR ENCONTRAR`
+                                      ? `Diferencia grande: marca si las ${bigShortfall} u. que faltan pasan a POR ENCONTRAR`
                                       : 'Lo que NO SE ENCONTRÓ va a pasar a POR ENCONTRAR'}
                                   </strong>
                                 </span>
