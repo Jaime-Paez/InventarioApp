@@ -3075,8 +3075,8 @@ def _move_inspection_item_stock(item, target_subdivision, only_subdivision_ids=N
         target_row.save(update_fields=["cantidad"])
     # "No lo encontre" ya paso sus unidades a TEMPORAL al contar: se traen de ahi.
     pending_temporal = _temporal_pending_qty(item)
-    if pending_temporal and int(target_subdivision.id) != int(
-        getattr(_temporal_subdivision_or_none(item.sucursal_id), "id", 0) or 0
+    if pending_temporal and int(target_subdivision.id) not in _por_encontrar_subdivision_ids(
+        item.sucursal_id
     ):
         from_temporal = _take_from_temporal(item, pending_temporal, target_subdivision)
         if from_temporal:
@@ -3099,10 +3099,7 @@ def _plan_not_found_to_temporal(item, cantidad_confirmada, confirmed_by_location
 
     Devuelve None si no aplica, o {modo, subdivisiones, cantidad,
     cantidad_confirmada, confirmed_by_location} con lo que se debe ajustar."""
-    from inventario.por_ubicar import get_temporal_subdivision
-
-    temporal = get_temporal_subdivision(item.sucursal_id, create=False)
-    temporal_id = int(temporal.id) if temporal is not None else None
+    special_ids = set(_por_encontrar_subdivision_ids(item.sucursal_id))
     raw_entries = {
         _normalize_int(entry.get("subdivision_id"), 0): entry
         for entry in (item.conteo_ubicaciones if isinstance(item.conteo_ubicaciones, list) else [])
@@ -3129,7 +3126,7 @@ def _plan_not_found_to_temporal(item, cantidad_confirmada, confirmed_by_location
             )
             and entry["cantidad_sistema"] > 0
             and confirmed[entry["subdivision_id"]] == 0
-            and entry["subdivision_id"] != temporal_id
+            and entry["subdivision_id"] not in special_ids
         ]
         if not targets:
             return None
@@ -3162,11 +3159,12 @@ def _move_not_found_to_temporal(item, plan):
     """Mueve a TEMPORAL el stock actual de las ubicaciones del plan (o de todo
     lo revisado si modo == "todo"). Cada referencia conserva la suya; la
     ubicacion vieja no queda en 0, se quita."""
-    from inventario.por_ubicar import get_temporal_subdivision
+    from inventario.por_ubicar import get_por_encontrar_subdivision
 
-    temporal = get_temporal_subdivision(item.sucursal_id)
+    temporal = get_por_encontrar_subdivision(item.sucursal_id)
     if temporal is None:
         return {"cantidad": 0, "origenes": [], "temporal": None}
+    special_ids = _por_encontrar_subdivision_ids(item.sucursal_id)
     if plan["modo"] == "todo":
         rows = _inspection_scope_stock_rows(
             sucursal_id=item.sucursal_id,
@@ -3182,7 +3180,7 @@ def _move_not_found_to_temporal(item, plan):
         ).order_by("id")
     moved = 0
     origins = {}
-    for row in list(rows.exclude(subdivision_id=int(temporal.id))):
+    for row in list(rows.exclude(subdivision_id__in=special_ids)):
         quantity = int(row.cantidad or 0)
         if quantity <= 0:
             continue
@@ -3248,15 +3246,13 @@ def drop_recounts_located_from_temporal(*, sucursal_id, producto_ids, actor_user
     producto que estaba ahi por "No lo encontre": ya lo encontro y ubico, asi
     que su reconteo abierto y aun sin tocar deja de pedirse. Se quita de la
     revision y el conteo original queda con una nota. Devuelve cuantos quito."""
-    from inventario.por_ubicar import get_temporal_subdivision
-
-    temporal = get_temporal_subdivision(int(sucursal_id), create=False)
+    sub_ids = _por_encontrar_subdivision_ids(int(sucursal_id))
     product_ids = sorted({int(pid) for pid in (producto_ids or []) if pid})
-    if temporal is None or not product_ids:
+    if not sub_ids or not product_ids:
         return 0
     still_in_temporal = set(
         Inventario.objects.filter(
-            subdivision_id=int(temporal.id), producto_id__in=product_ids, cantidad__gt=0
+            subdivision_id__in=sub_ids, producto_id__in=product_ids, cantidad__gt=0
         ).values_list("producto_id", flat=True)
     )
     located = [pid for pid in product_ids if pid not in still_in_temporal]
@@ -3323,18 +3319,30 @@ def drop_recounts_located_from_temporal(*, sucursal_id, producto_ids, actor_user
     return removed
 
 
-def _take_from_temporal(item, quantity, target_subdivision=None):
-    """Saca hasta `quantity` unidades del producto de TEMPORAL: las lleva a
-    `target_subdivision` o, sin destino, las descuenta. Devuelve cuantas."""
-    from inventario.por_ubicar import get_temporal_subdivision
+def _por_encontrar_subdivision_ids(sucursal_id):
+    """POR ENCONTRAR (lo nuevo) y TEMPORAL (lo anterior) de la sucursal."""
+    from inventario.por_ubicar import get_por_encontrar_subdivision, get_temporal_subdivision
 
-    temporal = get_temporal_subdivision(item.sucursal_id, create=False)
-    if temporal is None or int(quantity) <= 0:
+    return [
+        int(sub.id)
+        for sub in (
+            get_por_encontrar_subdivision(sucursal_id, create=False),
+            get_temporal_subdivision(sucursal_id, create=False),
+        )
+        if sub is not None
+    ]
+
+
+def _take_from_temporal(item, quantity, target_subdivision=None):
+    """Saca hasta `quantity` unidades del producto de POR ENCONTRAR (y luego de TEMPORAL): las lleva a
+    `target_subdivision` o, sin destino, las descuenta. Devuelve cuantas."""
+    sub_ids = _por_encontrar_subdivision_ids(item.sucursal_id)
+    if not sub_ids or int(quantity) <= 0:
         return 0
     remaining = int(quantity)
     for row in Inventario.objects.select_for_update().filter(
-        producto_id=int(item.producto_id), subdivision_id=int(temporal.id), cantidad__gt=0
-    ).order_by("id"):
+        producto_id=int(item.producto_id), subdivision_id__in=sub_ids, cantidad__gt=0
+    ).order_by("subdivision__division__nombre", "id"):
         if remaining <= 0:
             break
         take = min(int(row.cantidad or 0), remaining)
@@ -6271,9 +6279,9 @@ class RandomInspectionVerifyItemAPIView(APIView):
                     if a_temporal and temporal_plan is None and int(adjustment["delta_total"]) < 0:
                         # Diferencia que el admin manda a POR ENCONTRAR: lo que
                         # falta no se descuenta, pasa a TEMPORAL (el total no cambia).
-                        from inventario.por_ubicar import get_temporal_subdivision
+                        from inventario.por_ubicar import get_por_encontrar_subdivision
 
-                        faltante_temporal = get_temporal_subdivision(item.sucursal_id)
+                        faltante_temporal = get_por_encontrar_subdivision(item.sucursal_id)
                         if faltante_temporal is not None:
                             faltante_qty = -int(adjustment["delta_total"])
                             temporal_row, _ = Inventario.objects.select_for_update().get_or_create(
@@ -7723,8 +7731,8 @@ class RandomInspectionAdminPorEncontrarAPIView(APIView):
         allowed_branch_ids = _get_allowed_inventory_branch_ids_for_user(request.user)
         rows = Inventario.objects.filter(
             cantidad__gt=0,
-            subdivision__division__nombre__iexact="TEMPORAL",
-            subdivision__nombre__iexact="TEMPORAL",
+            subdivision__division__nombre__in=["TEMPORAL", "POR ENCONTRAR"],
+            subdivision__nombre__in=["TEMPORAL", "POR ENCONTRAR"],
         ).select_related("producto", "subdivision__division__bodega__sucursal")
         if allowed_branch_ids is not None:
             rows = rows.filter(subdivision__division__bodega__sucursal_id__in=sorted(allowed_branch_ids))
@@ -7742,9 +7750,12 @@ class RandomInspectionAdminPorEncontrarAPIView(APIView):
                     "producto_nombre": _normalize_text(row.producto.nombre),
                     "cantidad": 0,
                     "referencias": [],
+                    "en_temporal": 0,
                 },
             )
             entry["cantidad"] += int(row.cantidad or 0)
+            if str(row.subdivision.division.nombre or "").strip().upper() == "TEMPORAL":
+                entry["en_temporal"] += int(row.cantidad or 0)
             if row.referencia and row.referencia not in entry["referencias"]:
                 entry["referencias"].append(row.referencia)
         confirmed = set(
@@ -7777,7 +7788,9 @@ class RandomInspectionAdminPorEncontrarAPIView(APIView):
                 }
         for entry in results:
             key = (entry["sucursal_id"], entry["producto_id"])
-            entry["origen"] = "no_encontrado" if key in not_found else "temporal"
+            # "temporal": lo que ya estaba en TEMPORAL antes de existir POR
+            # ENCONTRAR; todo lo nuevo viene directo de POR ENCONTRAR.
+            entry["origen"] = "temporal" if entry.get("en_temporal") else "no_encontrado"
             entry["revision_codigo"] = revision_by_key.get(key, {}).get("codigo", "")
             entry["revision_fecha"] = revision_by_key.get(key, {}).get("fecha", "")
         results.sort(key=lambda entry: (entry["sucursal_nombre"], entry["producto_codigo"]))
@@ -7821,8 +7834,6 @@ class RandomInspectionAdminPorEncontrarAPIView(APIView):
         del inventario (queda como baja) y el producto sale de esta lista."""
         from types import SimpleNamespace
 
-        from inventario.por_ubicar import get_temporal_subdivision
-
         motivo = _normalize_text(request.data.get("motivo"))
         if not motivo:
             return Response(
@@ -7830,18 +7841,18 @@ class RandomInspectionAdminPorEncontrarAPIView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         with transaction.atomic():
-            temporal = get_temporal_subdivision(sucursal_id, create=False)
+            sub_ids = _por_encontrar_subdivision_ids(sucursal_id)
             available = 0
-            if temporal is not None:
+            if sub_ids:
                 available = sum(
                     int(value or 0)
                     for value in Inventario.objects.select_for_update()
-                    .filter(producto_id=producto_id, subdivision_id=int(temporal.id), cantidad__gt=0)
+                    .filter(producto_id=producto_id, subdivision_id__in=sub_ids, cantidad__gt=0)
                     .values_list("cantidad", flat=True)
                 )
             if available <= 0:
                 return Response(
-                    {"detail": "Este producto ya no tiene unidades en TEMPORAL."},
+                    {"detail": "Este producto ya no tiene unidades por encontrar."},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             removed = _take_from_temporal(
@@ -7877,7 +7888,7 @@ class RandomInspectionAdminPorEncontrarAPIView(APIView):
         en la ubicacion que elija (el total de la sucursal no cambia)."""
         from types import SimpleNamespace
 
-        from inventario.por_ubicar import get_temporal_subdivision, is_special_subdivision
+        from inventario.por_ubicar import is_special_subdivision
 
         quantity = _normalize_int(request.data.get("cantidad"), 0)
         if quantity <= 0:
@@ -7901,21 +7912,21 @@ class RandomInspectionAdminPorEncontrarAPIView(APIView):
                 )
             if is_special_subdivision(target):
                 return Response(
-                    {"detail": "Elige una ubicacion definitiva (no TEMPORAL ni POR UBICAR)."},
+                    {"detail": "Elige una ubicacion definitiva (no TEMPORAL, POR ENCONTRAR ni POR UBICAR)."},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
-            temporal = get_temporal_subdivision(sucursal_id, create=False)
+            sub_ids = _por_encontrar_subdivision_ids(sucursal_id)
             available = 0
-            if temporal is not None:
+            if sub_ids:
                 available = sum(
                     int(value or 0)
                     for value in Inventario.objects.select_for_update()
-                    .filter(producto_id=producto_id, subdivision_id=int(temporal.id), cantidad__gt=0)
+                    .filter(producto_id=producto_id, subdivision_id__in=sub_ids, cantidad__gt=0)
                     .values_list("cantidad", flat=True)
                 )
             if quantity > available:
                 return Response(
-                    {"detail": f"En TEMPORAL solo hay {available} unidad(es) de este producto."},
+                    {"detail": f"En POR ENCONTRAR solo hay {available} unidad(es) de este producto."},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             moved = _take_from_temporal(
@@ -8872,9 +8883,9 @@ def _not_found_zero_rows(item):
             rows = rows.filter(subdivision__division_id=int(division_id))
         if subdivision_id is not None:
             rows = rows.filter(subdivision_id=int(subdivision_id))
-    temporal = _temporal_subdivision_or_none(item.sucursal_id)
-    if temporal is not None:
-        rows = rows.exclude(subdivision_id=int(temporal.id))
+    special_ids = _por_encontrar_subdivision_ids(item.sucursal_id)
+    if special_ids:
+        rows = rows.exclude(subdivision_id__in=special_ids)
     return rows.select_related("subdivision__division__bodega").order_by("id")
 
 

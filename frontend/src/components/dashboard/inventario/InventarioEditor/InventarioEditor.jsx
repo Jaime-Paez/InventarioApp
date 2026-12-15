@@ -25,7 +25,7 @@ const normalizeScopeBranchId = (value) => String(value ?? '').trim()
 // TEMPORAL y POR UBICAR: sus filas en 0 se borran solas, no pueden quedar en 0.
 const isSpecialDivisionName = (nombre) => {
   const value = String(nombre ?? '').trim().toUpperCase()
-  return value === 'TEMPORAL' || value === 'POR UBICAR'
+  return value === 'TEMPORAL' || value === 'POR UBICAR' || value === 'POR ENCONTRAR'
 }
 const ZERO_SPECIAL_LOCATION_ERROR =
   'TEMPORAL y POR UBICAR no pueden quedar en 0 (se borran solas). Ingresa una cantidad mayor a 0 o elige otra ubicación.'

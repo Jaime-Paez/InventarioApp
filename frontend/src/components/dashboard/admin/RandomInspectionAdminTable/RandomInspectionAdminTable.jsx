@@ -2931,7 +2931,7 @@ function RandomInspectionAdminTable({
               <div className="inspection-admin__dialog-body">
                 <div className="inspection-admin__ubicar-facts">
                   <div><span>Sucursal</span><strong>{String(ubicarRow?.sucursal_nombre || '-').trim()}</strong></div>
-                  <div><span>En TEMPORAL</span><strong>{`${disponible} u.`}</strong></div>
+                  <div><span>Por encontrar</span><strong>{`${disponible} u.`}</strong></div>
                 </div>
 
                 <div className="inspection-admin__ubicar-step">
@@ -3426,7 +3426,7 @@ function RandomInspectionAdminTable({
                                     <strong>{String(location?.label || '-').trim()}</strong>
                                     <small>
                                       {location.toTemporal
-                                        ? `No lo encontraron: sus ${location.cantidad_sistema} pasan a TEMPORAL`
+                                        ? `No lo encontraron: sus ${location.cantidad_sistema} pasan a POR ENCONTRAR`
                                         : location.delta == null || location.delta === 0
                                           ? 'Sin cambios en esta ubicación'
                                           : `Se ${location.delta > 0 ? 'sumarán' : 'restarán'} ${Math.abs(location.delta)} (sistema: ${location.cantidad_sistema})`}

@@ -57,7 +57,7 @@ from .por_ubicar import is_special_subdivision, zero_location_error
 
 def is_special_subdivision_name(subdivision_nombre, division_nombre):
     """POR UBICAR / TEMPORAL no son ubicaciones donde guardar."""
-    especiales = {"POR UBICAR", "TEMPORAL"}
+    especiales = {"POR UBICAR", "TEMPORAL", "POR ENCONTRAR"}
     return (
         str(subdivision_nombre or "").strip().upper() in especiales
         and str(division_nombre or "").strip().upper() in especiales
@@ -1386,8 +1386,14 @@ class InventarioViewSet(viewsets.ModelViewSet):
                     if str(location.get("division_nombre") or "").strip().upper() == "TEMPORAL"
                     and str(location.get("subdivision_nombre") or "").strip().upper() == "TEMPORAL"
                 ),
+                "en_por_encontrar": sum(
+                    int(location.get("cantidad") or 0)
+                    for location in ordered_locations
+                    if str(location.get("division_nombre") or "").strip().upper() == "POR ENCONTRAR"
+                ),
                 "principal_es_temporal": (
-                    str(principal.get("division_nombre") or "").strip().upper() == "TEMPORAL"
+                    str(principal.get("division_nombre") or "").strip().upper()
+                    in ("TEMPORAL", "POR ENCONTRAR")
                 ),
             }
 

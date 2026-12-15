@@ -24,6 +24,9 @@ POR_UBICAR_TIPO = "Temporal"
 # Ubicacion temporal "fija": a diferencia de POR UBICAR no queda pendiente de
 # guardar (no sale en "Por ubicar"); el producto simplemente se queda ahi.
 TEMPORAL_NOMBRE = "TEMPORAL"
+# Lo que una revision de inventario no encontro: no es una ubicacion donde
+# guardar, se muestra en "Por encontrar". TEMPORAL queda solo para lo anterior.
+POR_ENCONTRAR_NOMBRE = "POR ENCONTRAR"
 
 
 def _main_bodega(sucursal_id):
@@ -43,6 +46,11 @@ def get_por_ubicar_subdivision(sucursal_id, *, create=True):
 def get_temporal_subdivision(sucursal_id, *, create=True):
     """Subdivision "TEMPORAL / TEMPORAL" del almacen de la sucursal."""
     return _special_subdivision(sucursal_id, TEMPORAL_NOMBRE, create=create)
+
+
+def get_por_encontrar_subdivision(sucursal_id, *, create=True):
+    """Subdivision "POR ENCONTRAR / POR ENCONTRAR" del almacen de la sucursal."""
+    return _special_subdivision(sucursal_id, POR_ENCONTRAR_NOMBRE, create=create)
 
 
 def _special_subdivision(sucursal_id, nombre, *, create):
@@ -80,14 +88,14 @@ def is_special_subdivision(subdivision):
     if division is None:
         return False
     nombre = str(getattr(division, "nombre", "") or "").strip().upper()
-    if nombre in (POR_UBICAR_NOMBRE, TEMPORAL_NOMBRE):
+    if nombre in (POR_UBICAR_NOMBRE, TEMPORAL_NOMBRE, POR_ENCONTRAR_NOMBRE):
         return True
     tipo = getattr(division, "tipo_division", None)
     return str(getattr(tipo, "nombre", "") or "").strip().lower() == POR_UBICAR_TIPO.lower()
 
 
 ZERO_LOCATION_SPECIAL_ERROR = (
-    "Las ubicaciones TEMPORAL y POR UBICAR no pueden quedar en 0 (se borran solas). "
+    "Las ubicaciones TEMPORAL, POR ENCONTRAR y POR UBICAR no pueden quedar en 0 (se borran solas). "
     "Ingresa una cantidad mayor a 0 o elige otra ubicacion."
 )
 ZERO_LOCATION_ADMIN_ERROR = "Solo un administrador puede agregar una ubicacion con cantidad 0."
@@ -112,6 +120,7 @@ def purge_empty_special_rows(pks=None):
     qs = Inventario.objects.filter(cantidad__lte=0).filter(
         Q(subdivision__division__nombre__iexact=POR_UBICAR_NOMBRE)
         | Q(subdivision__division__nombre__iexact=TEMPORAL_NOMBRE)
+        | Q(subdivision__division__nombre__iexact=POR_ENCONTRAR_NOMBRE)
         | Q(subdivision__division__tipo_division__nombre__iexact=POR_UBICAR_TIPO)
     )
     if pks is not None:
