@@ -85,3 +85,55 @@ def prune_removed_locations_on_commit(sucursal_id, producto_id):
     transaction.on_commit(
         lambda: prune_removed_locations(sucursal_id=sucursal_id, producto_id=producto_id)
     )
+
+
+def notify_open_reviews(*, sucursal_id, producto_id, subdivision_id=None):
+    """Una ubicacion o cantidad cambio en Inventario: las revisiones abiertas
+    que cuentan ese producto (o recorren esa percha) suben su version para que
+    las pantallas abiertas traigan lo nuevo en segundos, sin recargar.
+
+    Abiertas = pendientes y no disculpadas: las que ya se enviaron a verificar
+    siguen su curso. Devuelve cuantas revisiones se avisaron.
+    """
+    from django.db.models import Q
+
+    from inventario.models import SubDivision
+
+    from .models import InspeccionAleatoriaDiaria
+
+    if not sucursal_id or not producto_id:
+        return 0
+    division_id = None
+    if subdivision_id:
+        division_id = (
+            SubDivision.objects.filter(pk=subdivision_id).values_list("division_id", flat=True).first()
+        )
+    scope = Q(items__producto_id=producto_id, items__sucursal_id=sucursal_id) | Q(
+        es_por_lista=True, sucursal_id=sucursal_id
+    )
+    if division_id:
+        scope |= Q(es_por_division=True, division_id=division_id)
+    ids = list(
+        InspeccionAleatoriaDiaria.objects.filter(scope)
+        .exclude(estado=InspeccionAleatoriaDiaria.Estados.COMPLETADA)
+        .exclude(disculpada=True)
+        .values_list("pk", flat=True)
+        .distinct()
+    )
+    if not ids:
+        return 0
+    return InspeccionAleatoriaDiaria.objects.filter(pk__in=ids).update(
+        borrador_version=F("borrador_version") + 1
+    )
+
+
+def notify_open_reviews_on_commit(sucursal_id, producto_id, subdivision_id=None):
+    def run():
+        try:
+            notify_open_reviews(
+                sucursal_id=sucursal_id, producto_id=producto_id, subdivision_id=subdivision_id
+            )
+        except Exception:  # pragma: no cover - avisar nunca debe romper un guardado
+            pass
+
+    transaction.on_commit(run)

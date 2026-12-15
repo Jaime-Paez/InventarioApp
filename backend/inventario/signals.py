@@ -13,6 +13,24 @@ def borrar_ubicacion_temporal_vacia(sender, instance, raw=False, **kwargs):
     purge_empty_special_rows_on_commit([instance.pk])
 
 
+def _avisar_revisiones_abiertas(instance):
+    try:
+        sucursal_id = instance.subdivision.division.bodega.sucursal_id
+    except Exception:
+        return
+    from app.ubicaciones_revision import notify_open_reviews_on_commit
+
+    notify_open_reviews_on_commit(sucursal_id, instance.producto_id, instance.subdivision_id)
+
+
+@receiver(post_save, sender=Inventario)
+def avisar_revisiones_cambio_inventario(sender, instance, raw=False, **kwargs):
+    """Una ubicacion o cantidad nueva en Inventario sale en las revisiones
+    abiertas en tiempo real (ver app.ubicaciones_revision)."""
+    if not raw:
+        _avisar_revisiones_abiertas(instance)
+
+
 @receiver(post_delete, sender=Inventario)
 def quitar_ubicacion_de_revisiones(sender, instance, **kwargs):
     """Si se quita una ubicacion del producto, tambien sale de las revisiones de
@@ -24,3 +42,4 @@ def quitar_ubicacion_de_revisiones(sender, instance, **kwargs):
     from app.ubicaciones_revision import prune_removed_locations_on_commit
 
     prune_removed_locations_on_commit(sucursal_id, instance.producto_id)
+    _avisar_revisiones_abiertas(instance)
