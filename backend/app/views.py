@@ -3320,17 +3320,11 @@ def drop_recounts_located_from_temporal(*, sucursal_id, producto_ids, actor_user
 
 
 def _por_encontrar_subdivision_ids(sucursal_id):
-    """POR ENCONTRAR (lo nuevo) y TEMPORAL (lo anterior) de la sucursal."""
-    from inventario.por_ubicar import get_por_encontrar_subdivision, get_temporal_subdivision
+    """POR ENCONTRAR de la sucursal (TEMPORAL es una ubicacion mas, sin relacion)."""
+    from inventario.por_ubicar import get_por_encontrar_subdivision
 
-    return [
-        int(sub.id)
-        for sub in (
-            get_por_encontrar_subdivision(sucursal_id, create=False),
-            get_temporal_subdivision(sucursal_id, create=False),
-        )
-        if sub is not None
-    ]
+    sub = get_por_encontrar_subdivision(sucursal_id, create=False)
+    return [int(sub.id)] if sub is not None else []
 
 
 def _take_from_temporal(item, quantity, target_subdivision=None):
@@ -7731,8 +7725,8 @@ class RandomInspectionAdminPorEncontrarAPIView(APIView):
         allowed_branch_ids = _get_allowed_inventory_branch_ids_for_user(request.user)
         rows = Inventario.objects.filter(
             cantidad__gt=0,
-            subdivision__division__nombre__in=["TEMPORAL", "POR ENCONTRAR"],
-            subdivision__nombre__in=["TEMPORAL", "POR ENCONTRAR"],
+            subdivision__division__nombre__iexact="POR ENCONTRAR",
+            subdivision__nombre__iexact="POR ENCONTRAR",
         ).select_related("producto", "subdivision__division__bodega__sucursal")
         if allowed_branch_ids is not None:
             rows = rows.filter(subdivision__division__bodega__sucursal_id__in=sorted(allowed_branch_ids))
@@ -7788,9 +7782,7 @@ class RandomInspectionAdminPorEncontrarAPIView(APIView):
                 }
         for entry in results:
             key = (entry["sucursal_id"], entry["producto_id"])
-            # "temporal": lo que ya estaba en TEMPORAL antes de existir POR
-            # ENCONTRAR; todo lo nuevo viene directo de POR ENCONTRAR.
-            entry["origen"] = "temporal" if entry.get("en_temporal") else "no_encontrado"
+            entry["origen"] = "no_encontrado"
             entry["revision_codigo"] = revision_by_key.get(key, {}).get("codigo", "")
             entry["revision_fecha"] = revision_by_key.get(key, {}).get("fecha", "")
         results.sort(key=lambda entry: (entry["sucursal_nombre"], entry["producto_codigo"]))

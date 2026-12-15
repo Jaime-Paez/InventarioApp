@@ -1392,8 +1392,7 @@ class InventarioViewSet(viewsets.ModelViewSet):
                     if str(location.get("division_nombre") or "").strip().upper() == "POR ENCONTRAR"
                 ),
                 "principal_es_temporal": (
-                    str(principal.get("division_nombre") or "").strip().upper()
-                    in ("TEMPORAL", "POR ENCONTRAR")
+                    str(principal.get("division_nombre") or "").strip().upper() == "POR ENCONTRAR"
                 ),
             }
 
