@@ -2126,12 +2126,17 @@ function RandomInspectionAdminTable({
                         className={`transfer-issues-item ${status.key === 'pendiente' ? 'transfer-issues-item--pending' : status.key === 'sin_contar' ? '' : 'transfer-issues-item--solved'}`}
                       >
                         <div className="transfer-issues-item__info">
-                          <strong>{String(row?.producto_codigo || '').trim() || `#${row?.producto_id || '-'}`}</strong>
+                          <strong>
+                            {String(row?.producto_codigo || '').trim() || `#${row?.producto_id || '-'}`}
+                            {reported != null && row?.no_encontrado ? (
+                              <em className="inspection-admin__not-found-badge">No lo encontró</em>
+                            ) : null}
+                          </strong>
                           <span>{String(row?.producto_nombre || 'Producto').trim()}</span>
                           <small>
                             {reported == null
                               ? `Esperado ${expected} · sin contar`
-                              : `Esperado ${expected} · contado ${reported}${row?.no_encontrado ? ' (no lo encontró)' : ''}`}
+                              : `Esperado ${expected} · contado ${reported}`}
                           </small>
                           {row?.movido_por_revisor && !row?.agregado_por_revisor && row?.encontrado_en?.label ? (
                             <small className="inspection-admin__moved-note">

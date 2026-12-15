@@ -3112,3 +3112,18 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
   align-items: center;
   gap: 8px;
 }
+
+/* Producto que el revisor marco "No lo encontre": etiqueta roja junto al codigo. */
+.inspection-admin__not-found-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #fff;
+  font-style: normal;
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1.5;
+  vertical-align: middle;
+}
