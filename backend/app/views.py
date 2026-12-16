@@ -4530,76 +4530,6 @@ def _sync_division_inspection_items(inspection_id):
         return True
 
 
-def _sync_list_inspection_items(inspection_id):
-    """Revision por lista pendiente: si a un producto le ubican stock en una de
-    las perchas que la lista recorre (desde Inventario, mientras se cuenta), se
-    agrega a la lista para que aparezca en su fila.
-
-    Las perchas que recorre la lista son las ubicaciones reales (no SIN
-    UBICACION ni las especiales) donde hoy hay stock de los productos de la
-    lista. Nunca se quita nada de la lista. Sube `borrador_version` si cambio
-    algo. Devuelve True si hubo cambios.
-    """
-    from inventario.por_ubicar import is_special_subdivision
-
-    with transaction.atomic():
-        inspection = _lock_random_inspection(inspection_id)
-        if (
-            inspection is None
-            or not getattr(inspection, "es_por_lista", False)
-            or not inspection.sucursal_id
-            or not _is_random_inspection_pending(inspection)
-        ):
-            return False
-        sucursal_id = int(inspection.sucursal_id)
-        listed_ids = {int(pid) for pid in inspection.items.values_list("producto_id", flat=True)}
-        if not listed_ids:
-            return False
-
-        branch_rows = Inventario.objects.filter(subdivision__division__bodega__sucursal_id=sucursal_id)
-        shelf_ids = set()
-        for row in (
-            branch_rows.filter(producto_id__in=listed_ids, cantidad__gt=0)
-            .select_related("subdivision__division")
-        ):
-            division_name = str(row.subdivision.division.nombre or "").strip().upper()
-            if division_name == "SIN UBICACION" or is_special_subdivision(row.subdivision):
-                continue
-            shelf_ids.add(int(row.subdivision_id))
-        if not shelf_ids:
-            return False
-
-        new_ids = set(
-            branch_rows.filter(subdivision_id__in=shelf_ids, cantidad__gt=0)
-            .exclude(producto_id__in=listed_ids)
-            .values_list("producto_id", flat=True)
-        )
-        if not new_ids:
-            return False
-
-        stock_by_product = {
-            int(row["producto_id"]): max(0, _normalize_int(row.get("total"), 0))
-            for row in branch_rows.filter(producto_id__in=new_ids)
-            .values("producto_id")
-            .annotate(total=Sum("cantidad"))
-        }
-        InspeccionAleatoriaItem.objects.bulk_create(
-            [
-                _build_random_inspection_item(
-                    inspection,
-                    {"producto_id": pid, "cantidad_esperada": stock_by_product.get(pid, 0)},
-                    sucursal_id=sucursal_id,
-                )
-                for pid in sorted(new_ids)
-            ],
-            ignore_conflicts=True,
-        )
-        inspection.total_items = inspection.items.count()
-        inspection.borrador_version = int(inspection.borrador_version or 0) + 1
-        inspection.save(update_fields=["total_items", "borrador_version", "updated_at"])
-        return True
-
-
 class RandomInspectionVersionAPIView(APIView):
     """Lo minimo para el tiempo real: version del borrador y estado. Cada
     dispositivo lo consulta seguido y solo trae la revision completa cuando
@@ -4649,7 +4579,7 @@ class RandomInspectionDetailAPIView(APIView):
 
         # Revision por percha: la lista sigue al inventario en vivo (lo que
         # se ubico o se saco de la percha desde Inventario).
-        if _sync_division_inspection_items(inspection.id) or _sync_list_inspection_items(inspection.id):
+        if _sync_division_inspection_items(inspection.id):
             inspection = _get_random_inspection_queryset().filter(pk=inspection_id).first()
 
         return Response(

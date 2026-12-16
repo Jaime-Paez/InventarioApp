@@ -108,9 +108,7 @@ def notify_open_reviews(*, sucursal_id, producto_id, subdivision_id=None):
         division_id = (
             SubDivision.objects.filter(pk=subdivision_id).values_list("division_id", flat=True).first()
         )
-    scope = Q(items__producto_id=producto_id, items__sucursal_id=sucursal_id) | Q(
-        es_por_lista=True, sucursal_id=sucursal_id
-    )
+    scope = Q(items__producto_id=producto_id, items__sucursal_id=sucursal_id)
     if division_id:
         scope |= Q(es_por_division=True, division_id=division_id)
     ids = list(
