@@ -8904,6 +8904,9 @@ def _not_found_zero_candidates(sucursal_ids=None):
     en una ubicacion con 0 y todavia no tienen decision."""
     queryset = (
         InspeccionAleatoriaItem.objects.filter(revisado_en__isnull=False, ubicacion_cero_decision="")
+        # Si administracion ya resolvio la diferencia (aprobada/rechazada), la
+        # ubicacion se queda como esta: no se vuelve a preguntar.
+        .exclude(verificacion_estado__in=["aprobada", "rechazada"])
         .select_related("inspeccion", "sucursal", "producto")
         .order_by("-revisado_en", "-id")
     )
