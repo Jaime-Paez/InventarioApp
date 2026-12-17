@@ -153,6 +153,11 @@ urlpatterns = [
         name="recordatorios-inspeccion-aleatoria-aparecio",
     ),
     path(
+        "recordatorios/inspeccion-aleatoria/admin/revisiones/<int:inspection_id>/eliminar/",
+        views.RandomInspectionAdminDeleteDroppedAPIView.as_view(),
+        name="recordatorios-inspeccion-aleatoria-eliminar-dejada",
+    ),
+    path(
         "recordatorios/inspeccion-aleatoria/ubicaciones-cero/",
         views.RandomInspectionNotFoundZeroListAPIView.as_view(),
         name="recordatorios-inspeccion-aleatoria-ubicaciones-cero",

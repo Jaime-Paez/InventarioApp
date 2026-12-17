@@ -3127,3 +3127,27 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
   line-height: 1.5;
   vertical-align: middle;
 }
+
+/* Eliminar una revision "Dejada pasar" desde la columna Estado. */
+.inspection-admin__state-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inspection-admin__drop-delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  background: #fff1f2;
+  color: #dc2626;
+  cursor: pointer;
+}
+
+.inspection-admin__drop-delete:hover {
+  background: #fee2e2;
+}

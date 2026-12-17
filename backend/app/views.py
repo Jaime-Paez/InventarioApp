@@ -6700,6 +6700,39 @@ class RandomInspectionAdminExcuseAPIView(APIView):
         return Response({"detail": "Disculpa aplicada correctamente."}, status=status.HTTP_200_OK)
 
 
+class RandomInspectionAdminDeleteDroppedAPIView(APIView):
+    """Elimina una revision que administracion ya dejo pasar ("Dejada pasar").
+
+    Solo las dejadas pasar y sin completar: una revision en curso o terminada
+    no se borra desde aqui. Si era un reconteo, el conteo de origen vuelve a
+    Pendientes (senal release_orphaned_recount_source)."""
+
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, inspection_id):
+        if not _can_verify_random_inspection(request.user):
+            return Response(
+                {"detail": "No tienes permiso para ejecutar esta acción."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        with transaction.atomic():
+            inspection = (
+                InspeccionAleatoriaDiaria.objects.select_for_update()
+                .filter(pk=inspection_id)
+                .first()
+            )
+            if inspection is None:
+                return Response({"detail": "No se encontró la revisión."}, status=status.HTTP_404_NOT_FOUND)
+            if inspection.estado == InspeccionAleatoriaDiaria.Estados.COMPLETADA or not inspection.disculpada:
+                return Response(
+                    {"detail": "Solo se pueden eliminar revisiones que ya se dejaron pasar."},
+                    status=status.HTTP_409_CONFLICT,
+                )
+            codigo = _normalize_text(inspection.codigo)
+            inspection.delete()
+        return Response({"detail": f"Se eliminó la revisión {codigo}."}, status=status.HTTP_200_OK)
+
+
 def _parse_optional_date(value):
     text = _normalize_text(value)
     if not text:

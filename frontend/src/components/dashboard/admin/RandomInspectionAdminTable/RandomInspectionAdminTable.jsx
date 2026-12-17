@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronLeft, ChevronRight, Loader2, Map as MapIcon, PackageCheck, Pencil, RefreshCw, Send, Settings, Wrench, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Loader2, Map as MapIcon, PackageCheck, Pencil, RefreshCw, Send, Settings, Trash2, Wrench, X } from 'lucide-react'
 import { Button } from 'primereact/button'
 import { Column } from 'primereact/column'
 import ColumnsPanelButton from '../../common/ColumnsPanelButton'
@@ -1385,6 +1385,29 @@ function RandomInspectionAdminTable({
     void loadSummary()
   }, [loadSummary])
 
+  // Elimina una revision "Dejada pasar" (ya no se cuenta; desaparece de la tabla).
+  const confirmDeleteDropped = useCallback(async () => {
+    const target = deleteDropped
+    if (!target) return
+    setDeletingDropped(true)
+    try {
+      const response = await authFetch(
+        `${API_URL}/recordatorios/inspeccion-aleatoria/admin/revisiones/${encodeURIComponent(target.id)}/eliminar/`,
+        { method: 'DELETE' },
+        token
+      )
+      const payload = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(String(payload?.detail || '').trim() || 'No se pudo eliminar la revisión.')
+      notifySuccess?.(payload?.detail || 'Revisión eliminada.')
+      setDeleteDropped(null)
+      void loadItems({ silent: true })
+    } catch (error) {
+      notifyError(error?.message || 'No se pudo eliminar la revisión.')
+    } finally {
+      setDeletingDropped(false)
+    }
+  }, [deleteDropped, loadItems, notifyError, notifySuccess, token])
+
   useEffect(() => {
     void loadRevisions()
   }, [loadRevisions])
@@ -1552,6 +1575,8 @@ function RandomInspectionAdminTable({
   const [configSaveState, setConfigSaveState] = useState('')
   const [assignmentPending, setAssignmentPending] = useState(() => new Set())
   const [confirmAutoToggle, setConfirmAutoToggle] = useState(false)
+  const [deleteDropped, setDeleteDropped] = useState(null)
+  const [deletingDropped, setDeletingDropped] = useState(false)
   const configEditedRef = useRef(false)
 
   const saveConfig = useCallback(async (data) => {
@@ -2716,7 +2741,22 @@ function RandomInspectionAdminTable({
               header="Estado"
               body={(revision) => {
                 const state = REVISION_STATES[revision?.estado_revision] || REVISION_STATES.revisada
-                return <span className={`transfer-issues-state transfer-issues-state--${state.chip}`}>{state.label}</span>
+                return (
+                  <span className="inspection-admin__state-cell">
+                    <span className={`transfer-issues-state transfer-issues-state--${state.chip}`}>{state.label}</span>
+                    {canUpdate && revision?.estado_revision === 'dejada_pasar' ? (
+                      <button
+                        type="button"
+                        className="inspection-admin__drop-delete"
+                        data-title="Eliminar revisión"
+                        aria-label="Eliminar revisión"
+                        onClick={() => setDeleteDropped({ id: revision.id, codigo: String(revision?.codigo || `#${revision?.id}`).trim() })}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    ) : null}
+                  </span>
+                )
               }}
             />,
             resolucion: <Column header="Resolución" body={(revision) => describeRevisionResolution(revision)} />,
@@ -4648,6 +4688,28 @@ function RandomInspectionAdminTable({
         </div>
         )
       })()}
+      {deleteDropped && (
+        <div
+          className="unsaved-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Eliminar revisión"
+          onMouseDown={(event) => { event.stopPropagation(); if (event.target === event.currentTarget && !deletingDropped) setDeleteDropped(null) }}
+        >
+          <div className="unsaved-dialog__card">
+            <h4>{`¿Eliminar la revisión ${deleteDropped.codigo}?`}</h4>
+            <p>Ya se dejó pasar. Al eliminarla desaparece de la tabla junto con lo que se alcanzó a contar. No se puede deshacer.</p>
+            <div className="unsaved-dialog__actions">
+              <button type="button" className="unsaved-dialog__btn" onClick={() => setDeleteDropped(null)} disabled={deletingDropped}>
+                Cancelar
+              </button>
+              <button type="button" className="unsaved-dialog__btn unsaved-dialog__btn--save" onClick={() => void confirmDeleteDropped()} disabled={deletingDropped}>
+                {deletingDropped ? 'Eliminando...' : 'Sí, eliminar'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   )
 }
