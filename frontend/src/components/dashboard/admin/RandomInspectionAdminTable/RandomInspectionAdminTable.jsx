@@ -1385,6 +1385,9 @@ function RandomInspectionAdminTable({
     void loadSummary()
   }, [loadSummary])
 
+  const [deleteDropped, setDeleteDropped] = useState(null)
+  const [deletingDropped, setDeletingDropped] = useState(false)
+
   // Elimina una revision "Dejada pasar" (ya no se cuenta; desaparece de la tabla).
   const confirmDeleteDropped = useCallback(async () => {
     const target = deleteDropped
@@ -1575,8 +1578,6 @@ function RandomInspectionAdminTable({
   const [configSaveState, setConfigSaveState] = useState('')
   const [assignmentPending, setAssignmentPending] = useState(() => new Set())
   const [confirmAutoToggle, setConfirmAutoToggle] = useState(false)
-  const [deleteDropped, setDeleteDropped] = useState(null)
-  const [deletingDropped, setDeletingDropped] = useState(false)
   const configEditedRef = useRef(false)
 
   const saveConfig = useCallback(async (data) => {
