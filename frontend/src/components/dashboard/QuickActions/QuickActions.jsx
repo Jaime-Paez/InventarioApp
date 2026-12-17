@@ -7078,15 +7078,6 @@ function QuickActions({
             aria-modal="true"
             aria-label="Inspecci\u00f3n aleatoria diaria"
           >
-            {isInspectionOffline && (
-              <div className="quick-actions__inspection-offline" role="alert">
-                <div className="quick-actions__inspection-offline-card">
-                  <i className="pi pi-wifi" aria-hidden="true" />
-                  <strong>Estás sin internet</strong>
-                  <p>No puedes continuar con la revisión hasta que vuelva la conexión. Sin internet los datos no se guardan; cuando vuelva la conexión se guarda automáticamente lo que hayas avanzado, sin confirmar la revisión.</p>
-                </div>
-              </div>
-            )}
             <header className="quick-actions__inspection-head">
               <div>
                 <h4>{isRandomInspectionVerifyMode ? 'Verificación de inspección aleatoria' : 'Inspección aleatoria diaria'}</h4>
@@ -7115,6 +7106,15 @@ function QuickActions({
             </header>
 
             <div className="quick-actions__inspection-body">
+              {isInspectionOffline && (
+                <div className="quick-actions__inspection-offline" role="alert">
+                  <i className="pi pi-wifi" aria-hidden="true" />
+                  <div>
+                    <strong>Estás sin internet</strong>
+                    <p>Puedes seguir contando. Lo que avances se guarda automáticamente cuando vuelva la conexión, sin confirmar la revisión. No cierres esta ventana hasta entonces.</p>
+                  </div>
+                </div>
+              )}
               {randomInspectionLoading ? (
                 <p className="quick-actions__inspection-loading">
                   <Loader2 size={14} />
@@ -8512,6 +8512,8 @@ function QuickActions({
                 disabled={
                   randomInspectionSubmitting ||
                   randomInspectionLoading ||
+                  // Confirmar o enviar necesita internet; seguir contando no.
+                  (isInspectionOffline && (isRandomInspectionVerifyMode || isRandomInspectionSummaryVisible)) ||
                   (!isRandomInspectionVerifyMode && isRandomInspectionAlreadyCompleted) ||
                   (
                     isRandomInspectionVerifyMode
