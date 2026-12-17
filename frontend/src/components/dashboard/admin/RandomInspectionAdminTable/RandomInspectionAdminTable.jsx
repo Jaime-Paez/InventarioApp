@@ -2296,6 +2296,16 @@ function RandomInspectionAdminTable({
               <button type="button" className="create-user__action create-user__action--secondary" onClick={close}>
                 Cerrar
               </button>
+              {canUpdate && revision?.estado_revision === 'dejada_pasar' ? (
+                <button
+                  type="button"
+                  className="create-user__action inspection-admin__footer-delete"
+                  onClick={() => setDeleteDropped({ id: revision.id, codigo: String(revision?.codigo || `#${revision?.id}`).trim() })}
+                >
+                  <Trash2 size={14} />
+                  Eliminar revisión
+                </button>
+              ) : null}
               {canUpdate && pendingCount > 0 ? (
                 <div className="inspection-admin__dialog-actions-left">
                   {recountableCount > 0 && (

@@ -3153,3 +3153,18 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
 .inspection-admin__drop-delete:hover {
   background: #fee2e2;
 }
+
+/* Boton rojo "Eliminar revision" en el pie del modal (revisiones dejadas pasar). */
+.create-user__action.inspection-admin__footer-delete {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #fff;
+}
+
+.create-user__action.inspection-admin__footer-delete:hover {
+  background: #b91c1c;
+  border-color: #b91c1c;
+}
