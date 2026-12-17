@@ -135,3 +135,84 @@ def notify_open_reviews_on_commit(sucursal_id, producto_id, subdivision_id=None)
             pass
 
     transaction.on_commit(run)
+
+
+def add_product_to_open_lists(*, sucursal_id, producto_id, subdivision_id):
+    """A un producto le acaban de ubicar stock en una percha: se agrega SOLO ese
+    producto a las revisiones por lista abiertas que ya recorren esa percha
+    (tienen otros productos con stock ahi) y todavia no lo traen.
+
+    Nunca se agregan los demas productos de la percha (eso agrandaba las
+    listas); solo el producto que se acaba de ubicar. Devuelve cuantas listas
+    se tocaron.
+    """
+    from django.db.models import Sum
+
+    from inventario.models import Inventario
+
+    from . import views
+    from .models import InspeccionAleatoriaDiaria, InspeccionAleatoriaItem
+
+    if not sucursal_id or not producto_id or not subdivision_id:
+        return 0
+    from inventario.models import SubDivision
+    from inventario.por_ubicar import is_special_subdivision
+
+    sub = SubDivision.objects.select_related("division").filter(pk=subdivision_id).first()
+    if sub is None or is_special_subdivision(sub):
+        return 0
+    if str(sub.division.nombre or "").strip().upper() == "SIN UBICACION":
+        return 0
+    touched = 0
+    candidates = (
+        InspeccionAleatoriaDiaria.objects.filter(es_por_lista=True, sucursal_id=sucursal_id)
+        .exclude(estado=InspeccionAleatoriaDiaria.Estados.COMPLETADA)
+        .exclude(disculpada=True)
+        .values_list("pk", flat=True)
+    )
+    for inspection_id in list(candidates):
+        with transaction.atomic():
+            inspection = views._lock_random_inspection(inspection_id)
+            if inspection is None or not views._is_random_inspection_pending(inspection):
+                continue
+            listed = set(inspection.items.values_list("producto_id", flat=True))
+            if int(producto_id) in listed:
+                continue
+            covers_shelf = Inventario.objects.filter(
+                subdivision_id=subdivision_id, producto_id__in=listed, cantidad__gt=0
+            ).exists()
+            if not covers_shelf:
+                continue
+            total = (
+                Inventario.objects.filter(
+                    producto_id=producto_id, subdivision__division__bodega__sucursal_id=sucursal_id
+                ).aggregate(total=Sum("cantidad"))["total"]
+                or 0
+            )
+            InspeccionAleatoriaItem.objects.bulk_create(
+                [
+                    views._build_random_inspection_item(
+                        inspection,
+                        {"producto_id": int(producto_id), "cantidad_esperada": max(0, int(total))},
+                        sucursal_id=int(sucursal_id),
+                    )
+                ],
+                ignore_conflicts=True,
+            )
+            inspection.total_items = inspection.items.count()
+            inspection.borrador_version = int(inspection.borrador_version or 0) + 1
+            inspection.save(update_fields=["total_items", "borrador_version", "updated_at"])
+            touched += 1
+    return touched
+
+
+def add_product_to_open_lists_on_commit(sucursal_id, producto_id, subdivision_id):
+    def run():
+        try:
+            add_product_to_open_lists(
+                sucursal_id=sucursal_id, producto_id=producto_id, subdivision_id=subdivision_id
+            )
+        except Exception:  # pragma: no cover - avisar nunca debe romper un guardado
+            pass
+
+    transaction.on_commit(run)

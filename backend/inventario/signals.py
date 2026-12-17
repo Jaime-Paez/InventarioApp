@@ -1,4 +1,4 @@
-from django.db.models.signals import post_delete, post_save
+from django.db.models.signals import post_delete, post_save, pre_save
 from django.dispatch import receiver
 
 from .models import Inventario
@@ -29,6 +29,29 @@ def avisar_revisiones_cambio_inventario(sender, instance, raw=False, **kwargs):
     abiertas en tiempo real (ver app.ubicaciones_revision)."""
     if not raw:
         _avisar_revisiones_abiertas(instance)
+        # Ubicacion nueva (o stock que paso de 0 a mas) en una percha: ese
+        # producto entra a las listas abiertas que ya recorren la percha.
+        was = getattr(instance, "_cantidad_antes", None)
+        now = int(instance.cantidad or 0)
+        if now > 0 and (was is None or was <= 0):
+            try:
+                sucursal_id = instance.subdivision.division.bodega.sucursal_id
+            except Exception:
+                return
+            from app.ubicaciones_revision import add_product_to_open_lists_on_commit
+
+            add_product_to_open_lists_on_commit(sucursal_id, instance.producto_id, instance.subdivision_id)
+
+
+@receiver(pre_save, sender=Inventario)
+def recordar_cantidad_antes(sender, instance, raw=False, **kwargs):
+    """Guarda la cantidad que tenia la fila antes de este guardado (None si es nueva)."""
+    if raw or instance.pk is None:
+        instance._cantidad_antes = None
+        return
+    instance._cantidad_antes = (
+        Inventario.objects.filter(pk=instance.pk).values_list("cantidad", flat=True).first()
+    )
 
 
 @receiver(post_delete, sender=Inventario)
