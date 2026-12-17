@@ -2133,6 +2133,9 @@ function CreateSalida({
       normalizeValue(subTipo?.nombre).includes('trasl')
     )
     if (!trasladoSubTipo?.id) return
+    // Se espera a que carguen los estados de producto: si los productos se
+    // arman antes, quedan sin estado y el envio falla con "datos incompletos".
+    if (!defaultEstadoProductoId) return
 
     const estadoProductoId = String(defaultEstadoProductoId || '').trim()
     const estadoProducto = estadosProducto.find((item) => String(item.id) === estadoProductoId)
@@ -3410,7 +3413,7 @@ function CreateSalida({
       return false
     }
 
-    if (details.some((detail) => !detail.productoId || !detail.estadoProductoId)) {
+    if (details.some((detail) => !detail.productoId || !(detail.estadoProductoId || defaultEstadoProductoId))) {
       notifyError('Hay productos con datos incompletos.')
       return false
     }
@@ -3560,7 +3563,7 @@ function CreateSalida({
         detalles: details.map((detail) => ({
           producto_id: Number(detail.productoId),
           cantidad: detail.cantidad,
-          estado_producto_id: Number(detail.estadoProductoId),
+          estado_producto_id: Number(detail.estadoProductoId || defaultEstadoProductoId),
           valor: detail.valor,
           valor_total: detail.valor_total,
         })),
