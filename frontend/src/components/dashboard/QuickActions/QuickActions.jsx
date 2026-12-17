@@ -706,6 +706,20 @@ function QuickActions({
   // decirle cuanto ni hacia donde). null = sin aviso.
   const [randomInspectionReviewWarning, setRandomInspectionReviewWarning] = useState(null)
   const [randomInspectionLoading, setRandomInspectionLoading] = useState(false)
+  // Sin internet (o con la conexion caida) la revision no se puede continuar.
+  const [isInspectionOffline, setIsInspectionOffline] = useState(
+    () => typeof navigator !== 'undefined' && navigator.onLine === false
+  )
+  useEffect(() => {
+    const goOffline = () => setIsInspectionOffline(true)
+    const goOnline = () => setIsInspectionOffline(false)
+    window.addEventListener('offline', goOffline)
+    window.addEventListener('online', goOnline)
+    return () => {
+      window.removeEventListener('offline', goOffline)
+      window.removeEventListener('online', goOnline)
+    }
+  }, [])
   const [randomInspectionSubmitting, setRandomInspectionSubmitting] = useState(false)
   const [randomInspectionError, setRandomInspectionError] = useState('')
   const [randomInspectionHasGeneralIssue, setRandomInspectionHasGeneralIssue] = useState(false)
@@ -3623,7 +3637,10 @@ function QuickActions({
     const next = randomInspectionSaveQueueRef.current
       .then(run, run)
       .catch(() => {
+        // El envio fallo (sin conexion): lo pendiente se queda marcado para
+        // mandarse solo cuando vuelva el internet.
         if (sendMeta) randomInspectionMetaDirtyRef.current = true
+        setIsInspectionOffline(true)
         return { ok: false }
       })
     randomInspectionSaveQueueRef.current = next
@@ -3656,6 +3673,17 @@ function QuickActions({
       void flushRandomInspectionDraft()
     }, RANDOM_INSPECTION_DRAFT_SAVE_DEBOUNCE_MS)
   }, [flushRandomInspectionDraft])
+
+  // Volvio el internet: se guarda solo lo que quedo pendiente mientras no habia.
+  useEffect(() => {
+    if (isInspectionOffline) return
+    if (
+      randomInspectionDirtyItemsRef.current.size > 0 ||
+      randomInspectionMetaDirtyRef.current
+    ) {
+      void flushRandomInspectionDraft()
+    }
+  }, [isInspectionOffline, flushRandomInspectionDraft])
 
   const markRandomInspectionItemDirty = useCallback((itemId) => {
     const normalizedItemId = normalizeId(itemId)
@@ -3846,6 +3874,7 @@ function QuickActions({
             {},
             token
           )
+          if (navigator.onLine !== false) setIsInspectionOffline(false)
           if (versionResponse.ok) {
             const versionPayload = await versionResponse.json().catch(() => ({}))
             const estado = String(versionPayload?.estado || '').trim().toLowerCase()
@@ -3865,6 +3894,7 @@ function QuickActions({
           {},
           token
         )
+        if (navigator.onLine !== false) setIsInspectionOffline(false)
         if (!response.ok) return
         const payload = await response.json().catch(() => ({}))
         const serverInspection = payload?.inspection
@@ -3887,7 +3917,8 @@ function QuickActions({
         // lo salta) y al guardarlo se suma producto por producto.
         applyServerRandomInspection(serverInspection)
       } catch {
-        // Sin conexion: se reintenta en el siguiente ciclo.
+        // Sin conexion: se avisa y se reintenta en el siguiente ciclo.
+        if (!cancelled) setIsInspectionOffline(true)
       } finally {
         inFlight = false
       }
@@ -7047,6 +7078,15 @@ function QuickActions({
             aria-modal="true"
             aria-label="Inspecci\u00f3n aleatoria diaria"
           >
+            {isInspectionOffline && (
+              <div className="quick-actions__inspection-offline" role="alert">
+                <div className="quick-actions__inspection-offline-card">
+                  <i className="pi pi-wifi" aria-hidden="true" />
+                  <strong>Estás sin internet</strong>
+                  <p>No puedes continuar con la revisión hasta que vuelva la conexión. Sin internet los datos no se guardan; cuando vuelva la conexión se guarda automáticamente lo que hayas avanzado, sin confirmar la revisión.</p>
+                </div>
+              </div>
+            )}
             <header className="quick-actions__inspection-head">
               <div>
                 <h4>{isRandomInspectionVerifyMode ? 'Verificación de inspección aleatoria' : 'Inspección aleatoria diaria'}</h4>

@@ -2235,6 +2235,48 @@
   overflow: hidden;
   display: grid;
   grid-template-rows: auto 1fr auto;
+  position: relative;
+}
+
+/* Sin internet: cubre la revision y no deja continuar hasta que vuelva. */
+.quick-actions__inspection-offline {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(2px);
+}
+
+.quick-actions__inspection-offline-card {
+  max-width: 380px;
+  padding: 22px 24px;
+  border-radius: 14px;
+  border: 1px solid #fcd34d;
+  background: #fffbeb;
+  color: #78350f;
+  text-align: center;
+  box-shadow: var(--shadow-panel);
+}
+
+.quick-actions__inspection-offline-card i {
+  font-size: 1.6rem;
+  color: #d97706;
+}
+
+.quick-actions__inspection-offline-card strong {
+  display: block;
+  margin: 8px 0 4px;
+  font-size: 1.05rem;
+}
+
+.quick-actions__inspection-offline-card p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.4;
 }
 
 .quick-actions__inspection-head {
