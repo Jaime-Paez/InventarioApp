@@ -6614,17 +6614,32 @@ class RandomInspectionAdminExcuseAPIView(APIView):
                     status=status.HTTP_404_NOT_FOUND,
                 )
 
-            # "Dejar pasar" = borrar la revision pendiente: desaparece, no queda
-            # pendiente ni "dejada pasar". Si era un reconteo, el conteo de
-            # origen vuelve a Pendientes (senal release_orphaned_recount_source).
             excused_count = 0
-            deleted_ids = set()
+            recounts_skipped = 0
             for inspection in inspections:
+                # Un reconteo lo pidio administracion a proposito: no se deja
+                # pasar, sigue con su recordatorio hasta que se cuente.
+                if _normalize_text(inspection.nota_general).startswith(RECOUNT_ORIGIN_PREFIX):
+                    if inspection.estado != InspeccionAleatoriaDiaria.Estados.COMPLETADA:
+                        recounts_skipped += 1
+                    continue
                 if inspection.estado != InspeccionAleatoriaDiaria.Estados.COMPLETADA:
-                    deleted_ids.add(int(inspection.id))
-                    inspection.delete()
+                    inspection.disculpada = True
+                    inspection.save(update_fields=["disculpada", "updated_at"])
                     excused_count += 1
-            inspections = [i for i in inspections if int(i.id) not in deleted_ids]
+
+            # Antes no pasaba nada y el boton parecia roto: si lo unico pendiente
+            # es un reconteo, se dice por que no se puede dejar pasar.
+            if excused_count == 0 and recounts_skipped > 0:
+                return Response(
+                    {
+                        "detail": (
+                            "Esta revisión es un reconteo pedido por administración: no se puede "
+                            "dejar pasar. Debe contarse (o eliminarse la revisión)."
+                        )
+                    },
+                    status=status.HTTP_409_CONFLICT,
+                )
 
             # Mark the user's own inspection reminders as seen by the user
             existing_payload = list(store.payload) if isinstance(store.payload, list) else []
