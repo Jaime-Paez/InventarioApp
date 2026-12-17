@@ -35,11 +35,22 @@ function Sidebar({
     if (profileOpen) { setProfileOpen(false); return }
     const rect = profileRef.current?.getBoundingClientRect()
     if (rect) {
-      setMenuStyle({
-        position: 'fixed',
-        top: rect.top,
-        left: rect.right + 8,
-      })
+      // En pantallas angostas (celular) el menu a la derecha del boton se sale
+      // de la pantalla: se abre hacia arriba, sobre el boton.
+      const MENU_WIDTH = 200
+      if (rect.right + 8 + MENU_WIDTH > window.innerWidth) {
+        setMenuStyle({
+          position: 'fixed',
+          bottom: window.innerHeight - rect.top + 8,
+          left: Math.max(8, Math.min(rect.left, window.innerWidth - MENU_WIDTH - 8)),
+        })
+      } else {
+        setMenuStyle({
+          position: 'fixed',
+          top: rect.top,
+          left: rect.right + 8,
+        })
+      }
     }
     setProfileOpen(true)
   }
