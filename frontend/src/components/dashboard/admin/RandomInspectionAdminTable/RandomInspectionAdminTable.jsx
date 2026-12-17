@@ -1403,6 +1403,7 @@ function RandomInspectionAdminTable({
       if (!response.ok) throw new Error(String(payload?.detail || '').trim() || 'No se pudo eliminar la revisión.')
       notifySuccess?.(payload?.detail || 'Revisión eliminada.')
       setDeleteDropped(null)
+      setExpandedRevisionId('')
       void loadItems({ silent: true })
     } catch (error) {
       notifyError(error?.message || 'No se pudo eliminar la revisión.')
@@ -2107,7 +2108,20 @@ function RandomInspectionAdminTable({
                     <p className="create-user__eyebrow">Resumen</p>
                     <h4>Detalle general</h4>
                   </div>
-                  <span className={`transfer-issues-state transfer-issues-state--${state.chip}`}>{state.label}</span>
+                  <span className="inspection-admin__state-cell">
+                    <span className={`transfer-issues-state transfer-issues-state--${state.chip}`}>{state.label}</span>
+                    {canUpdate && revision?.estado_revision === 'dejada_pasar' ? (
+                      <button
+                        type="button"
+                        className="inspection-admin__drop-delete"
+                        data-title="Eliminar revisión"
+                        aria-label="Eliminar revisión"
+                        onClick={() => setDeleteDropped({ id: revision.id, codigo: String(revision?.codigo || `#${revision?.id}`).trim() })}
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    ) : null}
+                  </span>
                 </div>
                 <div className="create-salida__field-group--defined">
                   <div className="create-user__grid inspection-admin__history-summary">
@@ -2753,7 +2767,7 @@ function RandomInspectionAdminTable({
                         aria-label="Eliminar revisión"
                         onClick={() => setDeleteDropped({ id: revision.id, codigo: String(revision?.codigo || `#${revision?.id}`).trim() })}
                       >
-                        <Trash2 size={14} />
+                        <Trash2 size={12} />
                       </button>
                     ) : null}
                   </span>
