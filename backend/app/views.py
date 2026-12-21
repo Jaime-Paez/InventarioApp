@@ -1941,6 +1941,11 @@ def _attach_random_inspection_locations(items, *, division_id=None, subdivision_
         if not parts:
             continue
 
+        # SIN UBICACION no es un lugar fisico: con 0 unidades ahi no hay nada que
+        # contar (antes salia como una fila mas y decia que el sistema tenia
+        # unidades sin percha cuando el producto estaba en cero).
+        if cantidad_total <= 0 and division_nombre.strip().upper() == "SIN UBICACION":
+            continue
         # Los productos en 0 no tienen ubicacion "con stock": se muestran las
         # filas vacias que tienen para saber donde buscarlos.
         target_map = stocked_map if cantidad_total > 0 else empty_map
