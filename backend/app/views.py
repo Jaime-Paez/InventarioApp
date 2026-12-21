@@ -2185,7 +2185,16 @@ def _previous_count_found_subdivisions(inspection_items):
                 if not isinstance(entry, dict):
                     continue
                 sub_id = _normalize_int(entry.get("subdivision_id"), 0)
-                if sub_id and _normalize_int(entry.get("cantidad_contada"), 0) > 0:
+                # Solo lo que el revisor encontro donde el sistema NO lo tenia.
+                # Si el sistema ya lo tenia ahi (cantidad_sistema > 0) y hoy esa
+                # ubicacion ya no tiene stock, el producto se movio de fila
+                # (compra local, traslado, cambio en Inventario): pedirla otra
+                # vez mandaba a buscar en una fila donde ya no esta.
+                if (
+                    sub_id
+                    and _normalize_int(entry.get("cantidad_contada"), 0) > 0
+                    and _normalize_int(entry.get("cantidad_sistema"), 0) <= 0
+                ):
                     chains[item_id].append(sub_id)
             if row.reconteo_de_id:
                 next_pending[item_id] = int(row.reconteo_de_id)

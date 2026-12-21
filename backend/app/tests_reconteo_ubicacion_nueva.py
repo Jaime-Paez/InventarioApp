@@ -53,3 +53,20 @@ class ReconteoUbicacionNuevaTests(InspeccionAleatoriaBaseTestCase):
         app_views._attach_random_inspection_locations([tercero])
         ids = [u["subdivision_id"] for u in tercero._inspection_location_payload["ubicaciones_bodega"]]
         self.assertIn(self.sub_b.id, ids)
+
+    def test_reconteo_no_pide_la_fila_donde_el_sistema_ya_lo_tenia_y_se_movio(self):
+        """El sistema lo tenia en sub_b (cantidad_sistema 2) y se contó ahi; luego
+        el producto cambio de fila (ya no hay stock en sub_b). El reconteo no
+        debe mandar a buscarlo otra vez en sub_b."""
+        inspeccion = self._crear_inspeccion()
+        item = inspeccion.items.get()
+        item.conteo_ubicaciones = [
+            {"subdivision_id": self.sub_b.id, "cantidad_contada": 2, "cantidad_sistema": 2},
+        ]
+        item.save()
+        recount, error = app_views._send_item_to_recount(item, self.admin)
+        self.assertIsNone(error)
+        nuevo = recount.items.get()
+        app_views._attach_random_inspection_locations([nuevo])
+        ids = [u["subdivision_id"] for u in nuevo._inspection_location_payload["ubicaciones_bodega"]]
+        self.assertNotIn(self.sub_b.id, ids)
