@@ -70,3 +70,18 @@ class ReconteoUbicacionNuevaTests(InspeccionAleatoriaBaseTestCase):
         app_views._attach_random_inspection_locations([nuevo])
         ids = [u["subdivision_id"] for u in nuevo._inspection_location_payload["ubicaciones_bodega"]]
         self.assertNotIn(self.sub_b.id, ids)
+
+    def test_lo_que_esta_en_cero_nunca_se_manda_a_reconteo(self):
+        from inventario.models import Inventario
+
+        inspeccion = self._crear_inspeccion()
+        item = inspeccion.items.get()
+        item.conteo_ubicaciones = [
+            {"subdivision_id": self.sub_b.id, "cantidad_contada": 4, "cantidad_sistema": 0},
+        ]
+        item.save()
+        Inventario.objects.filter(producto=self.producto).update(cantidad=0)
+        recount, error = app_views._send_item_to_recount(item, self.admin)
+        self.assertIsNone(recount)
+        self.assertIsNotNone(error)
+        self.assertEqual(error.status_code, 400)

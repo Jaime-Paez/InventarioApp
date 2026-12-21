@@ -4189,6 +4189,12 @@ def _send_item_to_recount(item, actor_user):
             {"detail": f"Ya se conto {MAX_RANDOM_INSPECTION_COUNTS} veces: tienes que solucionarlo aqui."},
             status=status.HTTP_400_BAD_REQUEST,
         )
+    # Lo que esta en 0 en el sistema nunca se manda a contar: se resuelve aqui.
+    if int(_live_expected_quantities([item]).get((int(item.sucursal_id), int(item.producto_id)), 0)) <= 0:
+        return None, Response(
+            {"detail": "Este producto esta en 0 en el sistema: lo que esta en 0 no se manda a contar. Soluciona la diferencia aqui."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
     source = item.inspeccion
     reviewer = source.usuario
     origin = f"{RECOUNT_ORIGIN_PREFIX}{_normalize_text(source.codigo) or f'#{int(source.id)}'}"
@@ -8762,6 +8768,23 @@ class RandomInspectionSendListAPIView(APIView):
             int(row["producto_id"]): max(0, _normalize_int(row.get("total"), 0))
             for row in stock_rows
         }
+        # Lo que esta en 0 nunca se manda a contar, tampoco en una lista a mano.
+        zero_ids = [pid for pid in product_ids if stock_by_product.get(pid, 0) <= 0]
+        zero_codes = []
+        if zero_ids:
+            zero_codes = list(
+                Producto.objects.filter(pk__in=zero_ids).order_by("codigo").values_list("codigo", flat=True)
+            )
+            product_ids = [pid for pid in product_ids if pid not in set(zero_ids)]
+            if not product_ids:
+                return Response(
+                    {
+                        "detail": "Todos los productos de la lista estan en 0 en esta sucursal: lo que esta en 0 no se manda a contar.",
+                        "codigos_en_cero": zero_codes,
+                        "codigos_no_encontrados": not_found_codes,
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
         scheduled_date = timezone.localdate()
 
         with transaction.atomic():
@@ -8792,6 +8815,7 @@ class RandomInspectionSendListAPIView(APIView):
                             "inspeccion_id": int(existing.id),
                             "productos": len(product_ids),
                             "codigos_no_encontrados": not_found_codes,
+                            "codigos_en_cero": zero_codes,
                             "ya_enviada": True,
                         },
                         status=status.HTTP_200_OK,
@@ -8832,6 +8856,7 @@ class RandomInspectionSendListAPIView(APIView):
                         "inspeccion_id": int(shared.id),
                         "productos": len(product_ids),
                         "codigos_no_encontrados": not_found_codes,
+                            "codigos_en_cero": zero_codes,
                         "compartida_con": _format_user_display_name(shared.usuario),
                         "ya_enviada": already,
                     },
@@ -8886,6 +8911,7 @@ class RandomInspectionSendListAPIView(APIView):
                 "inspeccion_id": int(inspection.id),
                 "productos": len(product_ids),
                 "codigos_no_encontrados": not_found_codes,
+                "codigos_en_cero": zero_codes,
             },
             status=status.HTTP_200_OK,
         )

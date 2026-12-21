@@ -942,7 +942,7 @@ function RandomInspectionAdminTable({
       if (!response.ok) throw new Error(String(payload?.detail || '').trim() || 'No se pudo enviar la lista.')
       notifySuccess(payload?.ya_enviada
         ? `Esa lista ya estaba enviada a ${payload.nombre} y sigue pendiente: no se duplico.`
-        : `Lista enviada: ${payload.productos} producto(s) para ${payload.nombre}.`)
+        : `Lista enviada: ${payload.productos} producto(s) para ${payload.nombre}.` + (payload?.codigos_en_cero?.length ? ` No se mandaron por estar en 0: ${payload.codigos_en_cero.join(', ')}.` : ''))
       setShowSendNowDialog(false)
     } catch (error) {
       notifyError(error?.message || 'No se pudo enviar la lista.')
@@ -987,7 +987,7 @@ function RandomInspectionAdminTable({
       if (!response.ok) throw new Error(String(payload?.detail || '').trim() || 'No se pudo enviar la revision.')
       notifySuccess(payload?.ya_enviada
         ? `Esa revision ya estaba enviada a ${payload.nombre} y sigue pendiente: no se duplico.`
-        : `Revision enviada: ${payload.productos} producto(s) para ${payload.nombre}.`)
+        : `Revision enviada: ${payload.productos} producto(s) para ${payload.nombre}.` + (payload?.codigos_en_cero?.length ? ` No se mandaron por estar en 0: ${payload.codigos_en_cero.join(', ')}.` : ''))
       return true
     } catch (error) {
       notifyError(error?.message || 'No se pudo enviar la revision.')
