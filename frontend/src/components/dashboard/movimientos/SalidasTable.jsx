@@ -1381,9 +1381,6 @@ function SalidasTable({
       }
       return [{ key: col.nombrevar, header: col.header }]
     })
-    if (!cols.some((col) => col.key === 'estado_nombre')) {
-      cols.push({ key: 'estado_nombre', header: 'Estado' })
-    }
     return cols
   }, [selectedColumns])
 
@@ -1404,9 +1401,13 @@ function SalidasTable({
         : '-'
     }
     if (field === 'total') {
+      // Igual que la tabla: los traslados salen en $0.00.
+      const normalizedSubTipo = normalizeValue(row?.sub_tipo_nombre || row?.sub_tipo_movimiento)
+      if (Boolean(row?.es_solicitud_traslado) || normalizedSubTipo.includes('trasl')) return '0.00'
       const total = Number(row?.total)
       return Number.isFinite(total) ? total.toFixed(2) : ''
     }
+    if (field === 'fecha') return row?.fecha ? formatDate(row.fecha) : ''
     if (field === 'estado_nombre') {
       return formatEstadoForTable(row?.estado_nombre || row?.estado_movimiento) || ''
     }

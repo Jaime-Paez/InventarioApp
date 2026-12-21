@@ -1665,10 +1665,24 @@ function InventarioTableV2({ token, onSelect, user, moduleActions, permissionInd
     }
   }
 
-  const exportColumns = useMemo(
-    () => selectedColumns.map((col) => ({ key: col.nombrevar, header: col.header })),
-    [selectedColumns]
-  )
+  // El Excel/PDF sale tal cual la tabla en pantalla: las mismas columnas (las
+  // generales, luego cantidad y ubicacion por sucursal, y el Total), en el mismo
+  // orden y con los mismos nombres y valores que se ven.
+  const exportColumns = useMemo(() => {
+    const generalColumns = selectedColumns.map((col) => ({ key: col.nombrevar, header: col.header }))
+    const branchColumns = selectedBranchColumns.reduce((list, field) => {
+      const colInfo = branchColumnsByField.get(field)
+      const branch = colInfo ? branches.find((b) => String(b.id) === String(colInfo.branchId)) : null
+      if (!colInfo || !branch) return list
+      const short = abbreviateBranchName(branch.nombre)
+      list.push({
+        key: field,
+        header: colInfo.columnType === 'location' ? `Ub. ${short}` : short,
+      })
+      return list
+    }, [])
+    return [...generalColumns, ...branchColumns, { key: 'total_general', header: 'Total' }]
+  }, [selectedColumns, selectedBranchColumns, branchColumnsByField, branches])
 
   const formatDecimal = (value) => {
     const num = Number(value)
@@ -1684,13 +1698,48 @@ function InventarioTableV2({ token, onSelect, user, moduleActions, permissionInd
         case 'precio_con_iva':
         case 'costo_minimo':
           return formatDecimal(row?.[field])
-        case 'total_general':
-          return Number.isFinite(Number(row?.[field])) ? String(Number(row?.[field])) : ''
-        default:
+        case 'oem_codes': {
+          const codes = Array.isArray(row?.oem_codes_list) ? row.oem_codes_list : []
+          return codes.length ? codes.join(', ') : (row?.oem_codes ?? '')
+        }
+        case 'referencia': {
+          const codes = Array.isArray(row?.referencias_list) ? row.referencias_list : []
+          return codes.length ? codes.join(', ') : (row?.referencia ?? '')
+        }
+        case 'total_general': {
+          const total = Number(row?.[field])
+          return Number.isFinite(total) ? total : ''
+        }
+        default: {
+          if (field.startsWith('ubicacion_sucursal_')) {
+            const payload = row?.[field]
+            const principal = String(payload?.ubicacion_principal || payload?.principal?.ubicacion || '').trim()
+            const extras = Array.isArray(payload?.ubicaciones_adicionales) ? payload.ubicaciones_adicionales : []
+            const labels = [
+              principal ? { ubicacion: principal, cantidad: payload?.principal?.cantidad } : null,
+              ...extras.map((location) => ({ ubicacion: String(location?.ubicacion || '').trim(), cantidad: location?.cantidad })),
+            ].filter((location) => location?.ubicacion)
+            const text = labels.length === 1
+              ? labels[0].ubicacion
+              : labels.map((location) => `${location.ubicacion} (${formatLocationQuantity(location.cantidad)})`).join(' | ')
+            const porEncontrar = normalizeNumber(payload?.en_por_encontrar)
+            return porEncontrar > 0 && !payload?.principal_es_temporal
+              ? [text, `POR ENCONTRAR ${porEncontrar}`].filter(Boolean).join(' · ')
+              : text
+          }
           if (field.startsWith('sucursal_')) {
-            return Number.isFinite(Number(row?.[field])) ? String(Number(row?.[field])) : ''
+            const qty = Number(row?.[field])
+            if (!Number.isFinite(qty)) return ''
+            // Igual que la pantalla: lo que llego de una importacion y falta
+            // contar no cuenta en el numero principal.
+            const docs = row?.[`en_camino_${field}`]?.documentos
+            const porContar = (Array.isArray(docs) ? docs : [])
+              .filter((doc) => doc?.tipo === 'importacion' && doc?.llego)
+              .reduce((sum, doc) => sum + Number(doc?.cantidad || 0), 0)
+            return Math.max(0, qty - porContar)
           }
           return row?.[field] ?? ''
+        }
       }
     },
     []

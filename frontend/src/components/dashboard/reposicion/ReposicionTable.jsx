@@ -91,26 +91,6 @@ const CLASE_OPTIONS = [
 const optionName = (option) => option.nombre
 
 // Columnas de los reportes. El PDF lleva menos para que entre en la hoja.
-const EXPORT_COLUMNS = [
-  { key: 'codigo', header: 'Código', pdf: true },
-  { key: 'nombre', header: 'Producto', pdf: true },
-  { key: 'sucursal_nombre', header: 'Sucursal', pdf: true },
-  { key: 'clase', header: 'Clase', pdf: true },
-  { key: 'politica', header: 'Política' },
-  { key: 'venta_dia', header: 'Venta/día', pdf: true },
-  { key: 'dias_entrega', header: 'Entrega (días)' },
-  { key: 'stock_seguridad', header: 'Seguridad' },
-  { key: 'pedir_en', header: 'Pedir en', pdf: true },
-  { key: 'stock', header: 'Stock', pdf: true },
-  { key: 'en_camino', header: 'En camino', pdf: true },
-  { key: 'cobertura_dias', header: 'Cobertura (días)' },
-  { key: 'sugerido', header: 'Sugerido', pdf: true },
-  { key: 'costo', header: 'Costo unitario' },
-  { key: 'valor_sugerido', header: 'Valor sugerido', pdf: true },
-  { key: 'ultima_venta', header: 'Última venta' },
-  { key: 'estado', header: 'Estado', pdf: true },
-]
-
 const exportValue = (row, key) => {
   if (key === 'clase') return row.clase === 'N' ? 'Sin clase' : row.clase
   if (key === 'politica') return POLITICA_LABEL[row.politica] || row.politica
@@ -280,11 +260,11 @@ function ReposicionTable({ token, onOpenImportacionPrefill, onOpenCompraLocalPre
       ].filter(Boolean).join('-')
       const fileName = buildFileName(slug)
       if (formato === 'excel') {
-        await exportToExcel({ rows: all, columns: EXPORT_COLUMNS, valueGetter: exportValue, fileName })
+        await exportToExcel({ rows: all, columns: exportColumns, valueGetter: exportValue, fileName })
       } else {
         await exportToPdf({
           rows: all,
-          columns: EXPORT_COLUMNS.filter((col) => col.pdf),
+          columns: exportColumns,
           valueGetter: exportValue,
           fileName,
           title: 'Reporte de reposición',
@@ -316,6 +296,15 @@ function ReposicionTable({ token, onOpenImportacionPrefill, onOpenCompraLocalPre
   )
   const tableLayout = useSimpleTableLayout('reposicion', COLUMN_KEYS, visibleColumnKeys)
   const columnByField = useMemo(() => Object.fromEntries(COLUMNS.map((col) => [col.field, col])), [])
+  // El reporte sale tal cual la tabla: las columnas que se ven, en su orden.
+  // "Producto" lleva el codigo y la descripcion en dos columnas.
+  const exportColumns = useMemo(
+    () => tableLayout.orderedKeys.flatMap((field) => {
+      if (field === 'codigo') return [{ key: 'codigo', header: 'Código' }, { key: 'nombre', header: 'Producto' }]
+      return [{ key: field, header: columnByField[field]?.label || field }]
+    }),
+    [tableLayout.orderedKeys, columnByField]
+  )
 
   const sortBy = (field) => {
     setOrden((current) => (current === field ? `-${field}` : current === `-${field}` ? 'prioridad' : field))

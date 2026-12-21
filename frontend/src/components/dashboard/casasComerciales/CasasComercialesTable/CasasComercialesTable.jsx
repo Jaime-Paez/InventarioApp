@@ -462,6 +462,9 @@ function CasasComercialesTable({ token, onSelect, moduleActions, permissionIndex
     switch (field) {
       case 'pais_nombre':
         return row?.pais_nombre ?? row?.pais?.nombre ?? ''
+      case 'dias_entrega':
+        // Igual que la tabla: "5 d".
+        return row?.dias_entrega != null && row?.dias_entrega !== '' ? `${row.dias_entrega} d` : ''
       default:
         return row?.[field] ?? ''
     }

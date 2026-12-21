@@ -11775,17 +11775,32 @@ function ImportacionesTable({ token, user, moduleActions, status: statusProp, is
     )
   }, [handleOpenEnCamino])
 
-  const exportColumns = [
-    { key: 'codigo', header: 'Importación' },
-    { key: 'fecha', header: 'Fecha' },
-    { key: 'casa_nombre', header: 'Casa comercial' },
-    { key: 'estado_label', header: 'Estado' },
-    { key: 'dias_entrega_estimados', header: 'Días estimados' },
-    { key: 'prod_codigo', header: 'Código' },
-    { key: 'prod_nombre', header: 'Descripción' },
-    { key: 'prod_oem', header: 'OEM' },
-    { key: 'prod_cantidad', header: 'Cantidad' },
-  ]
+  // Sale tal cual la tabla en pantalla: las columnas que se ven, en su orden y
+  // con sus nombres. "Productos" se abre en codigo, descripcion, OEM y cantidad.
+  const exportColumns = useMemo(() => {
+    const headers = {
+      codigo: 'Código',
+      fecha: 'Fecha',
+      creado_en: 'Fecha de creación',
+      fecha_llegada: 'Fecha de llegada',
+      casa_nombre: 'Casa comercial',
+      estado: 'Estado',
+      dias_entrega_estimados: 'Días est.',
+    }
+    return columnOrder
+      .filter((field) => importacionesBaseFields.includes(field) && !hiddenFields.includes(field))
+      .flatMap((field) => {
+        if (field === 'productos_resumen') {
+          return [
+            { key: 'prod_codigo', header: 'Código producto' },
+            { key: 'prod_nombre', header: 'Descripción' },
+            { key: 'prod_oem', header: 'OEM' },
+            { key: 'prod_cantidad', header: 'Cantidad' },
+          ]
+        }
+        return headers[field] ? [{ key: field === 'estado' ? 'estado_label' : field, header: headers[field] }] : []
+      })
+  }, [columnOrder, hiddenFields, importacionesBaseFields])
 
   const buildExportRows = useCallback((rows) => {
     const result = []
@@ -11803,7 +11818,15 @@ function ImportacionesTable({ token, user, moduleActions, status: statusProp, is
     return result
   }, [])
 
-  const getExportValue = useCallback((row, key) => row?.[key] ?? '', [])
+  const getExportValue = useCallback((row, key) => {
+    if (key === 'fecha' || key === 'creado_en' || key === 'fecha_llegada') {
+      return row?.[key] ? formatDate(row[key]) : ''
+    }
+    if (key === 'dias_entrega_estimados') {
+      return row?.[key] != null ? `${row[key]} d` : ''
+    }
+    return row?.[key] ?? ''
+  }, [])
 
   const getRowsToExport = useCallback(() => {
     if (selectedRows?.length) return selectedRows
@@ -11813,12 +11836,12 @@ function ImportacionesTable({ token, user, moduleActions, status: statusProp, is
   const handleExportExcel = useCallback(async () => {
     const rows = buildExportRows(getRowsToExport())
     await exportToExcel({ rows, columns: exportColumns, valueGetter: getExportValue, fileName: buildFileName('importaciones') })
-  }, [buildExportRows, getExportValue, getRowsToExport])
+  }, [buildExportRows, exportColumns, getExportValue, getRowsToExport])
 
   const handleExportPdf = useCallback(async () => {
     const rows = buildExportRows(getRowsToExport())
     await exportToPdf({ rows, columns: exportColumns, valueGetter: getExportValue, fileName: buildFileName('importaciones'), title: 'Reporte de importaciones' })
-  }, [buildExportRows, getExportValue, getRowsToExport])
+  }, [buildExportRows, exportColumns, getExportValue, getRowsToExport])
 
   const handleOpenBorrador = useCallback((borradorData) => {
     setShowCreate(false)

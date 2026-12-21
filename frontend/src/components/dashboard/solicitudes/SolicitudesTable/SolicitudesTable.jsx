@@ -1106,6 +1106,7 @@ const handleResetTable = () => {
   )
 
   const getExportValue = useCallback((row, field) => {
+    if (field === 'fecha') return row?.fecha ? formatDate(row.fecha, row.fecha) : ''
     if (field === 'producto_codigo')
       return row?.__export_product ? String(row.__export_product?.producto_codigo || '').trim() || '-' : '-'
     if (field === 'producto_nombre')
@@ -1136,6 +1137,7 @@ const handleResetTable = () => {
   )
 
   const getExportValueFlat = useCallback((row, field) => {
+    if (field === 'fecha') return row?.fecha ? formatDate(row.fecha, row.fecha) : ''
     if (field === 'revision_casa')
       return row?.__export_revision ? String(row.__export_revision?.casa || '').trim() || '-' : '-'
     if (field === 'revision_referencia')
