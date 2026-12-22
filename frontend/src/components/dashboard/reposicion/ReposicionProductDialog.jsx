@@ -4,7 +4,7 @@ import '../admin/CreateUsuario/CreateUsuario.css'
 import ReposicionProductPanel from './ReposicionProductPanel'
 
 // Ventana de detalle (mismo estilo que los demas detalles del sistema).
-export default function ReposicionProductDialog({ open, token, row, onClose }) {
+export default function ReposicionProductDialog({ open, token, row, onClose, onRequestTraslado }) {
   if (!open || !row || typeof document === 'undefined') return null
   return createPortal(
     <div className="create-user__overlay reposicion-dialog__overlay" role="dialog" aria-modal="true">
@@ -21,7 +21,7 @@ export default function ReposicionProductDialog({ open, token, row, onClose }) {
         </header>
         <div className="create-user__content">
           <div className="create-user__body reposicion-dialog__body">
-            <ReposicionProductPanel token={token} productoId={row.producto_id} initialSucursalId={row.sucursal_id} />
+            <ReposicionProductPanel token={token} productoId={row.producto_id} initialSucursalId={row.sucursal_id} onRequestTraslado={onRequestTraslado} />
           </div>
         </div>
       </div>

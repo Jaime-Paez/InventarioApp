@@ -142,6 +142,20 @@ class ReposicionTests(TestCase):
         self.assertEqual(viejo["estado"], "obsoleto")
         self.assertEqual(viejo["causa"], {"obsoleto": 7, "en_camino": 0})
 
+    def test_parado_en_una_sucursal_pero_vendido_en_otra_no_es_obsoleto_hay_que_trasladar(self):
+        mover = Producto.objects.create(codigo="MOV", nombre="Mover", precio=Decimal("5"), costo_minimo=Decimal("5"))
+        # Se vende en la Matriz hace poco; en Norte tiene stock y nunca se vendio.
+        self._sell(self.matriz, mover, 1, 3)
+        Inventario.objects.create(producto=mover, subdivision=self.sub_norte, cantidad=9)
+        rows, _ = self._rows()
+        norte = rows[(self.norte.id, "MOV")]
+        self.assertEqual(norte["estado"], "trasladar")
+        self.assertEqual(norte["causa"]["trasladar"], 9)
+        self.assertEqual([d["sucursal_id"] for d in norte["destinos_traslado"]], [self.matriz.id])
+        self.assertLessEqual(norte["destinos_traslado"][0]["cantidad_sugerida"], 9)
+        # Si no se vende en NINGUNA sucursal, sigue siendo obsoleto.
+        self.assertEqual(rows[(self.matriz.id, "VIE")]["estado"], "obsoleto")
+
     def test_nivel_de_servicio_mas_alto_sube_el_stock_de_seguridad(self):
         bajo, _ = self._rows(nivel_servicio_c=80)
         alto, _ = self._rows(nivel_servicio_c=99.9)

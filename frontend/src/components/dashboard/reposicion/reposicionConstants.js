@@ -4,6 +4,7 @@ export const ESTADO_LABEL = {
   ok: 'OK',
   exceso: 'Exceso',
   esporadico: 'Esporádico',
+  trasladar: 'Trasladar',
   obsoleto: 'Obsoleto',
   sin_demanda: 'Sin venta reciente',
 }
@@ -39,10 +40,15 @@ export const causaInfo = (key, c = {}) => ({
     body: 'Productos que casi no se venden, pero que todavía no llegan a obsoletos.',
     reason: `No tuvieron ventas en los últimos ${n(c.ventana_dias)} días, o se vendieron en menos de ${n(c.min_dias_venta)} días distintos.`,
   },
+  trasladar: {
+    title: 'Trasladar',
+    body: 'Stock parado en una sucursal que no lo vende, pero que sí se vende en otra: no es obsoleto, hay que enviarlo a donde se vende.',
+    reason: `No se vende en esa sucursal hace ${n(c.dias_obsoleto)} días o más, pero en otra sucursal sí se vendió dentro de ese plazo.`,
+  },
   obsoleto: {
     title: 'Obsoleto',
-    body: 'Productos con stock que no se venden hace mucho tiempo.',
-    reason: `Tienen stock y no se venden hace ${n(c.dias_obsoleto)} días o más (o nunca se vendieron).`,
+    body: 'Productos con stock que no se venden hace mucho tiempo en NINGUNA sucursal.',
+    reason: `Tienen stock y no se venden en ninguna sucursal hace ${n(c.dias_obsoleto)} días o más (o nunca se vendieron).`,
   },
 }[key])
 
@@ -73,12 +79,18 @@ export const estadoInfo = (estado, row = null, c = {}) => {
         : `Se vendió en menos de ${n(c.min_dias_venta)} días distintos en los últimos ${n(c.ventana_dias)}.`,
     },
     obsoleto: {
-      body: 'Tiene stock pero no se vende hace mucho tiempo.',
+      body: 'Tiene stock pero no se vende en ninguna sucursal hace mucho tiempo.',
       reason: row
-        ? (row.dias_sin_venta == null
-          ? 'No tiene ventas registradas.'
-          : `La última venta fue hace ${n(row.dias_sin_venta)} días; el límite es ${n(c.dias_obsoleto)}.`)
-        : `Tiene stock y no se vende hace ${n(c.dias_obsoleto)} días o más.`,
+        ? (row.dias_sin_venta_empresa == null
+          ? 'No tiene ventas registradas en ninguna sucursal.'
+          : `La última venta en cualquier sucursal fue hace ${n(row.dias_sin_venta_empresa)} días; el límite es ${n(c.dias_obsoleto)}.`)
+        : `Tiene stock y no se vende en ninguna sucursal hace ${n(c.dias_obsoleto)} días o más.`,
+    },
+    trasladar: {
+      body: 'No se vende en esta sucursal, pero sí en otra: conviene enviarlo a donde se vende.',
+      reason: row
+        ? `Aquí ${row.dias_sin_venta == null ? 'nunca se vendió' : `la última venta fue hace ${n(row.dias_sin_venta)} días`}; en la empresa se vendió hace ${n(row.dias_sin_venta_empresa)} días. ${(row.destinos_traslado || []).length ? `Se vende en: ${row.destinos_traslado.map((d) => d.sucursal_nombre).join(', ')}.` : ''}`
+        : `No se vende en la sucursal hace ${n(c.dias_obsoleto)} días o más, pero sí en otra.`,
     },
     sin_demanda: {
       body: 'No tuvo ventas recientes.',

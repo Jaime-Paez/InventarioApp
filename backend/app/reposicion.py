@@ -184,6 +184,14 @@ def compute_replenishment(config=None, *, today=None):
         .annotate(ultima=Max("movimiento_inventario__fecha"))
     }
 
+    # Obsoleto es de TODA la empresa: ultima venta del producto en cualquier
+    # sucursal. Lo que no se vende en una sucursal pero si en otra no es
+    # obsoleto: hay que trasladarlo a donde se vende.
+    last_sale_any = {}
+    for (_branch, pid_), when in last_sale.items():
+        if when and (pid_ not in last_sale_any or when > last_sale_any[pid_]):
+            last_sale_any[pid_] = when
+
     # --- Stock y en camino ----------------------------------------------
     stock = {}
     for row in (
@@ -284,7 +292,16 @@ def compute_replenishment(config=None, *, today=None):
 
         last = last_sale.get((branch_id, pid))
         dias_sin_venta = (today - last).days if last else None
-        obsolete = on_hand > 0 and (dias_sin_venta is None or dias_sin_venta >= obsolete_days)
+        last_any = last_sale_any.get(pid)
+        dias_sin_venta_empresa = (today - last_any).days if last_any else None
+        # Obsoleto de verdad: no se vende en NINGUNA sucursal.
+        obsolete = on_hand > 0 and (
+            dias_sin_venta_empresa is None or dias_sin_venta_empresa >= obsolete_days
+        )
+        # Parado aqui pero se vende en otra sucursal: no es obsoleto, hay que
+        # trasladarlo (los destinos se calculan al final, con todas las filas).
+        stale_here = on_hand > 0 and (dias_sin_venta is None or dias_sin_venta >= obsolete_days)
+        trasladar = stale_here and not obsolete
 
         # Patron de demanda: con muy pocos dias de venta la demanda no es
         # "relativamente estable" (supuesto del modelo) y R/B no sirven.
@@ -345,6 +362,8 @@ def compute_replenishment(config=None, *, today=None):
             nivel_max = safety_units + _round_up(ciclo_max)
         if obsolete:
             estado = "obsoleto"
+        elif trasladar:
+            estado = "trasladar"
         elif sporadic:
             estado = "esporadico"
         elif mu > 0 and on_hand <= 0:
@@ -361,6 +380,8 @@ def compute_replenishment(config=None, *, today=None):
         # Inventario por causa (unidades -> valor).
         if obsolete:
             causa = {"obsoleto": on_hand}
+        elif trasladar:
+            causa = {"trasladar": on_hand}
         elif mu <= 0 or sporadic:
             # Poca o ninguna venta reciente, pero aun no obsoleto.
             causa = {"lento": on_hand}
@@ -411,9 +432,14 @@ def compute_replenishment(config=None, *, today=None):
             "cobertura_dias": round(on_hand / mu, 1) if mu > 0 else None,
             "ultima_venta": last.isoformat() if last else None,
             "dias_sin_venta": dias_sin_venta,
+            "ultima_venta_empresa": last_any.isoformat() if last_any else None,
+            "dias_sin_venta_empresa": dias_sin_venta_empresa,
+            "destinos_traslado": [],
             "estado": estado,
             "causa": causa,
         })
+
+    _attach_transfer_destinations(rows, obsolete_days, last_sale, branches, today)
 
     meta = {
         "fecha": today.isoformat(),
@@ -423,6 +449,64 @@ def compute_replenishment(config=None, *, today=None):
         "sucursal_central_nombre": branches.get(central_id, "") if central_id else "",
     }
     return rows, meta
+
+
+def _attach_transfer_destinations(rows, obsolete_days, last_sale, branches, today):
+    """A los productos parados en una sucursal pero que se venden en otra
+    ("trasladar"), les pone a que sucursales enviarlos: las que lo venden
+    (con ventas dentro del plazo de obsoleto), la que mas lo vende primero. `cantidad_sugerida` = lo que le falta a ese destino (hasta su
+    maximo), sin pasar de lo que hay aqui."""
+    by_product = {}
+    for row in rows:
+        by_product.setdefault(row["producto_id"], []).append(row)
+    for row in rows:
+        if row["estado"] != "trasladar":
+            continue
+        destinos = []
+        seen = set()
+        for other in by_product.get(row["producto_id"], []):
+            if other["sucursal_id"] == row["sucursal_id"]:
+                continue
+            # Se vende alli: tuvo ventas dentro del plazo de obsoleto.
+            ds = other["dias_sin_venta"]
+            if ds is None or ds >= obsolete_days:
+                continue
+            seen.add(other["sucursal_id"])
+            falta = max(
+                int(other.get("sugerido") or 0),
+                int(other.get("nivel_maximo") or 0) - int(other.get("posicion") or 0),
+                0,
+            )
+            destinos.append({
+                "sucursal_id": other["sucursal_id"],
+                "sucursal_nombre": other["sucursal_nombre"],
+                "venta_dia": other["venta_dia"],
+                "stock": other["stock"],
+                "en_camino": other["en_camino"],
+                "cobertura_dias": other["cobertura_dias"],
+                "dias_sin_venta": ds,
+                "cantidad_sugerida": min(int(row["stock"]), max(1, falta)),
+            })
+        # Sucursales donde se vendio hace poco pero hoy no tienen fila (sin
+        # stock y sin ventas en la ventana): tambien son destino.
+        for (branch_id, pid), when in last_sale.items():
+            if pid != row["producto_id"] or branch_id == row["sucursal_id"] or branch_id in seen:
+                continue
+            ds = (today - when).days if when else None
+            if ds is None or ds >= obsolete_days:
+                continue
+            destinos.append({
+                "sucursal_id": branch_id,
+                "sucursal_nombre": branches.get(branch_id, ""),
+                "venta_dia": 0,
+                "stock": 0,
+                "en_camino": 0,
+                "cobertura_dias": None,
+                "dias_sin_venta": ds,
+                "cantidad_sugerida": min(int(row["stock"]), 1),
+            })
+        destinos.sort(key=lambda d: (-d["venta_dia"], d["dias_sin_venta"], d["sucursal_nombre"]))
+        row["destinos_traslado"] = destinos
 
 
 def _config_signature(config):
@@ -450,9 +534,9 @@ def cached_replenishment(*, refresh=False):
 
 
 ESTADO_ORDEN = {
-    "agotado": 0, "pedir": 1, "ok": 2, "exceso": 3, "esporadico": 4, "obsoleto": 5, "sin_demanda": 6,
+    "agotado": 0, "pedir": 1, "ok": 2, "exceso": 3, "trasladar": 4, "esporadico": 5, "obsoleto": 6, "sin_demanda": 7,
 }
-CAUSAS = ("ciclo", "seguridad", "en_camino", "exceso", "lento", "obsoleto")
+CAUSAS = ("ciclo", "seguridad", "en_camino", "exceso", "lento", "trasladar", "obsoleto")
 
 # Orden por columna que no es un campo simple de la fila.
 SORT_KEYS = {

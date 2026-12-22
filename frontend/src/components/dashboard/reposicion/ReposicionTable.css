@@ -227,6 +227,7 @@
 .reposicion__bar-part.is-en_camino, .reposicion__dot.is-en_camino { background: #0ea5e9; }
 .reposicion__bar-part.is-exceso, .reposicion__dot.is-exceso { background: #f59e0b; }
 .reposicion__bar-part.is-lento, .reposicion__dot.is-lento { background: #64748b; }
+.reposicion__bar-part.is-trasladar, .reposicion__dot.is-trasladar { background: #7c3aed; }
 .reposicion__bar-part.is-obsoleto, .reposicion__dot.is-obsoleto { background: #dc2626; }
 
 .reposicion__causes {
@@ -392,6 +393,7 @@
 .reposicion__status.is-ok { background: rgba(22, 163, 74, 0.14); color: #15803d; }
 .reposicion__status.is-exceso { background: rgba(245, 158, 11, 0.12); color: #b45309; }
 .reposicion__status.is-esporadico { background: rgba(100, 116, 139, 0.14); color: #475569; }
+.reposicion__status.is-trasladar { background: rgba(124, 58, 237, 0.12); color: #5b21b6; }
 .reposicion__status.is-obsoleto { background: rgba(220, 38, 38, 0.1); color: #991b1b; }
 
 .reposicion__empty {
@@ -749,6 +751,7 @@ body.app-theme-dark .reposicion__status.is-pedir { color: #fcd34d; }
 body.app-theme-dark .reposicion__status.is-ok { color: #86efac; }
 body.app-theme-dark .reposicion__status.is-exceso { color: #fbbf24; }
 body.app-theme-dark .reposicion__status.is-esporadico { color: #cbd5e1; }
+body.app-theme-dark .reposicion__status.is-trasladar { color: #c4b5fd; }
 body.app-theme-dark .reposicion__status.is-obsoleto { color: #fca5a5; }
 body.app-theme-dark .reposicion__class.is-A { color: #93c5fd; }
 body.app-theme-dark .reposicion__class.is-B { color: #7dd3fc; }
@@ -1681,3 +1684,42 @@ body.app-theme-dark .reposicion__hint-reason span { color: #94a3b8; }
 .reposicion__table th.is-drag-over { box-shadow: inset 3px 0 0 var(--color-primary); }
 .reposicion__resizer { position: absolute; top: 0; right: 0; bottom: 0; width: 8px; cursor: col-resize; }
 .reposicion__resizer:hover { background: color-mix(in srgb, var(--color-primary) 35%, transparent); }
+
+.reposicion-move {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(124, 58, 237, 0.08);
+  border: 1px solid rgba(124, 58, 237, 0.25);
+  font-size: 13px;
+}
+.reposicion-move__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.reposicion-move__list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.reposicion-move__btn {
+  border: 1px solid #7c3aed;
+  background: transparent;
+  color: #5b21b6;
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.reposicion-move__btn:hover { background: rgba(124, 58, 237, 0.12); }
+body.app-theme-dark .reposicion-move__btn { color: #c4b5fd; border-color: #a78bfa; }

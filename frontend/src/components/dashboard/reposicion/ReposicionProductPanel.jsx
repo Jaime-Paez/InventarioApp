@@ -137,7 +137,7 @@ function ReposicionCalculation({ row, ventanaDias }) {
     conclusion = {
       tone: 'warn',
       title: 'Producto obsoleto',
-      text: `Tiene ${num(row.stock)} en stock y no se vende ${row.dias_sin_venta != null ? `hace ${num(row.dias_sin_venta)} días` : 'en esta sucursal'}. Conviene trasladarlo a donde sí se vende o liquidarlo.`,
+      text: `Tiene ${num(row.stock)} en stock y no se vende en ninguna sucursal${row.dias_sin_venta_empresa != null ? ` (la última venta fue hace ${num(row.dias_sin_venta_empresa)} días)` : ''}. Conviene liquidarlo.`,
     }
   }
 
@@ -185,7 +185,7 @@ function ReposicionCalculation({ row, ventanaDias }) {
   )
 }
 
-export default function ReposicionProductPanel({ token, productoId, initialSucursalId = '', onLoaded }) {
+export default function ReposicionProductPanel({ token, productoId, initialSucursalId = '', onLoaded, onRequestTraslado }) {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -247,6 +247,36 @@ export default function ReposicionProductPanel({ token, productoId, initialSucur
           </button>
         ))}
       </div>
+
+      {row.estado === 'trasladar' && (
+        <div className="reposicion-move">
+          <strong>{`No es obsoleto: aquí no se vende, pero en otra sucursal sí (hace ${num(row.dias_sin_venta_empresa)} días la última venta de la empresa).`}</strong>
+          <span>{`Hay ${num(row.stock)} unidades en ${row.sucursal_nombre}. Conviene enviarlas a:`}</span>
+          <ul className="reposicion-move__list">
+            {(row.destinos_traslado || []).map((destino) => (
+              <li key={destino.sucursal_id}>
+                <span>
+                  <b>{destino.sucursal_nombre}</b>
+                  {` · vende ${num(destino.venta_dia, 2)}/día · stock ${num(destino.stock)}${destino.en_camino ? ` (+${num(destino.en_camino)} en camino)` : ''} · última venta hace ${num(destino.dias_sin_venta)} días`}
+                </span>
+                {onRequestTraslado && (
+                  <button
+                    type="button"
+                    className="reposicion-move__btn"
+                    onClick={() => onRequestTraslado({
+                      sucursalProveedoraId: String(row.sucursal_id),
+                      sucursalSolicitanteId: String(destino.sucursal_id),
+                      producto: { id: row.producto_id, codigo: row.codigo, nombre: row.nombre },
+                    })}
+                  >
+                    {`Pedir traslado de ${num(destino.cantidad_sugerida)}`}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="reposicion-panel__stats">
         <div><small>Clase</small><strong>{row.clase === 'N' ? '—' : row.clase}</strong></div>

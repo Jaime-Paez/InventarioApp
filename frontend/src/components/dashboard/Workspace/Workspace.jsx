@@ -642,6 +642,7 @@ function Workspace({
           onPendingOpenSolicitudWebHandled={tab === 'Configuraciones' ? handlePendingOpenSolicitudWebHandled : undefined}
           onOpenImportacionPrefill={tab === 'Reposición' ? handleOpenImportacionPrefill : undefined}
           onOpenCompraLocalPrefill={tab === 'Reposición' ? handleOpenCompraLocalPrefill : undefined}
+          onOpenTrasladoPrefill={tab === 'Reposición' && pedidoRapidoEnEntradas ? handleOpenTrasladoPrefill : undefined}
         />
       )
     }

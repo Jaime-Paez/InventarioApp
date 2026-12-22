@@ -23,6 +23,7 @@ const ESTADOS = [
   { value: 'reponer', label: 'Reponer' },
   { value: 'agotado', label: 'Agotados' },
   { value: 'exceso', label: 'Exceso' },
+  { value: 'trasladar', label: 'Trasladar' },
   { value: 'esporadico', label: 'Esporádicos' },
   { value: 'obsoleto', label: 'Obsoletos' },
   { value: '', label: 'Todos' },
@@ -34,6 +35,7 @@ const CAUSAS = [
   { key: 'en_camino', label: 'En camino' },
   { key: 'exceso', label: 'Exceso' },
   { key: 'lento', label: 'Lento' },
+  { key: 'trasladar', label: 'Trasladar' },
   { key: 'obsoleto', label: 'Obsoleto' },
 ]
 
@@ -105,7 +107,7 @@ const num = (value, digits = 0) => (
   value == null ? '—' : Number(value).toLocaleString('es-EC', { minimumFractionDigits: digits, maximumFractionDigits: digits })
 )
 
-function ReposicionTable({ token, onOpenImportacionPrefill, onOpenCompraLocalPrefill }) {
+function ReposicionTable({ token, onOpenImportacionPrefill, onOpenCompraLocalPrefill, onOpenTrasladoPrefill }) {
   const toast = useRef(null)
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -617,7 +619,13 @@ function ReposicionTable({ token, onOpenImportacionPrefill, onOpenCompraLocalPre
 
       <ReposicionHint hint={hint} />
 
-      <ReposicionProductDialog open={Boolean(openRow)} token={token} row={openRow} onClose={() => setOpenRow(null)} />
+      <ReposicionProductDialog
+        open={Boolean(openRow)}
+        token={token}
+        row={openRow}
+        onClose={() => setOpenRow(null)}
+        onRequestTraslado={onOpenTrasladoPrefill ? (pedido) => { setOpenRow(null); onOpenTrasladoPrefill(pedido) } : undefined}
+      />
 
       <ReposicionImportDialog
         open={importOpen}
