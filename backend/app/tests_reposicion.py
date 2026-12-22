@@ -339,3 +339,25 @@ class ReposicionTests(TestCase):
         clase_a = self.client_admin.get("/reposicion/?estado=&clase=A&todo=1").data["results"]
         self.assertTrue(clase_a)
         self.assertTrue(all(row["clase"] == "A" for row in clase_a))
+
+
+class TiemposDeEntregaHistoricosTests(TestCase):
+    """Los dias de entrega de un proveedor salen de las importaciones reales
+    (historico ECUAPASS + las de Kava posteriores), no de lo digitado."""
+
+    def test_proveedor_con_historico_usa_sus_dias_reales(self):
+        from casa_comercial.models import CasaComercial
+
+        casa = CasaComercial.objects.create(nombre="SASIC", tipo=CasaComercial.TIPO_IMPORTACION, dias_entrega=5)
+        config = ReposicionConfiguracion.get_global()
+        usados = reposicion._supplier_leadtimes(config)[casa.id]
+        self.assertEqual(usados["fuente"], "proveedor")
+        self.assertGreater(usados["dias"], 40)
+
+    def test_proveedor_sin_historico_ni_importaciones_usa_el_estimado(self):
+        from casa_comercial.models import CasaComercial
+
+        casa = CasaComercial.objects.create(nombre="SIN HISTORIA XYZ", tipo=CasaComercial.TIPO_IMPORTACION, dias_entrega=45)
+        usados = reposicion._supplier_leadtimes(ReposicionConfiguracion.get_global())[casa.id]
+        self.assertEqual(usados["fuente"], "estimado")
+        self.assertEqual(usados["dias"], 45.0)

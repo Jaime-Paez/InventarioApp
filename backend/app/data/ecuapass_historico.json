@@ -1,0 +1,1436 @@
+{
+ "dias_declaracion_a_bodega": 6,
+ "hasta": "2026-11-17",
+ "registros": [
+  {
+   "declaracion": "028-2015-10-00037871",
+   "proveedor": "OMCAR S.N.C.",
+   "casa": "OMCAR",
+   "factura": "2014-10-31",
+   "embarque": "2014-12-22",
+   "fecha_declaracion": "2015-01-20",
+   "llegada_bodega": "2015-01-26",
+   "dias": 87
+  },
+  {
+   "declaracion": "028-2015-10-00052995",
+   "proveedor": "AVP AUTOMOTIVE UK LTD",
+   "casa": "AVP",
+   "factura": "2014-12-12",
+   "embarque": "2014-12-22",
+   "fecha_declaracion": "2015-01-27",
+   "llegada_bodega": "2015-02-02",
+   "dias": 52
+  },
+  {
+   "declaracion": "028-2015-10-00165586",
+   "proveedor": "LECAS SOCIEDAD ANONIMA",
+   "casa": "LECAS",
+   "factura": "2014-11-29",
+   "embarque": "2015-03-02",
+   "fecha_declaracion": "2015-03-16",
+   "llegada_bodega": "2015-03-22",
+   "dias": 113
+  },
+  {
+   "declaracion": "028-2015-10-00187432",
+   "proveedor": "S.A.S.I.C. S.A.",
+   "casa": "SASIC",
+   "factura": "2015-01-21",
+   "embarque": "2015-03-01",
+   "fecha_declaracion": "2015-03-26",
+   "llegada_bodega": "2015-04-01",
+   "dias": 70
+  },
+  {
+   "declaracion": "028-2015-10-00341893",
+   "proveedor": "MS MOTORSERVICE INTERNATIONAL GMBH",
+   "casa": "MOTOR SERVICE",
+   "factura": "2015-03-25",
+   "embarque": "2015-04-10",
+   "fecha_declaracion": "2015-06-02",
+   "llegada_bodega": "2015-06-08",
+   "dias": 75
+  },
+  {
+   "declaracion": "028-2015-10-00443742",
+   "proveedor": "SASIC SA",
+   "casa": "SASIC",
+   "factura": "2015-05-28",
+   "embarque": "2015-06-20",
+   "fecha_declaracion": "2015-07-20",
+   "llegada_bodega": "2015-07-26",
+   "dias": 59
+  },
+  {
+   "declaracion": "028-2015-10-00474516",
+   "proveedor": "ZF FRIEDRICHSHAFEN AG",
+   "casa": null,
+   "factura": "2015-06-19",
+   "embarque": "2015-07-02",
+   "fecha_declaracion": "2015-07-31",
+   "llegada_bodega": "2015-08-06",
+   "dias": 48
+  },
+  {
+   "declaracion": "028-2015-10-00512329",
+   "proveedor": "FAE FRANCISCO ALBERO SAE",
+   "casa": "FAE",
+   "factura": "2015-07-10",
+   "embarque": "2015-07-29",
+   "fecha_declaracion": "2015-08-19",
+   "llegada_bodega": "2015-08-25",
+   "dias": 46
+  },
+  {
+   "declaracion": "028-2015-10-00757074",
+   "proveedor": "SASIC SA",
+   "casa": "SASIC",
+   "factura": "2015-10-21",
+   "embarque": "2015-11-02",
+   "fecha_declaracion": "2015-11-25",
+   "llegada_bodega": "2015-12-01",
+   "dias": 41
+  },
+  {
+   "declaracion": "028-2015-10-00759926",
+   "proveedor": "AUTO REP LTDA SRL",
+   "casa": null,
+   "factura": "2015-10-16",
+   "embarque": null,
+   "fecha_declaracion": "2015-11-26",
+   "llegada_bodega": "2015-12-02",
+   "dias": 47
+  },
+  {
+   "declaracion": "028-2015-10-00815640",
+   "proveedor": "CONEX DISTRIBUTION SA",
+   "casa": null,
+   "factura": "2015-10-09",
+   "embarque": "2015-11-04",
+   "fecha_declaracion": "2015-12-15",
+   "llegada_bodega": "2015-12-21",
+   "dias": 73
+  },
+  {
+   "declaracion": "028-2016-10-00023827",
+   "proveedor": "DISTRIBUIDORA D M SA",
+   "casa": null,
+   "factura": "2015-12-11",
+   "embarque": null,
+   "fecha_declaracion": "2016-01-14",
+   "llegada_bodega": "2016-01-20",
+   "dias": 40
+  },
+  {
+   "declaracion": "028-2016-10-00044638",
+   "proveedor": "ZF FRIEDRICHSHAFEN AG",
+   "casa": null,
+   "factura": "2015-12-17",
+   "embarque": "2015-12-28",
+   "fecha_declaracion": "2016-01-25",
+   "llegada_bodega": "2016-01-31",
+   "dias": 45
+  },
+  {
+   "declaracion": "028-2016-10-00199938",
+   "proveedor": "ZF SERVICES DE CV",
+   "casa": null,
+   "factura": "2016-02-22",
+   "embarque": "2016-03-16",
+   "fecha_declaracion": "2016-04-05",
+   "llegada_bodega": "2016-04-11",
+   "dias": 49
+  },
+  {
+   "declaracion": "028-2016-10-00291810",
+   "proveedor": "SASIC SA",
+   "casa": "SASIC",
+   "factura": "2016-04-13",
+   "embarque": "2016-04-21",
+   "fecha_declaracion": "2016-05-18",
+   "llegada_bodega": "2016-05-24",
+   "dias": 41
+  },
+  {
+   "declaracion": "028-2016-10-00412279",
+   "proveedor": "VALEO SISTEMAS AUTOMOTIVOS LTDA",
+   "casa": "VALEO",
+   "factura": "2016-05-23",
+   "embarque": "2016-06-18",
+   "fecha_declaracion": "2016-07-13",
+   "llegada_bodega": "2016-07-19",
+   "dias": 57
+  },
+  {
+   "declaracion": "028-2016-10-00622166",
+   "proveedor": "SASIC S.A.",
+   "casa": "SASIC",
+   "factura": "2016-08-22",
+   "embarque": "2016-09-17",
+   "fecha_declaracion": "2016-10-13",
+   "llegada_bodega": "2016-10-19",
+   "dias": 58
+  },
+  {
+   "declaracion": "028-2016-10-00638114",
+   "proveedor": "MS MOTORSERVICE INTERNATIONAL GMBH",
+   "casa": "MOTOR SERVICE",
+   "factura": "2016-09-13",
+   "embarque": "2016-09-22",
+   "fecha_declaracion": "2016-10-21",
+   "llegada_bodega": "2016-10-27",
+   "dias": 44
+  },
+  {
+   "declaracion": "028-2016-10-00686388",
+   "proveedor": "KONEKS",
+   "casa": "KONEKS",
+   "factura": "2016-08-31",
+   "embarque": "2016-09-13",
+   "fecha_declaracion": "2016-11-10",
+   "llegada_bodega": "2016-11-16",
+   "dias": 77
+  },
+  {
+   "declaracion": "028-2016-10-00804394",
+   "proveedor": "ZF FRIEDRICHSHAFEN AG",
+   "casa": null,
+   "factura": "2016-11-21",
+   "embarque": "2016-12-01",
+   "fecha_declaracion": "2016-12-28",
+   "llegada_bodega": "2017-01-03",
+   "dias": 43
+  },
+  {
+   "declaracion": "028-2017-10-00167154",
+   "proveedor": "SASIC SA",
+   "casa": "SASIC",
+   "factura": "2017-01-27",
+   "embarque": "2017-02-10",
+   "fecha_declaracion": "2017-03-14",
+   "llegada_bodega": "2017-03-20",
+   "dias": 52
+  },
+  {
+   "declaracion": "028-2017-10-00168712",
+   "proveedor": "FEDERAL MOGUL",
+   "casa": "FEDERAL MOGUL / FERODO",
+   "factura": "2016-12-30",
+   "embarque": "2017-01-24",
+   "fecha_declaracion": "2017-03-15",
+   "llegada_bodega": "2017-03-21",
+   "dias": 81
+  },
+  {
+   "declaracion": "028-2017-10-00186805",
+   "proveedor": "KONEKS PISTON GOMLEK IMALAT SAN VE TIC... (cortado)",
+   "casa": "KONEKS",
+   "factura": "2017-01-18",
+   "embarque": null,
+   "fecha_declaracion": "2017-03-23",
+   "llegada_bodega": "2017-03-29",
+   "dias": 70
+  },
+  {
+   "declaracion": "028-2017-10-00492322",
+   "proveedor": "SASIC",
+   "casa": "SASIC",
+   "factura": "2017-06-15",
+   "embarque": null,
+   "fecha_declaracion": "2017-07-25",
+   "llegada_bodega": "2017-07-31",
+   "dias": 46
+  },
+  {
+   "declaracion": "028-2017-10-00693400",
+   "proveedor": "ZF SERVICES BOGOTA SAS",
+   "casa": null,
+   "factura": "2017-09-04",
+   "embarque": null,
+   "fecha_declaracion": "2017-10-13",
+   "llegada_bodega": "2017-10-19",
+   "dias": 45
+  },
+  {
+   "declaracion": "028-2017-10-00723179",
+   "proveedor": "MS MOTORSERVICE INTERNATIONAL GMBH",
+   "casa": "MOTOR SERVICE",
+   "factura": "2017-09-20",
+   "embarque": null,
+   "fecha_declaracion": "2017-10-26",
+   "llegada_bodega": "2017-11-01",
+   "dias": 42
+  },
+  {
+   "declaracion": "028-2017-10-00796075",
+   "proveedor": "AVP AUTOMOTIVE UK LTD",
+   "casa": "AVP",
+   "factura": "2017-08-31",
+   "embarque": null,
+   "fecha_declaracion": "2017-11-23",
+   "llegada_bodega": "2017-11-29",
+   "dias": 90
+  },
+  {
+   "declaracion": "028-2017-10-00854900",
+   "proveedor": "AUTO REP LTDA SRL",
+   "casa": null,
+   "factura": "2017-11-09",
+   "embarque": "2017-12-04",
+   "fecha_declaracion": "2017-12-14",
+   "llegada_bodega": "2017-12-20",
+   "dias": 41
+  },
+  {
+   "declaracion": "028-2017-10-00864188",
+   "proveedor": "SASIC SA",
+   "casa": "SASIC",
+   "factura": "2017-10-11",
+   "embarque": null,
+   "fecha_declaracion": "2017-12-19",
+   "llegada_bodega": "2017-12-25",
+   "dias": 75
+  },
+  {
+   "declaracion": "028-2018-10-00016689",
+   "proveedor": "FRANCISCO ALBERO SAU",
+   "casa": "FAE",
+   "factura": "2017-11-13",
+   "embarque": null,
+   "fecha_declaracion": "2018-01-08",
+   "llegada_bodega": "2018-01-14",
+   "dias": 62
+  },
+  {
+   "declaracion": "028-2018-10-00018686",
+   "proveedor": "LOMA HERMOSA PLAST SA",
+   "casa": "LOMA HERMOSA PLAST",
+   "factura": "2017-12-01",
+   "embarque": null,
+   "fecha_declaracion": "2018-01-09",
+   "llegada_bodega": "2018-01-15",
+   "dias": 45
+  },
+  {
+   "declaracion": "028-2018-10-00024430",
+   "proveedor": "KONEKS",
+   "casa": "KONEKS",
+   "factura": "2017-11-16",
+   "embarque": null,
+   "fecha_declaracion": "2018-01-11",
+   "llegada_bodega": "2018-01-17",
+   "dias": 62
+  },
+  {
+   "declaracion": "028-2018-10-00093234",
+   "proveedor": "OMCAR SNC",
+   "casa": "OMCAR",
+   "factura": "2017-10-23",
+   "embarque": null,
+   "fecha_declaracion": "2018-02-07",
+   "llegada_bodega": "2018-02-13",
+   "dias": 113
+  },
+  {
+   "declaracion": "028-2018-10-00343225",
+   "proveedor": "LPR SRL",
+   "casa": "LPR",
+   "factura": "2018-03-27",
+   "embarque": null,
+   "fecha_declaracion": "2018-05-17",
+   "llegada_bodega": "2018-05-23",
+   "dias": 57
+  },
+  {
+   "declaracion": "028-2018-10-00446356",
+   "proveedor": "ZF SERVICES BOGOTA SAS",
+   "casa": null,
+   "factura": "2018-06-19",
+   "embarque": null,
+   "fecha_declaracion": "2018-06-27",
+   "llegada_bodega": "2018-07-03",
+   "dias": 14
+  },
+  {
+   "declaracion": "028-2018-10-00516810",
+   "proveedor": "SASIC SA",
+   "casa": "SASIC",
+   "factura": "2018-06-12",
+   "embarque": null,
+   "fecha_declaracion": "2018-07-23",
+   "llegada_bodega": "2018-07-29",
+   "dias": 47
+  },
+  {
+   "declaracion": "028-2018-10-00517269",
+   "proveedor": "MS MOTORSERVICE INTERNATIONAL GMBH",
+   "casa": "MOTOR SERVICE",
+   "factura": "2018-06-11",
+   "embarque": null,
+   "fecha_declaracion": "2018-07-24",
+   "llegada_bodega": "2018-07-30",
+   "dias": 49
+  },
+  {
+   "declaracion": "028-2018-10-00548490",
+   "proveedor": "FEDERAL MOGUL",
+   "casa": "FEDERAL MOGUL / FERODO",
+   "factura": "2018-06-04",
+   "embarque": null,
+   "fecha_declaracion": "2018-08-02",
+   "llegada_bodega": "2018-08-08",
+   "dias": 65
+  },
+  {
+   "declaracion": "028-2018-10-00804853",
+   "proveedor": "ZF SERVICES BOGOTA SAS",
+   "casa": null,
+   "factura": "2018-09-27",
+   "embarque": null,
+   "fecha_declaracion": "2018-11-09",
+   "llegada_bodega": "2018-11-15",
+   "dias": 49
+  },
+  {
+   "declaracion": "028-2018-10-00838065",
+   "proveedor": "ZF SERVICES SA DE C.V.",
+   "casa": null,
+   "factura": "2018-09-26",
+   "embarque": null,
+   "fecha_declaracion": "2018-11-21",
+   "llegada_bodega": "2018-11-27",
+   "dias": 62
+  },
+  {
+   "declaracion": "028-2018-10-00858380",
+   "proveedor": "VALEO SISTEMAS AUTOMOTIVOS LTDA",
+   "casa": "VALEO",
+   "factura": "2018-09-21",
+   "embarque": null,
+   "fecha_declaracion": "2018-11-28",
+   "llegada_bodega": "2018-12-04",
+   "dias": 74
+  },
+  {
+   "declaracion": "028-2019-10-00013283",
+   "proveedor": "AJS PARTS SP. ZOO SP. K",
+   "casa": "AJS",
+   "factura": "2018-10-29",
+   "embarque": null,
+   "fecha_declaracion": "2019-01-07",
+   "llegada_bodega": "2019-01-13",
+   "dias": 76
+  },
+  {
+   "declaracion": "028-2019-10-00038833",
+   "proveedor": "WAT DIRECCIONES SA",
+   "casa": "WAT",
+   "factura": "2018-11-23",
+   "embarque": null,
+   "fecha_declaracion": "2019-01-16",
+   "llegada_bodega": "2019-01-22",
+   "dias": 60
+  },
+  {
+   "declaracion": "028-2019-10-00043021",
+   "proveedor": "ATHENA SPA",
+   "casa": "ATHENA",
+   "factura": "2018-11-16",
+   "embarque": null,
+   "fecha_declaracion": "2019-01-18",
+   "llegada_bodega": "2019-01-24",
+   "dias": 69
+  },
+  {
+   "declaracion": "028-2019-10-00059188",
+   "proveedor": "LECAS SOCIEDAD ANONIMA",
+   "casa": "LECAS",
+   "factura": "2018-12-07",
+   "embarque": null,
+   "fecha_declaracion": "2019-01-24",
+   "llegada_bodega": "2019-01-30",
+   "dias": 54
+  },
+  {
+   "declaracion": "028-2019-10-00092685",
+   "proveedor": "ANHUI YEFEI MACHINERY CO LTD",
+   "casa": "YIFEI",
+   "factura": "2018-10-11",
+   "embarque": null,
+   "fecha_declaracion": "2019-02-05",
+   "llegada_bodega": "2019-02-11",
+   "dias": 123
+  },
+  {
+   "declaracion": "028-2019-10-00157555",
+   "proveedor": "AUTOMOTOR FRANCE",
+   "casa": "AUTOMOTOR FRANCE",
+   "factura": "2018-12-20",
+   "embarque": null,
+   "fecha_declaracion": "2019-02-28",
+   "llegada_bodega": "2019-03-06",
+   "dias": 76
+  },
+  {
+   "declaracion": "028-2019-10-00206730",
+   "proveedor": "SASIC",
+   "casa": "SASIC",
+   "factura": "2019-01-29",
+   "embarque": null,
+   "fecha_declaracion": "2019-03-21",
+   "llegada_bodega": "2019-03-27",
+   "dias": 57
+  },
+  {
+   "declaracion": "028-2019-10-00242493",
+   "proveedor": "SOCIETE NOUVELLE QUINTON HAZELL FRA",
+   "casa": "QUINTON",
+   "factura": "2019-02-11",
+   "embarque": null,
+   "fecha_declaracion": "2019-04-03",
+   "llegada_bodega": "2019-04-09",
+   "dias": 57
+  },
+  {
+   "declaracion": "028-2019-10-00248832",
+   "proveedor": "EDUARDO H. PEREZ  HNOS. SA",
+   "casa": null,
+   "factura": "2019-02-27",
+   "embarque": null,
+   "fecha_declaracion": "2019-04-05",
+   "llegada_bodega": "2019-04-11",
+   "dias": 43
+  },
+  {
+   "declaracion": "028-2019-10-00273570",
+   "proveedor": "SOCIETE NOUVELLE QUINTON HAZELL FRA",
+   "casa": "QUINTON",
+   "factura": "2019-02-11",
+   "embarque": null,
+   "fecha_declaracion": "2019-04-16",
+   "llegada_bodega": "2019-04-22",
+   "dias": 70
+  },
+  {
+   "declaracion": "028-2019-10-00332544",
+   "proveedor": "VALEO SISTEMAS AUTOMOTIVOS LTDA",
+   "casa": "VALEO",
+   "factura": "2019-03-01",
+   "embarque": null,
+   "fecha_declaracion": "2019-05-08",
+   "llegada_bodega": "2019-05-14",
+   "dias": 74
+  },
+  {
+   "declaracion": "028-2019-10-00429712",
+   "proveedor": "MS MOTORSERVICE INTERNATIONAL GMBH",
+   "casa": "MOTOR SERVICE",
+   "factura": "2019-05-07",
+   "embarque": null,
+   "fecha_declaracion": "2019-06-13",
+   "llegada_bodega": "2019-06-19",
+   "dias": 43
+  },
+  {
+   "declaracion": "028-2019-10-00490786",
+   "proveedor": "SAS AUTO FRANCE PARTS",
+   "casa": "AUTO FRANCE PARTS",
+   "factura": "2019-05-13",
+   "embarque": null,
+   "fecha_declaracion": "2019-07-04",
+   "llegada_bodega": "2019-07-10",
+   "dias": 58
+  },
+  {
+   "declaracion": "028-2019-10-00538348",
+   "proveedor": "LPR SRL",
+   "casa": "LPR",
+   "factura": "2019-02-28",
+   "embarque": null,
+   "fecha_declaracion": "2019-07-23",
+   "llegada_bodega": "2019-07-29",
+   "dias": 151
+  },
+  {
+   "declaracion": "028-2019-10-00576335",
+   "proveedor": "FEDERAL MOGUL",
+   "casa": "FEDERAL MOGUL / FERODO",
+   "factura": "2019-05-24",
+   "embarque": null,
+   "fecha_declaracion": "2019-08-05",
+   "llegada_bodega": "2019-08-11",
+   "dias": 79
+  },
+  {
+   "declaracion": "028-2019-10-00588627",
+   "proveedor": "LOMA HERMOSA PLAST SA",
+   "casa": "LOMA HERMOSA PLAST",
+   "factura": "2019-06-14",
+   "embarque": null,
+   "fecha_declaracion": "2019-08-11",
+   "llegada_bodega": "2019-08-17",
+   "dias": 64
+  },
+  {
+   "declaracion": "028-2019-10-00849580",
+   "proveedor": "AUTOMOTOR FRANCE",
+   "casa": "AUTOMOTOR FRANCE",
+   "factura": "2019-09-26",
+   "embarque": "2019-11-14",
+   "fecha_declaracion": "2019-11-14",
+   "llegada_bodega": "2019-11-20",
+   "dias": 55
+  },
+  {
+   "declaracion": "028-2019-10-00871328",
+   "proveedor": "AJS PARTS SP ZOO SPK",
+   "casa": "AJS",
+   "factura": "2019-09-11",
+   "embarque": null,
+   "fecha_declaracion": "2019-11-22",
+   "llegada_bodega": "2019-11-28",
+   "dias": 78
+  },
+  {
+   "declaracion": "028-2020-10-00015440",
+   "proveedor": "SASIC SA",
+   "casa": "SASIC",
+   "factura": "2019-10-31",
+   "embarque": null,
+   "fecha_declaracion": "2020-01-07",
+   "llegada_bodega": "2020-01-13",
+   "dias": 74
+  },
+  {
+   "declaracion": "028-2020-10-00057626",
+   "proveedor": "AUTO JUNTAS SA UNIPERSONAL",
+   "casa": null,
+   "factura": "2019-12-03",
+   "embarque": null,
+   "fecha_declaracion": "2020-01-22",
+   "llegada_bodega": "2020-01-28",
+   "dias": 56
+  },
+  {
+   "declaracion": "028-2020-10-00135795",
+   "proveedor": "SAS AUTO FRANCE PARTS",
+   "casa": "AUTO FRANCE PARTS",
+   "factura": "2020-01-07",
+   "embarque": null,
+   "fecha_declaracion": "2020-02-20",
+   "llegada_bodega": "2020-02-26",
+   "dias": 50
+  },
+  {
+   "declaracion": "028-2020-10-00701291",
+   "proveedor": "VALEO SISTEMAS AUTOMOTIVOS LTDA",
+   "casa": "VALEO",
+   "factura": "2020-07-30",
+   "embarque": null,
+   "fecha_declaracion": "2020-10-07",
+   "llegada_bodega": "2020-10-13",
+   "dias": 75
+  },
+  {
+   "declaracion": "028-2020-10-00858021",
+   "proveedor": "MS MOTORSERVICE INTERNATIONAL GMBH",
+   "casa": "MOTOR SERVICE",
+   "factura": "2020-10-15",
+   "embarque": null,
+   "fecha_declaracion": "2020-11-30",
+   "llegada_bodega": "2020-12-06",
+   "dias": 52
+  },
+  {
+   "declaracion": "028-2020-10-00917149",
+   "proveedor": "SASIC SA",
+   "casa": "SASIC",
+   "factura": "2020-11-06",
+   "embarque": null,
+   "fecha_declaracion": "2020-12-18",
+   "llegada_bodega": "2020-12-24",
+   "dias": 48
+  },
+  {
+   "declaracion": "028-2020-10-00917845",
+   "proveedor": "ANHUI YIFEI MACHINERY CO LTD",
+   "casa": "YIFEI",
+   "factura": "2020-11-06",
+   "embarque": null,
+   "fecha_declaracion": "2020-12-18",
+   "llegada_bodega": "2020-12-24",
+   "dias": 48
+  },
+  {
+   "declaracion": "028-2021-10-00017833",
+   "proveedor": "LOMA HERMOSA PLAST SA",
+   "casa": "LOMA HERMOSA PLAST",
+   "factura": "2020-12-02",
+   "embarque": null,
+   "fecha_declaracion": "2021-01-08",
+   "llegada_bodega": "2021-01-14",
+   "dias": 43
+  },
+  {
+   "declaracion": "028-2021-10-00052635",
+   "proveedor": "LPR SRL",
+   "casa": "LPR",
+   "factura": "2020-11-27",
+   "embarque": null,
+   "fecha_declaracion": "2021-01-21",
+   "llegada_bodega": "2021-01-27",
+   "dias": 61
+  },
+  {
+   "declaracion": "028-2021-10-00095388",
+   "proveedor": "SOCIETE NOUVELLE QUINTON HAZELL FRANC... (cortado)",
+   "casa": "QUINTON",
+   "factura": "2020-12-11",
+   "embarque": null,
+   "fecha_declaracion": "2021-02-03",
+   "llegada_bodega": "2021-02-09",
+   "dias": 60
+  },
+  {
+   "declaracion": "028-2021-10-00119027",
+   "proveedor": "FEDERAL MOGUL",
+   "casa": "FEDERAL MOGUL / FERODO",
+   "factura": "2020-12-22",
+   "embarque": null,
+   "fecha_declaracion": "2021-02-11",
+   "llegada_bodega": "2021-02-17",
+   "dias": 57
+  },
+  {
+   "declaracion": "028-2021-10-00143740",
+   "proveedor": "ZF SERVICES BOGOTA SAS",
+   "casa": null,
+   "factura": "2020-12-11",
+   "embarque": "2021-01-19",
+   "fecha_declaracion": "2021-02-22",
+   "llegada_bodega": "2021-02-28",
+   "dias": 79
+  },
+  {
+   "declaracion": "028-2021-10-00166950",
+   "proveedor": "ZF SERVICES BOGOTA SAS",
+   "casa": null,
+   "factura": "2020-12-14",
+   "embarque": null,
+   "fecha_declaracion": "2021-03-01",
+   "llegada_bodega": "2021-03-07",
+   "dias": 83
+  },
+  {
+   "declaracion": "028-2021-10-00477291",
+   "proveedor": "AUTOMOTOR FRANCE",
+   "casa": "AUTOMOTOR FRANCE",
+   "factura": "2021-03-29",
+   "embarque": null,
+   "fecha_declaracion": "2021-06-14",
+   "llegada_bodega": "2021-06-20",
+   "dias": 83
+  },
+  {
+   "declaracion": "028-2021-10-00537291",
+   "proveedor": "FACET SRL",
+   "casa": "FACET",
+   "factura": "2021-05-17",
+   "embarque": null,
+   "fecha_declaracion": "2021-06-30",
+   "llegada_bodega": "2021-07-06",
+   "dias": 50
+  },
+  {
+   "declaracion": "028-2021-10-00694037",
+   "proveedor": "SAS AUTO FRANCE PARTS",
+   "casa": "AUTO FRANCE PARTS",
+   "factura": "2021-06-18",
+   "embarque": null,
+   "fecha_declaracion": "2021-08-16",
+   "llegada_bodega": "2021-08-22",
+   "dias": 65
+  },
+  {
+   "declaracion": "028-2021-10-00701374",
+   "proveedor": "AJS PARTS SP Z O.O. SPK",
+   "casa": "AJS",
+   "factura": "2021-06-16",
+   "embarque": null,
+   "fecha_declaracion": "2021-08-18",
+   "llegada_bodega": "2021-08-24",
+   "dias": 69
+  },
+  {
+   "declaracion": "028-2021-10-00709057",
+   "proveedor": "VALEO SISTEMAS AUTOMOTIVOS LTDA",
+   "casa": "VALEO",
+   "factura": "2021-06-22",
+   "embarque": null,
+   "fecha_declaracion": "2021-08-20",
+   "llegada_bodega": "2021-08-26",
+   "dias": 65
+  },
+  {
+   "declaracion": "028-2021-10-01037696",
+   "proveedor": "SAS AUTO FRANCE PARTS",
+   "casa": "AUTO FRANCE PARTS",
+   "factura": "2021-10-14",
+   "embarque": null,
+   "fecha_declaracion": "2021-11-25",
+   "llegada_bodega": "2021-12-01",
+   "dias": 48
+  },
+  {
+   "declaracion": "028-2021-10-01151752",
+   "proveedor": "EDUARDO H PEREZ Y HNOS. SA",
+   "casa": null,
+   "factura": "2021-11-17",
+   "embarque": null,
+   "fecha_declaracion": "2021-12-23",
+   "llegada_bodega": "2021-12-29",
+   "dias": 42
+  },
+  {
+   "declaracion": "028-2022-10-00035435",
+   "proveedor": "MS MOTORSERVICE INTERNATIONAL GMBH",
+   "casa": "MOTOR SERVICE",
+   "factura": "2021-11-22",
+   "embarque": null,
+   "fecha_declaracion": "2022-01-13",
+   "llegada_bodega": "2022-01-19",
+   "dias": 58
+  },
+  {
+   "declaracion": "028-2022-10-00090311",
+   "proveedor": "LPR SRL",
+   "casa": "LPR",
+   "factura": "2021-09-21",
+   "embarque": null,
+   "fecha_declaracion": "2022-01-28",
+   "llegada_bodega": "2022-02-03",
+   "dias": 135
+  },
+  {
+   "declaracion": "028-2022-10-00251640",
+   "proveedor": "AUTOMOTOR FRANCE",
+   "casa": "AUTOMOTOR FRANCE",
+   "factura": "2022-01-19",
+   "embarque": null,
+   "fecha_declaracion": "2022-03-15",
+   "llegada_bodega": "2022-03-21",
+   "dias": 61
+  },
+  {
+   "declaracion": "028-2022-10-00635217",
+   "proveedor": "SASIC SA",
+   "casa": "SASIC",
+   "factura": "2022-04-13",
+   "embarque": null,
+   "fecha_declaracion": "2022-06-15",
+   "llegada_bodega": "2022-06-21",
+   "dias": 69
+  },
+  {
+   "declaracion": "028-2022-10-00665498",
+   "proveedor": "VALEO SISTEMAS AUTOMOTIVOS LTDA",
+   "casa": "VALEO",
+   "factura": "2022-04-19",
+   "embarque": null,
+   "fecha_declaracion": "2022-06-22",
+   "llegada_bodega": "2022-06-28",
+   "dias": 70
+  },
+  {
+   "declaracion": "028-2022-10-00848992",
+   "proveedor": "SAS AUTO FRANCE PARTS",
+   "casa": "AUTO FRANCE PARTS",
+   "factura": "2022-06-21",
+   "embarque": null,
+   "fecha_declaracion": "2022-08-01",
+   "llegada_bodega": "2022-08-07",
+   "dias": 47
+  },
+  {
+   "declaracion": "028-2022-10-00854715",
+   "proveedor": "LPR SRL",
+   "casa": "LPR",
+   "factura": "2022-05-30",
+   "embarque": "2022-06-23",
+   "fecha_declaracion": "2022-08-02",
+   "llegada_bodega": "2022-08-08",
+   "dias": 70
+  },
+  {
+   "declaracion": "028-2022-10-00947488",
+   "proveedor": "ATHENA SPA",
+   "casa": "ATHENA",
+   "factura": "2022-05-31",
+   "embarque": null,
+   "fecha_declaracion": "2022-08-23",
+   "llegada_bodega": "2022-08-29",
+   "dias": 90
+  },
+  {
+   "declaracion": "028-2022-10-01230072",
+   "proveedor": "AUTOMOTOR",
+   "casa": "AUTOMOTOR FRANCE",
+   "factura": "2022-08-23",
+   "embarque": null,
+   "fecha_declaracion": "2022-10-19",
+   "llegada_bodega": "2022-10-25",
+   "dias": 63
+  },
+  {
+   "declaracion": "028-2022-10-01404890",
+   "proveedor": "SASIC SA",
+   "casa": "SASIC",
+   "factura": "2022-09-30",
+   "embarque": null,
+   "fecha_declaracion": "2022-11-22",
+   "llegada_bodega": "2022-11-28",
+   "dias": 59
+  },
+  {
+   "declaracion": "028-2022-10-01456572",
+   "proveedor": "MS MOTORSERVICE INTERNATIONAL GMBH",
+   "casa": "MOTOR SERVICE",
+   "factura": "2022-10-04",
+   "embarque": null,
+   "fecha_declaracion": "2022-11-30",
+   "llegada_bodega": "2022-12-06",
+   "dias": 63
+  },
+  {
+   "declaracion": "028-2022-10-01628983",
+   "proveedor": "VINBERY SA",
+   "casa": null,
+   "factura": "2022-12-03",
+   "embarque": null,
+   "fecha_declaracion": "2022-12-27",
+   "llegada_bodega": "2023-01-02",
+   "dias": 30
+  },
+  {
+   "declaracion": "028-2022-10-01637003",
+   "proveedor": "AJS PARTS SP ZOO SPK",
+   "casa": "AJS",
+   "factura": "2022-11-08",
+   "embarque": null,
+   "fecha_declaracion": "2022-12-28",
+   "llegada_bodega": "2023-01-03",
+   "dias": 56
+  },
+  {
+   "declaracion": "028-2023-10-00066272",
+   "proveedor": "FEDERAL MOGUL",
+   "casa": "FEDERAL MOGUL / FERODO",
+   "factura": "2022-11-15",
+   "embarque": null,
+   "fecha_declaracion": "2023-01-16",
+   "llegada_bodega": "2023-01-22",
+   "dias": 68
+  },
+  {
+   "declaracion": "028-2023-10-00302157",
+   "proveedor": "MARELLI COFAP DO BRASIL LTDA",
+   "casa": "MAGNETI MARELLI",
+   "factura": "2022-11-30",
+   "embarque": "2023-01-15",
+   "fecha_declaracion": "2023-03-01",
+   "llegada_bodega": "2023-03-07",
+   "dias": 97
+  },
+  {
+   "declaracion": "028-2023-10-00360123",
+   "proveedor": "AUTOMOTOR FRANCE SAS",
+   "casa": "AUTOMOTOR FRANCE",
+   "factura": "2022-12-16",
+   "embarque": "2023-01-21",
+   "fecha_declaracion": "2023-03-13",
+   "llegada_bodega": "2023-03-19",
+   "dias": 93
+  },
+  {
+   "declaracion": "028-2023-10-00524084",
+   "proveedor": "KSPG AUTOMOTIVE BRAZIL LTDA",
+   "casa": "MOTOR SERVICE",
+   "factura": "2023-02-17",
+   "embarque": "2023-03-07",
+   "fecha_declaracion": "2023-04-12",
+   "llegada_bodega": "2023-04-18",
+   "dias": 60
+  },
+  {
+   "declaracion": "028-2023-10-00832189",
+   "proveedor": "VALEO SISTEMAS AUTOMOTIVOS LTDA",
+   "casa": "VALEO",
+   "factura": "2023-04-03",
+   "embarque": null,
+   "fecha_declaracion": "2023-06-02",
+   "llegada_bodega": "2023-06-08",
+   "dias": 66
+  },
+  {
+   "declaracion": "028-2023-10-00983857",
+   "proveedor": "GUANGZHOU SMARTLION CO",
+   "casa": "SMARTLION",
+   "factura": "2023-05-02",
+   "embarque": null,
+   "fecha_declaracion": "2023-06-28",
+   "llegada_bodega": "2023-07-04",
+   "dias": 63
+  },
+  {
+   "declaracion": "028-2023-10-01102665",
+   "proveedor": "AUTOMOTOR",
+   "casa": "AUTOMOTOR FRANCE",
+   "factura": "2023-05-24",
+   "embarque": "2023-06-10",
+   "fecha_declaracion": "2023-07-17",
+   "llegada_bodega": "2023-07-23",
+   "dias": 60
+  },
+  {
+   "declaracion": "028-2023-10-01262160",
+   "proveedor": "SASIC SA",
+   "casa": "SASIC",
+   "factura": "2023-06-27",
+   "embarque": "2023-06-27",
+   "fecha_declaracion": "2023-08-09",
+   "llegada_bodega": "2023-08-15",
+   "dias": 49
+  },
+  {
+   "declaracion": "028-2023-10-01992076",
+   "proveedor": "AUTOMOTOR",
+   "casa": "AUTOMOTOR FRANCE",
+   "factura": "2023-09-22",
+   "embarque": "2023-10-21",
+   "fecha_declaracion": "2023-11-20",
+   "llegada_bodega": "2023-11-26",
+   "dias": 65
+  },
+  {
+   "declaracion": "028-2023-10-01996025",
+   "proveedor": "MS MOTORSERVICE INTERNATIONAL GMBH",
+   "casa": "MOTOR SERVICE",
+   "factura": "2023-10-05",
+   "embarque": "2023-10-28",
+   "fecha_declaracion": "2023-11-21",
+   "llegada_bodega": "2023-11-27",
+   "dias": 53
+  },
+  {
+   "declaracion": "028-2024-10-00010758",
+   "proveedor": "FREMEC SA",
+   "casa": "FREMEC",
+   "factura": "2023-11-16",
+   "embarque": "2023-12-11",
+   "fecha_declaracion": "2024-01-03",
+   "llegada_bodega": "2024-01-09",
+   "dias": 54
+  },
+  {
+   "declaracion": "028-2024-10-00354697",
+   "proveedor": "AUTO FRANCE PARTS",
+   "casa": "AUTO FRANCE PARTS",
+   "factura": "2023-12-29",
+   "embarque": "2024-01-16",
+   "fecha_declaracion": "2024-02-19",
+   "llegada_bodega": "2024-02-25",
+   "dias": 58
+  },
+  {
+   "declaracion": "028-2024-10-00587949",
+   "proveedor": "SASIC SA",
+   "casa": "SASIC",
+   "factura": "2024-01-31",
+   "embarque": "2024-02-18",
+   "fecha_declaracion": "2024-03-20",
+   "llegada_bodega": "2024-03-26",
+   "dias": 55
+  },
+  {
+   "declaracion": "028-2024-10-01047019",
+   "proveedor": "VALEO SISTEMAS AUTOMOTIVOS LTDA",
+   "casa": "VALEO",
+   "factura": "2024-02-23",
+   "embarque": "2024-04-07",
+   "fecha_declaracion": "2024-05-14",
+   "llegada_bodega": "2024-05-20",
+   "dias": 87
+  },
+  {
+   "declaracion": "028-2024-10-01487145",
+   "proveedor": "AUTO FRANCE PARTS",
+   "casa": "AUTO FRANCE PARTS",
+   "factura": "2024-05-14",
+   "embarque": "2024-05-30",
+   "fecha_declaracion": "2024-07-05",
+   "llegada_bodega": "2024-07-11",
+   "dias": 58
+  },
+  {
+   "declaracion": "028-2024-10-01941710",
+   "proveedor": "LPR SRL",
+   "casa": "LPR",
+   "factura": "2024-06-24",
+   "embarque": "2024-07-28",
+   "fecha_declaracion": "2024-08-26",
+   "llegada_bodega": "2024-09-01",
+   "dias": 69
+  },
+  {
+   "declaracion": "028-2024-10-01947575",
+   "proveedor": "AMERIGO GLOBAL PARTS",
+   "casa": "AMERIGO",
+   "factura": "2024-06-14",
+   "embarque": "2024-07-22",
+   "fecha_declaracion": "2024-08-27",
+   "llegada_bodega": "2024-09-02",
+   "dias": 80
+  },
+  {
+   "declaracion": "028-2024-10-02346871",
+   "proveedor": "PCEX SOURCING INDUSTRIES SLU",
+   "casa": "PCEX",
+   "factura": "2024-08-28",
+   "embarque": "2024-09-14",
+   "fecha_declaracion": "2024-10-16",
+   "llegada_bodega": "2024-10-22",
+   "dias": 55
+  },
+  {
+   "declaracion": "028-2024-10-02637627",
+   "proveedor": "SASIC SA",
+   "casa": "SASIC",
+   "factura": "2024-09-23",
+   "embarque": "2024-10-14",
+   "fecha_declaracion": "2024-11-14",
+   "llegada_bodega": "2024-11-20",
+   "dias": 58
+  },
+  {
+   "declaracion": "028-2024-10-02936268",
+   "proveedor": "AUTO FRANCE PARTS",
+   "casa": "AUTO FRANCE PARTS",
+   "factura": "2024-10-21",
+   "embarque": "2024-11-13",
+   "fecha_declaracion": "2024-12-11",
+   "llegada_bodega": "2024-12-17",
+   "dias": 57
+  },
+  {
+   "declaracion": "028-2024-10-03116951",
+   "proveedor": "MS MOTORSERVICE INTERNATIONAL GMBH",
+   "casa": "MOTOR SERVICE",
+   "factura": "2024-10-30",
+   "embarque": "2024-11-19",
+   "fecha_declaracion": "2024-12-26",
+   "llegada_bodega": "2025-01-01",
+   "dias": 63
+  },
+  {
+   "declaracion": "028-2024-10-03143075",
+   "proveedor": "GUANGZHOU SMARTLION CO",
+   "casa": "SMARTLION",
+   "factura": "2024-09-25",
+   "embarque": "2024-11-12",
+   "fecha_declaracion": "2024-12-28",
+   "llegada_bodega": "2025-01-03",
+   "dias": 100
+  },
+  {
+   "declaracion": "028-2025-10-00025475",
+   "proveedor": "AMERIGO GLOBAL PARTS",
+   "casa": "AMERIGO",
+   "factura": "2024-10-23",
+   "embarque": "2024-12-01",
+   "fecha_declaracion": "2025-01-06",
+   "llegada_bodega": "2025-01-12",
+   "dias": 81
+  },
+  {
+   "declaracion": "028-2025-10-00099740",
+   "proveedor": "FREMEC SA",
+   "casa": "FREMEC",
+   "factura": "2024-11-28",
+   "embarque": "2024-12-22",
+   "fecha_declaracion": "2025-01-14",
+   "llegada_bodega": "2025-01-20",
+   "dias": 53
+  },
+  {
+   "declaracion": "028-2025-10-00182847",
+   "proveedor": "MARELLI COFAP DO BRASIL LTDA",
+   "casa": "MAGNETI MARELLI",
+   "factura": "2024-11-26",
+   "embarque": "2024-12-11",
+   "fecha_declaracion": "2025-01-23",
+   "llegada_bodega": "2025-01-29",
+   "dias": 64
+  },
+  {
+   "declaracion": "028-2025-10-00592909",
+   "proveedor": "PCEX SOURCING INDUSTRIES SLU",
+   "casa": "PCEX",
+   "factura": "2025-01-09",
+   "embarque": "2025-02-05",
+   "fecha_declaracion": "2025-03-12",
+   "llegada_bodega": "2025-03-18",
+   "dias": 68
+  },
+  {
+   "declaracion": "028-2025-10-00639070",
+   "proveedor": "VALEO SISTEMAS AUTOMOTIVOS LTDA",
+   "casa": "VALEO",
+   "factura": "2025-01-08",
+   "embarque": "2025-02-10",
+   "fecha_declaracion": "2025-03-18",
+   "llegada_bodega": "2025-03-24",
+   "dias": 75
+  },
+  {
+   "declaracion": "028-2025-10-00655840",
+   "proveedor": "LPR SRL",
+   "casa": "LPR",
+   "factura": "2025-01-07",
+   "embarque": "2025-02-07",
+   "fecha_declaracion": "2025-03-19",
+   "llegada_bodega": "2025-03-25",
+   "dias": 77
+  },
+  {
+   "declaracion": "028-2025-10-00793646",
+   "proveedor": "GUANGZHOU SMARTLION CO",
+   "casa": "SMARTLION",
+   "factura": "2024-08-08",
+   "embarque": "2025-02-24",
+   "fecha_declaracion": "2025-04-04",
+   "llegada_bodega": "2025-04-10",
+   "dias": 245
+  },
+  {
+   "declaracion": "028-2025-10-00821604",
+   "proveedor": "FREUDENBERG NOK COMPONENTES BRASIL L... (cortado)",
+   "casa": null,
+   "factura": "2025-02-04",
+   "embarque": "2025-03-02",
+   "fecha_declaracion": "2025-04-07",
+   "llegada_bodega": "2025-04-13",
+   "dias": 68
+  },
+  {
+   "declaracion": "028-2025-10-01571406",
+   "proveedor": "SASIC SA",
+   "casa": "SASIC",
+   "factura": "2025-04-30",
+   "embarque": "2025-06-07",
+   "fecha_declaracion": "2025-07-07",
+   "llegada_bodega": "2025-07-13",
+   "dias": 74
+  },
+  {
+   "declaracion": "028-2025-10-01576068",
+   "proveedor": "AMERIGO GLOBAL PARTS",
+   "casa": "AMERIGO",
+   "factura": "2025-04-29",
+   "embarque": "2025-06-01",
+   "fecha_declaracion": "2025-07-08",
+   "llegada_bodega": "2025-07-14",
+   "dias": 76
+  },
+  {
+   "declaracion": "028-2025-10-01579763",
+   "proveedor": "PCEX SOURCING INDUSTRIES SLU",
+   "casa": "PCEX",
+   "factura": "2025-05-15",
+   "embarque": "2025-06-06",
+   "fecha_declaracion": "2025-07-09",
+   "llegada_bodega": "2025-07-15",
+   "dias": 61
+  },
+  {
+   "declaracion": "028-2025-10-01739563",
+   "proveedor": "OHV OSTEDEUTSCHE HANDELSVERTRETUNG... (cortado)",
+   "casa": null,
+   "factura": "2025-06-11",
+   "embarque": "2025-07-05",
+   "fecha_declaracion": "2025-08-05",
+   "llegada_bodega": "2025-08-11",
+   "dias": 61
+  },
+  {
+   "declaracion": "028-2025-10-02110546",
+   "proveedor": "VALEO SISTEMAS AUTOMOTIVOS LTDA",
+   "casa": "VALEO",
+   "factura": "2025-08-08",
+   "embarque": "2025-09-04",
+   "fecha_declaracion": "2025-10-07",
+   "llegada_bodega": "2025-10-13",
+   "dias": 66
+  },
+  {
+   "declaracion": "028-2025-10-02412449",
+   "proveedor": "OHV OSTDEUTSHE HANDELSVERTRETUNG GM... (cortado)",
+   "casa": null,
+   "factura": "2025-10-08",
+   "embarque": "2025-10-30",
+   "fecha_declaracion": "2025-11-26",
+   "llegada_bodega": "2025-12-02",
+   "dias": 55
+  },
+  {
+   "declaracion": "028-2025-10-02475281",
+   "proveedor": "PCEX SOURCING INDUSTRIES SLU",
+   "casa": "PCEX",
+   "factura": "2025-10-07",
+   "embarque": "2025-11-01",
+   "fecha_declaracion": "2025-12-03",
+   "llegada_bodega": "2025-12-09",
+   "dias": 63
+  },
+  {
+   "declaracion": "028-2025-10-02682742",
+   "proveedor": "GUANGZHOU SMARTLION CO",
+   "casa": "SMARTLION",
+   "factura": "2025-10-13",
+   "embarque": "2025-11-01",
+   "fecha_declaracion": "2025-12-29",
+   "llegada_bodega": "2026-01-04",
+   "dias": 83
+  },
+  {
+   "declaracion": "028-2025-10-02692516",
+   "proveedor": "MARELLI COFAP DO BRASIL LTDA",
+   "casa": "MAGNETI MARELLI",
+   "factura": "2025-10-27",
+   "embarque": "2025-11-20",
+   "fecha_declaracion": "2025-12-30",
+   "llegada_bodega": "2026-01-05",
+   "dias": 70
+  },
+  {
+   "declaracion": "028-2026-10-00216129",
+   "proveedor": "SASIC SA SANTUCCI SICFA REUNIS",
+   "casa": "SASIC",
+   "factura": "2025-12-07",
+   "embarque": "2026-01-06",
+   "fecha_declaracion": "2026-02-05",
+   "llegada_bodega": "2026-02-11",
+   "dias": 66
+  },
+  {
+   "declaracion": "028-2026-10-00263499",
+   "proveedor": "KONEKS PISTON GOMLEK IMALAT SAN VE TI... (cortado)",
+   "casa": "KONEKS",
+   "factura": "2025-11-28",
+   "embarque": "2025-12-13",
+   "fecha_declaracion": "2026-02-13",
+   "llegada_bodega": "2026-02-19",
+   "dias": 83
+  },
+  {
+   "declaracion": "028-2026-10-00514206",
+   "proveedor": "MS MOTORSERVICE INTERNATIONAL GMBH",
+   "casa": "MOTOR SERVICE",
+   "factura": "2026-01-22",
+   "embarque": "2026-02-03",
+   "fecha_declaracion": "2026-03-24",
+   "llegada_bodega": "2026-03-30",
+   "dias": 67
+  },
+  {
+   "declaracion": "028-2026-10-00645061",
+   "proveedor": "PCEX SOURCING INDUSTRIES SLU",
+   "casa": "PCEX",
+   "factura": "2026-02-25",
+   "embarque": "2026-03-15",
+   "fecha_declaracion": "2026-04-13",
+   "llegada_bodega": "2026-04-19",
+   "dias": 53
+  },
+  {
+   "declaracion": "028-2026-10-00825319",
+   "proveedor": "LPR SRL",
+   "casa": "LPR",
+   "factura": "2026-01-31",
+   "embarque": "2026-03-27",
+   "fecha_declaracion": "2026-05-07",
+   "llegada_bodega": "2026-05-13",
+   "dias": 102
+  },
+  {
+   "declaracion": "028-2026-10-01564395",
+   "proveedor": "SASIC SA",
+   "casa": "SASIC",
+   "factura": "2026-06-26",
+   "embarque": "2026-07-28",
+   "fecha_declaracion": "2026-08-25",
+   "llegada_bodega": "2026-08-31",
+   "dias": 66
+  },
+  {
+   "declaracion": "028-2026-10-01593393",
+   "proveedor": "GUANZHOU SMARTLION CO",
+   "casa": "SMARTLION",
+   "factura": "2026-06-03",
+   "embarque": "2026-07-09",
+   "fecha_declaracion": "2026-08-28",
+   "llegada_bodega": "2026-09-03",
+   "dias": 92
+  },
+  {
+   "declaracion": "028-2026-10-02126786",
+   "proveedor": "KSPG AUTOMOTIVE BRAZIL LTDA",
+   "casa": "MOTOR SERVICE",
+   "factura": "2026-09-30",
+   "embarque": "2026-10-19",
+   "fecha_declaracion": "2026-11-10",
+   "llegada_bodega": "2026-11-16",
+   "dias": 47
+  },
+  {
+   "declaracion": "028-2026-10-02136524",
+   "proveedor": "CORAM SRL",
+   "casa": "CORAM",
+   "factura": "2026-08-31",
+   "embarque": "2026-10-03",
+   "fecha_declaracion": "2026-11-11",
+   "llegada_bodega": "2026-11-17",
+   "dias": 78
+  },
+  {
+   "declaracion": "055-2015-10-00765414",
+   "proveedor": "AUTO JUNTAS S.A.U.",
+   "casa": null,
+   "factura": "2015-11-04",
+   "embarque": "2015-11-20",
+   "fecha_declaracion": "2015-11-27",
+   "llegada_bodega": "2015-12-03",
+   "dias": 29
+  },
+  {
+   "declaracion": "055-2015-10-00782751",
+   "proveedor": "VALEO SISTEMAS AUTOMOTIVOS",
+   "casa": "VALEO",
+   "factura": "2015-09-17",
+   "embarque": "2015-12-02",
+   "fecha_declaracion": "2015-12-04",
+   "llegada_bodega": "2015-12-10",
+   "dias": 84
+  },
+  {
+   "declaracion": "064-2018-10-00394814",
+   "proveedor": "VALEO SISTEMAS AUTOMOTIVOS LTDA",
+   "casa": "VALEO",
+   "factura": "2018-03-01",
+   "embarque": null,
+   "fecha_declaracion": "2018-06-06",
+   "llegada_bodega": "2018-06-12",
+   "dias": 103
+  }
+ ]
+}

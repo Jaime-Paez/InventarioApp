@@ -26,7 +26,7 @@ import math
 import time
 from statistics import NormalDist
 
-from django.db.models import Avg, Count, Max, Sum
+from django.db.models import Avg, Max, Sum
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
@@ -68,19 +68,70 @@ def central_branch_id():
     return _central_branch_id(ReposicionConfiguracion.get_global())
 
 
-def _supplier_leadtimes(config):
-    """Dias de entrega por casa comercial: promedio real de sus importaciones,
-    o el estimado, o el valor por defecto segun el tipo de proveedor."""
+HISTORICO_ULTIMOS = 8  # se promedian las ultimas importaciones de cada proveedor
+_HISTORICO = {"data": None}
+
+
+def _ecuapass_historico():
+    """Importaciones anteriores a Kava (ECUAPASS): {casa: [(llegada, dias)]}
+    y la fecha hasta la que llega el historico. Ver data/build_ecuapass_historico.py."""
+    if _HISTORICO["data"] is None:
+        import json
+        import os
+
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "ecuapass_historico.json")
+        by_casa = {}
+        hasta = datetime.date.min
+        try:
+            with open(path, encoding="utf8") as handle:
+                raw = json.load(handle)
+            hasta = datetime.date.fromisoformat(raw.get("hasta") or "0001-01-01")
+            for row in raw.get("registros", []):
+                if row.get("casa"):
+                    by_casa.setdefault(str(row["casa"]).upper(), []).append(
+                        (datetime.date.fromisoformat(row["llegada_bodega"]), int(row["dias"]))
+                    )
+        except (OSError, ValueError, KeyError):
+            by_casa = {}
+        _HISTORICO["data"] = (by_casa, hasta)
+    return _HISTORICO["data"]
+
+
+def _real_supplier_days():
+    """{casa_id: (dias, cantidad)}: promedio de los dias reales (inicio -> llega
+    a la bodega) de las ultimas importaciones de cada proveedor, juntando el
+    historico de ECUAPASS con las de Kava posteriores a ese historico."""
     from casa_comercial.models import CasaComercial
     from importaciones.models import Importacion
 
-    real = {
-        int(row["casa_comercial_id"]): float(row["dias"])
-        for row in Importacion.objects.filter(dias_reales_entrega__gt=0)
-        .values("casa_comercial_id")
-        .annotate(dias=Avg("dias_reales_entrega"))
-        if row["casa_comercial_id"] and row["dias"]
-    }
+    by_casa, hasta = _ecuapass_historico()
+    entries = {}
+    for casa in CasaComercial.objects.all().only("id", "nombre"):
+        entries[int(casa.id)] = list(by_casa.get(str(casa.nombre).upper(), []))
+    for row in Importacion.objects.filter(dias_reales_entrega__gt=0, fecha_llegada__gt=hasta).values(
+        "casa_comercial_id", "fecha_llegada", "dias_reales_entrega"
+    ):
+        if row["casa_comercial_id"]:
+            entries.setdefault(int(row["casa_comercial_id"]), []).append(
+                (row["fecha_llegada"], int(row["dias_reales_entrega"]))
+            )
+    result = {}
+    for casa_id, items in entries.items():
+        if not items:
+            continue
+        recent = sorted(items)[-HISTORICO_ULTIMOS:]
+        result[casa_id] = (sum(d for _, d in recent) / len(recent), len(items))
+    return result
+
+
+def _supplier_leadtimes(config):
+    """Dias de entrega por casa comercial: promedio real de sus importaciones
+    (historico ECUAPASS + las de Kava), o el estimado, o el valor por defecto
+    segun el tipo de proveedor."""
+    from casa_comercial.models import CasaComercial
+    from importaciones.models import Importacion
+
+    real = {casa_id: dias for casa_id, (dias, _n) in _real_supplier_days().items()}
     estimated = {
         int(row["casa_comercial_id"]): float(row["dias"])
         for row in Importacion.objects.filter(dias_entrega_estimados__gt=0)
@@ -844,13 +895,7 @@ def _serialize_supplier_leadtimes(config):
     from casa_comercial.models import CasaComercial
     from importaciones.models import Importacion
 
-    real_count = {
-        int(row["casa_comercial_id"]): int(row["total"])
-        for row in Importacion.objects.filter(dias_reales_entrega__gt=0)
-        .values("casa_comercial_id")
-        .annotate(total=Count("id"))
-        if row["casa_comercial_id"]
-    }
+    real_count = {casa_id: n for casa_id, (_dias, n) in _real_supplier_days().items()}
     leadtimes = _supplier_leadtimes(config)
     result = []
     for casa in CasaComercial.objects.order_by("nombre").only("id", "nombre", "tipo", "dias_entrega"):
