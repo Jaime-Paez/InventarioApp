@@ -365,6 +365,18 @@
   text-overflow: ellipsis;
 }
 
+.reposicion__product-branch {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: rgba(100, 116, 139, 0.14);
+  color: var(--color-text-secondary, #475569);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+}
+
 .reposicion__class {
   display: inline-grid;
   place-items: center;

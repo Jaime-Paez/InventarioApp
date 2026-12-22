@@ -44,7 +44,6 @@ const CAUSAS = [
 // Columnas de la tabla: todas se ordenan haciendo clic en el titulo.
 const COLUMNS = [
   { field: 'codigo', label: 'Producto' },
-  { field: 'sucursal_nombre', label: 'Sucursal', onlyAll: true },
   { field: 'clase', label: 'Clase' },
   { field: 'venta_dia', label: 'Venta/día', num: true, title: 'Venta promedio diaria (μ)' },
   { field: 'dias_entrega', label: 'Entrega', num: true, title: 'Tiempo de entrega (L)' },
@@ -298,16 +297,16 @@ function ReposicionTable({ token, onOpenImportacionPrefill, onOpenCompraLocalPre
     () => COLUMNS.filter((col) => !col.onlyAll || !sucursalId).map((col) => col.field),
     [sucursalId]
   )
-  const tableLayout = useSimpleTableLayout('reposicion', COLUMN_KEYS, visibleColumnKeys)
+  const tableLayout = useSimpleTableLayout('reposicion-v2', COLUMN_KEYS, visibleColumnKeys)
   const columnByField = useMemo(() => Object.fromEntries(COLUMNS.map((col) => [col.field, col])), [])
   // El reporte sale tal cual la tabla: las columnas que se ven, en su orden.
-  // "Producto" lleva el codigo y la descripcion en dos columnas.
+  // "Producto" lleva codigo, descripcion y sucursal (se ve bajo el nombre).
   const exportColumns = useMemo(
     () => tableLayout.orderedKeys.flatMap((field) => {
-      if (field === 'codigo') return [{ key: 'codigo', header: 'Código' }, { key: 'nombre', header: 'Producto' }]
+      if (field === 'codigo') return [{ key: 'codigo', header: 'Código' }, { key: 'nombre', header: 'Producto' }, ...(sucursalId ? [] : [{ key: 'sucursal_nombre', header: 'Sucursal' }])]
       return [{ key: field, header: columnByField[field]?.label || field }]
     }),
-    [tableLayout.orderedKeys, columnByField]
+    [tableLayout.orderedKeys, columnByField, sucursalId]
   )
 
   const sortBy = (field) => {
@@ -321,11 +320,10 @@ function ReposicionTable({ token, onOpenImportacionPrefill, onOpenCompraLocalPre
             <div className="reposicion__product">
               <strong>{row.codigo}</strong>
               <span>{row.nombre}</span>
+              {!sucursalId && row.sucursal_nombre && <em className="reposicion__product-branch">{row.sucursal_nombre}</em>}
             </div>
           </td>
         )
-      case 'sucursal_nombre':
-        return <td>{row.sucursal_nombre}</td>
       case 'clase':
         return (
           <td>
