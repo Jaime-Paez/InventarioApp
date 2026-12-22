@@ -446,22 +446,17 @@ function ReposicionTable({ token, onOpenImportacionPrefill, onOpenCompraLocalPre
                 <strong>{money(resumen.valor_sugerido)}</strong>
               </div>
             </div>
-            <div className="reposicion__bar" aria-hidden="true">
-              {CAUSAS.map((causa) => {
-                const value = Number(resumen.valor_por_causa?.[causa.key] || 0)
-                if (!value || !totalCausas) return null
-                return <span key={causa.key} className={`reposicion__bar-part is-${causa.key}`} style={{ width: `${(value / totalCausas) * 100}%` }} />
-              })}
-            </div>
             <div className="reposicion__causes">
               {CAUSAS.map((causa) => {
                 const causaActiva = causaFiltro
                 const value = Number(resumen.valor_por_causa?.[causa.key] || 0)
+                const pct = totalCausas ? (value / totalCausas) * 100 : 0
                 return (
                   <button
                     key={causa.key}
                     type="button"
-                    className={`reposicion__cause${causaActiva === causa.key ? ' is-active' : ''}`}
+                    className={`reposicion__cause is-${causa.key}${causaActiva === causa.key ? ' is-active' : ''}`}
+                    style={{ flexGrow: Math.max(pct, 1) }}
                     aria-pressed={causaActiva === causa.key}
                     onClick={() => {
                       setHint(null)
@@ -472,10 +467,9 @@ function ReposicionTable({ token, onOpenImportacionPrefill, onOpenCompraLocalPre
                     }}
                     {...hintProps(causaInfo(causa.key, cfg))}
                   >
-                    <span className={`reposicion__dot is-${causa.key}`} />
-                    <small>{causa.label}</small>
-                    <strong>{money(value)}</strong>
-                    <em>{totalCausas ? `${((value / totalCausas) * 100).toFixed(1)}%` : '0%'}</em>
+                    <small className="reposicion__cause-name">{causa.label}</small>
+                    <span className={`reposicion__bar-part is-${causa.key}`} />
+                    <em>{`${pct.toFixed(1)}%`}</em>
                   </button>
                 )
               })}
