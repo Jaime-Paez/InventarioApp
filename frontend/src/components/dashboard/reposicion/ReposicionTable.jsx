@@ -458,6 +458,7 @@ function ReposicionTable({ token, onOpenImportacionPrefill, onOpenCompraLocalPre
                     className={`reposicion__cause is-${causa.key}${causaActiva === causa.key ? ' is-active' : ''}`}
                     style={{ flexGrow: Math.max(pct, 1) }}
                     aria-pressed={causaActiva === causa.key}
+                    aria-label={causa.label}
                     onClick={() => {
                       setHint(null)
                       // La causa abarca todos los estados: se ve con "Todos".
@@ -467,7 +468,6 @@ function ReposicionTable({ token, onOpenImportacionPrefill, onOpenCompraLocalPre
                     }}
                     {...hintProps(causaInfo(causa.key, cfg))}
                   >
-                    <small className="reposicion__cause-name">{causa.label}</small>
                     <span className={`reposicion__bar-part is-${causa.key}`} />
                     <em>{`${pct.toFixed(1)}%`}</em>
                   </button>
