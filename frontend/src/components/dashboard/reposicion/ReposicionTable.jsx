@@ -398,7 +398,7 @@ function ReposicionTable({ token, onOpenImportacionPrefill, onOpenCompraLocalPre
                 <button
                   key={option.value || 'todos'}
                   type="button"
-                  className={`reposicion__segment${estado === option.value ? ' is-active' : ''}`}
+                  className={`reposicion__segment is-estado-${option.value || 'todos'}${estado === option.value ? ' is-active' : ''}`}
                   onClick={() => { setHint(null); setEstado(option.value); setCausa('') }}
                   {...hintProps(option.value ? estadoInfo(option.value, null, cfg) : null)}
                 >

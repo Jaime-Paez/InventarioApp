@@ -1761,3 +1761,21 @@ body.app-theme-dark .reposicion-move__btn { color: #c4b5fd; border-color: #a78bf
 .reposicion__cause.is-trasladar .reposicion__cause-name { color: #7c3aed; }
 .reposicion__cause.is-obsoleto .reposicion__cause-name { color: #dc2626; }
 .reposicion__cause.is-sin_ventas .reposicion__cause-name { color: #a16207; }
+
+/* Pestañas de estado con el color del grafico "Inventario por causa". */
+.reposicion__segment.is-estado-reponer { --seg: #2563eb; color: var(--seg); }
+.reposicion__segment.is-estado-reponer .reposicion__segment-count { background: color-mix(in srgb, var(--seg) 16%, transparent); }
+.reposicion__segment.is-estado-agotado { --seg: #dc2626; color: var(--seg); }
+.reposicion__segment.is-estado-agotado .reposicion__segment-count { background: color-mix(in srgb, var(--seg) 16%, transparent); }
+.reposicion__segment.is-estado-exceso { --seg: #f59e0b; color: var(--seg); }
+.reposicion__segment.is-estado-exceso .reposicion__segment-count { background: color-mix(in srgb, var(--seg) 16%, transparent); }
+.reposicion__segment.is-estado-trasladar { --seg: #7c3aed; color: var(--seg); }
+.reposicion__segment.is-estado-trasladar .reposicion__segment-count { background: color-mix(in srgb, var(--seg) 16%, transparent); }
+.reposicion__segment.is-estado-esporadico { --seg: #64748b; color: var(--seg); }
+.reposicion__segment.is-estado-esporadico .reposicion__segment-count { background: color-mix(in srgb, var(--seg) 16%, transparent); }
+.reposicion__segment.is-estado-obsoleto { --seg: #dc2626; color: var(--seg); }
+.reposicion__segment.is-estado-obsoleto .reposicion__segment-count { background: color-mix(in srgb, var(--seg) 16%, transparent); }
+.reposicion__segment.is-estado-sin_ventas { --seg: #a16207; color: var(--seg); }
+.reposicion__segment.is-estado-sin_ventas .reposicion__segment-count { background: color-mix(in srgb, var(--seg) 16%, transparent); }
+.reposicion__segment[class*="is-estado-"].is-active { background: var(--seg); color: #fff; }
+.reposicion__segment[class*="is-estado-"].is-active .reposicion__segment-count { background: rgba(255, 255, 255, 0.25); }
