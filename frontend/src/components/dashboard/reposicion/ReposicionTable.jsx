@@ -26,6 +26,7 @@ const ESTADOS = [
   { value: 'trasladar', label: 'Trasladar' },
   { value: 'esporadico', label: 'Esporádicos' },
   { value: 'obsoleto', label: 'Obsoletos' },
+  { value: 'sin_ventas', label: 'Sin ventas' },
   { value: '', label: 'Todos' },
 ]
 
@@ -37,6 +38,7 @@ const CAUSAS = [
   { key: 'lento', label: 'Lento' },
   { key: 'trasladar', label: 'Trasladar' },
   { key: 'obsoleto', label: 'Obsoleto' },
+  { key: 'sin_ventas', label: 'Sin ventas' },
 ]
 
 // Columnas de la tabla: todas se ordenan haciendo clic en el titulo.

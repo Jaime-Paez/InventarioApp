@@ -229,6 +229,7 @@
 .reposicion__bar-part.is-lento, .reposicion__dot.is-lento { background: #64748b; }
 .reposicion__bar-part.is-trasladar, .reposicion__dot.is-trasladar { background: #7c3aed; }
 .reposicion__bar-part.is-obsoleto, .reposicion__dot.is-obsoleto { background: #dc2626; }
+.reposicion__bar-part.is-sin_ventas, .reposicion__dot.is-sin_ventas { background: #a16207; }
 
 .reposicion__causes {
   display: flex;
@@ -395,6 +396,7 @@
 .reposicion__status.is-esporadico { background: rgba(100, 116, 139, 0.14); color: #475569; }
 .reposicion__status.is-trasladar { background: rgba(124, 58, 237, 0.12); color: #5b21b6; }
 .reposicion__status.is-obsoleto { background: rgba(220, 38, 38, 0.1); color: #991b1b; }
+.reposicion__status.is-sin_ventas { background: rgba(161, 98, 7, 0.12); color: #854d0e; }
 
 .reposicion__empty {
   padding: 24px !important;
@@ -753,6 +755,7 @@ body.app-theme-dark .reposicion__status.is-exceso { color: #fbbf24; }
 body.app-theme-dark .reposicion__status.is-esporadico { color: #cbd5e1; }
 body.app-theme-dark .reposicion__status.is-trasladar { color: #c4b5fd; }
 body.app-theme-dark .reposicion__status.is-obsoleto { color: #fca5a5; }
+body.app-theme-dark .reposicion__status.is-sin_ventas { color: #fcd34d; }
 body.app-theme-dark .reposicion__class.is-A { color: #93c5fd; }
 body.app-theme-dark .reposicion__class.is-B { color: #7dd3fc; }
 body.app-theme-dark .reposicion__class.is-C { color: #cbd5e1; }

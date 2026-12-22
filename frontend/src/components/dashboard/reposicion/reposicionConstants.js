@@ -6,6 +6,7 @@ export const ESTADO_LABEL = {
   esporadico: 'Esporádico',
   trasladar: 'Trasladar',
   obsoleto: 'Obsoleto',
+  sin_ventas: 'Sin ventas registradas',
   sin_demanda: 'Sin venta reciente',
 }
 
@@ -47,8 +48,13 @@ export const causaInfo = (key, c = {}) => ({
   },
   obsoleto: {
     title: 'Obsoleto',
-    body: 'Productos con stock que no se venden hace mucho tiempo en NINGUNA sucursal.',
-    reason: `Tienen stock y no se venden en ninguna sucursal hace ${n(c.dias_obsoleto)} días o más (o nunca se vendieron).`,
+    body: 'Productos con stock que se vendieron alguna vez, pero no se venden hace mucho tiempo en NINGUNA sucursal.',
+    reason: `Tienen stock y su última venta, en cualquier sucursal, fue hace ${n(c.dias_obsoleto)} días o más.`,
+  },
+  sin_ventas: {
+    title: 'Sin ventas registradas',
+    body: 'Productos con stock que nunca se vendieron en ninguna sucursal desde que hay registros (enero de 2024).',
+    reason: 'No son obsoletos de verdad: pueden ser productos nuevos, de una importación reciente, o con el stock mal cargado. Conviene revisarlos.',
   },
 }[key])
 
@@ -85,6 +91,10 @@ export const estadoInfo = (estado, row = null, c = {}) => {
           ? 'No tiene ventas registradas en ninguna sucursal.'
           : `La última venta en cualquier sucursal fue hace ${n(row.dias_sin_venta_empresa)} días; el límite es ${n(c.dias_obsoleto)}.`)
         : `Tiene stock y no se vende en ninguna sucursal hace ${n(c.dias_obsoleto)} días o más.`,
+    },
+    sin_ventas: {
+      body: 'Tiene stock pero nunca se vendió en ninguna sucursal desde que hay registros.',
+      reason: 'No se puede decir que es obsoleto: puede ser nuevo, de una importación reciente o tener el stock mal cargado.',
     },
     trasladar: {
       body: 'No se vende en esta sucursal, pero sí en otra: conviene enviarlo a donde se vende.',

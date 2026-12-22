@@ -51,6 +51,8 @@ class ReposicionTests(TestCase):
         Inventario.objects.create(producto=self.rapido, subdivision=self.sub_matriz, cantidad=5)
         Inventario.objects.create(producto=self.rapido, subdivision=self.sub_norte, cantidad=100)
         Inventario.objects.create(producto=self.barato, subdivision=self.sub_matriz, cantidad=1)
+        # Viejo: se vendio hace mas de un ano (obsoleto de verdad).
+        self._sell(self.matriz, self.viejo, 1, 400)
         Inventario.objects.create(producto=self.viejo, subdivision=self.sub_matriz, cantidad=7)
 
         config = ReposicionConfiguracion.get_global()
@@ -154,6 +156,15 @@ class ReposicionTests(TestCase):
         self.assertEqual([d["sucursal_id"] for d in norte["destinos_traslado"]], [self.matriz.id])
         self.assertLessEqual(norte["destinos_traslado"][0]["cantidad_sugerida"], 9)
         # Si no se vende en NINGUNA sucursal, sigue siendo obsoleto.
+        self.assertEqual(rows[(self.matriz.id, "VIE")]["estado"], "obsoleto")
+
+    def test_lo_que_nunca_se_vendio_no_es_obsoleto_es_sin_ventas(self):
+        nuevo = Producto.objects.create(codigo="NUE", nombre="Nuevo", precio=Decimal("5"), costo_minimo=Decimal("5"))
+        Inventario.objects.create(producto=nuevo, subdivision=self.sub_norte, cantidad=4)
+        rows, _ = self._rows()
+        fila = rows[(self.norte.id, "NUE")]
+        self.assertEqual(fila["estado"], "sin_ventas")
+        self.assertEqual(fila["causa"]["sin_ventas"], 4)
         self.assertEqual(rows[(self.matriz.id, "VIE")]["estado"], "obsoleto")
 
     def test_nivel_de_servicio_mas_alto_sube_el_stock_de_seguridad(self):

@@ -347,12 +347,15 @@ def compute_replenishment(config=None, *, today=None):
         dias_sin_venta_empresa = (today - last_any).days if last_any else None
         # Obsoleto de verdad: no se vende en NINGUNA sucursal.
         obsolete = on_hand > 0 and (
-            dias_sin_venta_empresa is None or dias_sin_venta_empresa >= obsolete_days
+            dias_sin_venta_empresa is not None and dias_sin_venta_empresa >= obsolete_days
         )
+        # Nunca se vendio en ninguna sucursal (en todo el historial): no es
+        # obsoleto, es un producto sin ventas registradas.
+        sin_ventas = on_hand > 0 and last_any is None
         # Parado aqui pero se vende en otra sucursal: no es obsoleto, hay que
         # trasladarlo (los destinos se calculan al final, con todas las filas).
         stale_here = on_hand > 0 and (dias_sin_venta is None or dias_sin_venta >= obsolete_days)
-        trasladar = stale_here and not obsolete
+        trasladar = stale_here and not obsolete and not sin_ventas
 
         # Patron de demanda: con muy pocos dias de venta la demanda no es
         # "relativamente estable" (supuesto del modelo) y R/B no sirven.
@@ -413,6 +416,8 @@ def compute_replenishment(config=None, *, today=None):
             nivel_max = safety_units + _round_up(ciclo_max)
         if obsolete:
             estado = "obsoleto"
+        elif sin_ventas:
+            estado = "sin_ventas"
         elif trasladar:
             estado = "trasladar"
         elif sporadic:
@@ -431,6 +436,8 @@ def compute_replenishment(config=None, *, today=None):
         # Inventario por causa (unidades -> valor).
         if obsolete:
             causa = {"obsoleto": on_hand}
+        elif sin_ventas:
+            causa = {"sin_ventas": on_hand}
         elif trasladar:
             causa = {"trasladar": on_hand}
         elif mu <= 0 or sporadic:
@@ -585,9 +592,9 @@ def cached_replenishment(*, refresh=False):
 
 
 ESTADO_ORDEN = {
-    "agotado": 0, "pedir": 1, "ok": 2, "exceso": 3, "trasladar": 4, "esporadico": 5, "obsoleto": 6, "sin_demanda": 7,
+    "agotado": 0, "pedir": 1, "ok": 2, "exceso": 3, "trasladar": 4, "esporadico": 5, "obsoleto": 6, "sin_ventas": 7, "sin_demanda": 8,
 }
-CAUSAS = ("ciclo", "seguridad", "en_camino", "exceso", "lento", "trasladar", "obsoleto")
+CAUSAS = ("ciclo", "seguridad", "en_camino", "exceso", "lento", "trasladar", "obsoleto", "sin_ventas")
 
 # Orden por columna que no es un campo simple de la fila.
 SORT_KEYS = {

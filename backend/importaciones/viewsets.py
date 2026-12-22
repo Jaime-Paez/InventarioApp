@@ -1675,15 +1675,24 @@ class ImportacionViewSet(viewsets.ModelViewSet):
         """Promedio de los ultimos 5 tiempos reales de entrega de la casa."""
         if casa_comercial is None:
             return
-        ultimos = list(
-            Importacion.objects.filter(
-                casa_comercial=casa_comercial,
-                dias_reales_entrega__isnull=False,
+        # Con el historico oficial (ECUAPASS) y las importaciones nuevas: los
+        # mismos dias reales que usa Reposicion, no solo los ultimos 5 de Kava.
+        from app.reposicion import _real_supplier_days
+
+        real = _real_supplier_days().get(int(casa_comercial.id))
+        if real:
+            nuevo_promedio = int(round(real[0]))
+            ultimos = None
+        else:
+            ultimos = list(
+                Importacion.objects.filter(
+                    casa_comercial=casa_comercial,
+                    dias_reales_entrega__isnull=False,
+                )
+                .order_by("-id")
+                .values_list("dias_reales_entrega", flat=True)[:5]
             )
-            .order_by("-id")
-            .values_list("dias_reales_entrega", flat=True)[:5]
-        )
-        nuevo_promedio = self._smart_average(ultimos)
+            nuevo_promedio = self._smart_average(ultimos)
         if nuevo_promedio is not None and nuevo_promedio > 0:
             casa_comercial.dias_entrega = nuevo_promedio
             casa_comercial.save(update_fields=["dias_entrega"])
