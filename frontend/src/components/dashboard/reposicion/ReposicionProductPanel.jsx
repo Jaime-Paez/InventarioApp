@@ -17,7 +17,7 @@ const num = (value, digits = 0) => (
 const ritmoVenta = (ventaDia) => {
   const rate = Number(ventaDia || 0)
   if (!(rate > 0)) return 'sin ventas recientes'
-  if (rate >= 1) return `vende ${num(rate, rate < 10 ? 1 : 0)} por día`
+  if (rate >= 1) return `vende ${num(rate, rate < 10 && Math.abs(rate - Math.round(rate)) >= 0.05 ? 1 : 0)} por día`
   const days = 1 / rate
   const plural = (value, one, many) => `${value} ${value === 1 ? one : many}`
   if (days < 10) return `se vende cada ${plural(Math.max(2, Math.round(days)), 'día', 'días')}`
