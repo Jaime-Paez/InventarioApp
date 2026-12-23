@@ -43,6 +43,20 @@ const getStatus = (division) => {
   return 'partial'
 }
 
+// De morado (6 meses) a rojo (1 año): mientras mas tiempo pasa sin contarse,
+// mas se acerca al rojo. Devuelve el color para --coverage-stale/--coverage-aging.
+const getAgingStyle = (division) => {
+  const status = getStatus(division)
+  if (status !== 'stale' && status !== 'expired') return undefined
+  const countedAt = new Date(division.contada_en).getTime()
+  const days = (Date.now() - countedAt) / 86400000
+  const t = Math.min(1, Math.max(0, (days - 182) / (365 - 182)))
+  const from = [124, 58, 237]
+  const to = [220, 38, 38]
+  const rgb = from.map((value, index) => Math.round(value + (to[index] - value) * t))
+  return { '--coverage-stale': `rgb(${rgb.join(',')})`, '--coverage-none': `rgb(${rgb.join(',')})` }
+}
+
 const getPercent = (division) => {
   const total = Number(division?.total || 0)
   if (total <= 0) return 0
@@ -549,9 +563,9 @@ function InspectionCoverageMap({ sucursal, token, darkMode, onClose, reviewers =
     )
   }
 
-  const selectionStatus = getStatus(selectionTotals)
-  const selectionPercent = getPercent(selectionTotals)
   const singleDivision = selectedDivisions.length === 1 ? selectedDivisions[0] : null
+  const selectionStatus = getStatus(singleDivision || selectionTotals)
+  const selectionPercent = getPercent(selectionTotals)
 
   if (typeof document === 'undefined') return null
 
@@ -728,6 +742,7 @@ function InspectionCoverageMap({ sucursal, token, darkMode, onClose, reviewers =
                             key={shape.id}
                             className={`coverage-map__shape coverage-map__shape--${status}${isSelected ? ' is-selected' : ''}${isMatch ? ' is-match' : ''}${isVertical ? ' coverage-map__shape--vertical' : ''}`}
                             style={{
+                              ...getAgingStyle(division),
                               left: `${(shape.x / planSize.width) * 100}%`,
                               top: `${(shape.y / planSize.height) * 100}%`,
                               width: `${(shape.ancho / planSize.width) * 100}%`,
@@ -766,6 +781,7 @@ function InspectionCoverageMap({ sucursal, token, darkMode, onClose, reviewers =
                           type="button"
                           key={division.id}
                           className={`coverage-map__chip coverage-map__chip--${getStatus(division)}${isSelected ? ' is-selected' : ''}${isMatch ? ' is-match' : ''}`}
+                          style={getAgingStyle(division)}
                           onClick={() => handleDivisionClick(division)}
                         >
                           {`${division.nombre} · ${getPercent(division)}%`}
@@ -785,7 +801,7 @@ function InspectionCoverageMap({ sucursal, token, darkMode, onClose, reviewers =
                   <>
                     <div className="coverage-map__side-head">
                       <h5>{singleDivision ? singleDivision.nombre : `${selectedDivisions.length} perchas`}</h5>
-                      <span className={`coverage-map__badge coverage-map__badge--${selectionStatus}`}>
+                      <span className={`coverage-map__badge coverage-map__badge--${selectionStatus}`} style={getAgingStyle(singleDivision)}>
                         {STATUS_LABEL[selectionStatus]}
                       </span>
                     </div>
@@ -796,6 +812,7 @@ function InspectionCoverageMap({ sucursal, token, darkMode, onClose, reviewers =
                             type="button"
                             key={division.id}
                             className={`coverage-map__chip coverage-map__chip--${getStatus(division)}`}
+                            style={getAgingStyle(division)}
                             onClick={() => toggleDivision(division)}
                             aria-label={`Quitar ${division.nombre}`}
                           >
