@@ -666,6 +666,7 @@ function QuickActions({
   const [isReminderModalOpen, setIsReminderModalOpen] = useState(false)
   const [isPendingShipmentsOpen, setIsPendingShipmentsOpen] = useState(false)
   const [isInTransitShipmentsOpen, setIsInTransitShipmentsOpen] = useState(false)
+  const [inTransitGroupsToggled, setInTransitGroupsToggled] = useState({})
   // Envio de importacion abierto para "Confirmar llegada" (paso 1).
   const [llegadaShipment, setLlegadaShipment] = useState(null)
   const [isTransferSendModalOpen, setIsTransferSendModalOpen] = useState(false)
@@ -6796,8 +6797,8 @@ function QuickActions({
                     </p>
                   ) : !visibleInTransitShipments.length ? (
                     <p className="quick-actions__pending-shipments-empty">No hay envíos en camino.</p>
-                  ) : (
-                    visibleInTransitShipments.map((shipment) => {
+                  ) : (() => {
+                    const renderInTransitItem = (shipment, grouped = false) => {
                       const shipmentId = normalizeId(shipment?.id)
                       const isOpening = shipmentId && openingInTransitShipmentId === shipmentId
                       const doc = String(shipment?.no_documento || shipmentId || '').trim()
@@ -6827,9 +6828,11 @@ function QuickActions({
                           <span className="quick-actions__pending-shipments-item-meta">
                             {providerBranch ? `Desde: ${providerBranch}` : 'Desde: traslado enviado'}
                           </span>
-                          <span className="quick-actions__pending-shipments-item-meta">
-                            {receiveBranch ? `Hacia: ${receiveBranch}` : 'Hacia: sucursal destino'}
-                          </span>
+                          {!grouped && (
+                            <span className="quick-actions__pending-shipments-item-meta">
+                              {receiveBranch ? `Hacia: ${receiveBranch}` : 'Hacia: sucursal destino'}
+                            </span>
+                          )}
                           <span className="quick-actions__pending-shipments-item-meta">
                             {isOpening
                               ? 'Abriendo...'
@@ -6844,8 +6847,57 @@ function QuickActions({
                           )}
                         </button>
                       )
+                    }
+
+                    if (!isAdministrator) {
+                      return visibleInTransitShipments.map((shipment) => renderInTransitItem(shipment))
+                    }
+
+                    const groups = []
+                    const groupsByKey = new Map()
+                    visibleInTransitShipments.forEach((shipment) => {
+                      const name = String(shipment?.sucursal_solicitante || '').trim() || 'Sucursal destino'
+                      const key = name.toLowerCase()
+                      if (!groupsByKey.has(key)) {
+                        const group = { key, name, items: [] }
+                        groupsByKey.set(key, group)
+                        groups.push(group)
+                      }
+                      groupsByKey.get(key).items.push(shipment)
                     })
-                  )}
+
+                    return groups.map((group, index) => {
+                      const isOpen = inTransitGroupsToggled[group.key] ?? index === 0
+                      const senders = [...new Set(
+                        group.items.map((item) => String(item?.sucursal_proveedora || '').trim()).filter(Boolean)
+                      )]
+                      return (
+                        <section
+                          key={`in-transit-group-${group.key}`}
+                          className={`quick-actions__in-transit-group${isOpen ? ' is-open' : ''}`}
+                        >
+                          <button
+                            type="button"
+                            className="quick-actions__in-transit-group-head"
+                            aria-expanded={isOpen}
+                            onClick={() => setInTransitGroupsToggled((prev) => ({ ...prev, [group.key]: !isOpen }))}
+                          >
+                            <span className="quick-actions__in-transit-group-text">
+                              <strong>{group.name}</strong>
+                              {senders.length > 0 && <small>Envían: {senders.join(', ')}</small>}
+                            </span>
+                            <span className="quick-actions__in-transit-group-count">{group.items.length}</span>
+                            <i className={`pi ${isOpen ? 'pi-chevron-up' : 'pi-chevron-down'}`} aria-hidden="true" />
+                          </button>
+                          {isOpen && (
+                            <div className="quick-actions__in-transit-group-body">
+                              {group.items.map((shipment) => renderInTransitItem(shipment, true))}
+                            </div>
+                          )}
+                        </section>
+                      )
+                    })
+                  })()}
                 </div>
               </div>
             )}
