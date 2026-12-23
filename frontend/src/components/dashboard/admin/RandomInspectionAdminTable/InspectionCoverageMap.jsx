@@ -27,6 +27,9 @@ const getStatus = (division) => {
   if (!division || total <= 0) return 'empty'
   // Conteos con diferencia sin resolver (p. ej. contaron 0): la percha queda
   // en revision hasta que se apruebe o rechace el ajuste; no pasa a verde.
+  // Percha ya contada que el admin mando a contar otra vez: conserva su
+  // porcentaje y queda en revision hasta que terminen el recuento.
+  if (division?.en_recuento) return 'review'
   if (Number(division?.en_revision || 0) > 0) return 'review'
   if (contados >= total) {
     // Contada hace mucho: a los 6 meses pasa a morado y al año a rojo
