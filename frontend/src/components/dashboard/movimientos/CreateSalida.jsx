@@ -3622,7 +3622,34 @@ function CreateSalida({
       }
 
       void borrador.clear()
-      onCreated?.(data)
+      // Aviso: productos que esta salida dejo en 0 en la ubicacion principal
+      // (con stock en la bodega). Si falla no importa: la salida ya se creo.
+      let restockAlert = null
+      try {
+        const productoIds = [...new Set(details.map((detail) => Number(detail.productoId)).filter(Boolean))]
+        if (productoIds.length && formData.sucursalId) {
+          const restockRes = await authFetch(
+            `${API_URL}/inventario/inventario/restock-tras-salida/?sucursal_id=${encodeURIComponent(
+              String(formData.sucursalId)
+            )}&producto_ids=${productoIds.join(',')}`,
+            {},
+            token
+          )
+          if (restockRes.ok) {
+            const restockData = await restockRes.json().catch(() => ({}))
+            if (Array.isArray(restockData?.productos) && restockData.productos.length) {
+              restockAlert = {
+                sucursalId: String(formData.sucursalId),
+                sucursalNombre: selectedSucursalName,
+                productos: restockData.productos,
+              }
+            }
+          }
+        }
+      } catch {
+        restockAlert = null
+      }
+      onCreated?.(data, { restockAlert })
       return true
     } catch (err) {
       notifyError(err.message || 'Ocurrió un error al crear la salida.')

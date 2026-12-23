@@ -1183,6 +1183,45 @@ class InventarioViewSet(viewsets.ModelViewSet):
             if any(payload.get("tiene_stock_bajo") for payload in by_branch.values())
         )
 
+    @action(detail=False, methods=["get"], url_path="restock-tras-salida")
+    def restock_tras_salida(self, request, *args, **kwargs):
+        """Aviso al crear una salida: de estos productos, cuales quedaron en 0
+        en la ubicacion principal de la sucursal pero con stock en otra
+        ubicacion (ej. la bodega), es decir con el ojo rojo de "Restock bodega"."""
+        sucursal_raw = (request.query_params.get("sucursal_id") or "").strip()
+        producto_ids = self._parse_producto_ids_param()
+        if not sucursal_raw.isdigit() or not producto_ids:
+            return Response({"productos": []})
+        sucursal_id = int(sucursal_raw)
+        allowed_branch_ids = get_any_permitted_sucursal_ids(request.user)
+        if allowed_branch_ids is not None and sucursal_id not in allowed_branch_ids:
+            return Response({"productos": []})
+
+        payloads = self._build_branch_location_payloads(set(producto_ids), [sucursal_id])
+        flagged = {}
+        for product_id, by_branch in payloads.items():
+            payload = by_branch.get(sucursal_id) or {}
+            principal = payload.get("principal") or {}
+            if payload.get("tiene_stock_bajo") and int(principal.get("cantidad") or 0) == 0:
+                flagged[int(product_id)] = principal
+        if not flagged:
+            return Response({"productos": []})
+
+        productos = Producto.objects.filter(id__in=flagged.keys()).order_by("codigo")
+        return Response(
+            {
+                "productos": [
+                    {
+                        "id": int(p.id),
+                        "codigo": p.codigo,
+                        "nombre": p.nombre,
+                        "ubicacion": flagged[int(p.id)].get("ubicacion") or "",
+                    }
+                    for p in productos
+                ]
+            }
+        )
+
     def _principal_by_product(self, branch_id):
         """{producto_id: (ubicacion, cantidad)} de la ubicacion principal en la
         sucursal, con la misma regla que la celda de la tabla (solo productos

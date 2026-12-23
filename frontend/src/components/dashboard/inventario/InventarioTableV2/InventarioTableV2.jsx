@@ -140,7 +140,7 @@ const abbreviateBranchName = (name) => {
     .join(' ')
 }
 
-function InventarioTableV2({ token, onSelect, user, moduleActions, permissionIndex, onRequestTraslado, pedidoRapidoBranchIds = null, pedidoRapidoEnInventario = false }) {
+function InventarioTableV2({ token, onSelect, user, moduleActions, permissionIndex, onRequestTraslado, pedidoRapidoBranchIds = null, pedidoRapidoEnInventario = false, pendingRestockSearch = null, onPendingRestockSearchHandled }) {
   const toast = useRef(null)
   // Pedido rapido de quien no tiene Entradas: el pedido se abre aqui mismo.
   const [pedidoRapidoLocal, setPedidoRapidoLocal] = useState(null)
@@ -306,6 +306,7 @@ function InventarioTableV2({ token, onSelect, user, moduleActions, permissionInd
       params.set('restock_bodega', '1')
       addIfPresent('restock_sucursal', criteria?.restock_sucursal)
     }
+    addIfPresent('producto_ids', criteria?.producto_ids)
     if (criteria?.faltan_en_sucursal && criteria?.faltan_sucursal) params.set('faltan_sucursal', String(criteria.faltan_sucursal))
     if (criteria?.sin_precio) params.set('sin_precio', '1')
     if (criteria?.sin_casa) params.set('sin_casa', '1')
@@ -657,6 +658,7 @@ function InventarioTableV2({ token, onSelect, user, moduleActions, permissionInd
     cantidad_max: '',
     restock_bodega: false,
     restock_sucursal: '',
+    producto_ids: '',
     faltan_en_sucursal: false,
     faltan_sucursal: '',
     sin_precio: false,
@@ -816,6 +818,37 @@ function InventarioTableV2({ token, onSelect, user, moduleActions, permissionInd
       globalSearchValue: getPrimeGlobalFilterValue(filters),
     })
   }, [fetchProducts, filters, pageSize, sortField, sortOrder])
+
+  // Desde Salidas: "estos productos quedaron en 0 en la principal" -> abre la
+  // busqueda Restock bodega de esa sucursal, solo con esos productos.
+  const handledRestockKeyRef = useRef('')
+  useEffect(() => {
+    const request = pendingRestockSearch
+    if (!request?.requestKey || handledRestockKeyRef.current === request.requestKey) return
+    handledRestockKeyRef.current = request.requestKey
+    const sucursalId = String(request.sucursalId || '').trim()
+    const nextCriteria = {
+      ...initialSearchCriteria,
+      restock_bodega: true,
+      restock_sucursal: sucursalId,
+      producto_ids: (request.productoIds || []).join(','),
+    }
+    const locationField = `ubicacion_sucursal_${sucursalId}`
+    if (sucursalId && !selectedBranchColumns.includes(locationField)) {
+      setSelectedBranchColumns((prev) => (prev.includes(locationField) ? prev : [...prev, locationField]))
+    }
+    setSearchCriteria(nextCriteria)
+    lastSearchRef.current = nextCriteria
+    onPendingRestockSearchHandled?.()
+    if (didInitialSearchRef.current) {
+      setIsRefreshing(true)
+      fetchProducts(nextCriteria, 1, pageSize, {
+        tableFilters: filters,
+        tableSortField: sortField,
+        tableSortOrder: sortOrder,
+      })
+    }
+  }, [pendingRestockSearch]) // eslint-disable-line react-hooks/exhaustive-deps
 
 
   // ---------------- Row selection (Prime) ----------------

@@ -248,6 +248,15 @@ function Workspace({
     setPendingTrasladoPrefill({ ...prefill, sucursalId, requestKey: `${Date.now()}` })
   }, [onSelectTab, permissionIndex, moduleScopeAccessIndex, isAdministrator, movementBranchSelection])
 
+  // Salidas -> Inventario: aviso "quedaron en 0 en la bodega principal" abre
+  // la busqueda Restock bodega solo con esos productos.
+  const [pendingRestockSearch, setPendingRestockSearch] = useState(null)
+  const canOpenInventario = labelHasAccess('Inventario', permissionIndex, undefined, moduleScopeAccessIndex, isAdministrator)
+  const handleOpenInventarioRestock = useCallback((request) => {
+    onSelectTab?.('Inventario')
+    setPendingRestockSearch({ ...request, requestKey: `${Date.now()}` })
+  }, [onSelectTab])
+
   const showWelcome = !activeItem
   const farewellTitle = `Hasta luego, ${username}.`
 
@@ -709,6 +718,9 @@ function Workspace({
         }
         pendingTransferEntradaRequest={tab === 'Entradas' ? pendingTransferEntradaRequest : null}
         pendingCompraLocalPrefill={tab === 'Entradas' ? pendingCompraLocalPrefill : null}
+        pendingRestockSearch={tab === 'Inventario' ? pendingRestockSearch : null}
+        onPendingRestockSearchHandled={tab === 'Inventario' ? () => setPendingRestockSearch(null) : undefined}
+        onOpenInventarioRestock={tab === 'Salidas' && canOpenInventario ? handleOpenInventarioRestock : undefined}
         pendingTrasladoPrefill={tab === 'Entradas' ? pendingTrasladoPrefill : null}
         onPendingTrasladoPrefillHandled={
           tab === 'Entradas' ? () => setPendingTrasladoPrefill(null) : undefined
