@@ -3256,10 +3256,11 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
   margin-right: 8px;
 }
 
-/* Ubicaciones a todo el ancho, con Esperado / Contado / Diferencia debajo
-   de cada una. */
+/* La tablita de ubicaciones (Esperado / Contado / Diferencia) va a la derecha
+   del codigo; en pantallas angostas baja debajo. */
 .inspection-admin__verify-head > .inspection-admin__verify-places {
-  flex: 1 1 100%;
+  flex: 1 1 460px;
+  max-width: 640px;
 }
 
 /* Tablita compacta: ubicacion, esperado, contado y diferencia. */
