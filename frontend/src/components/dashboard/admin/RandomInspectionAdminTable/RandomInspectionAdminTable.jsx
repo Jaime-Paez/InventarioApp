@@ -3728,7 +3728,17 @@ function RandomInspectionAdminTable({
                                       <small>Ubicación agregada: se suma aquí</small>
                                     </span>
                                     <div className="inspection-admin__verify-extra-qty">
-                                      <strong>{extra.cantidad}</strong>
+                                      <input
+                                        type="text"
+                                        inputMode="numeric"
+                                        aria-label="Cantidad"
+                                        value={extra.cantidad ?? ''}
+                                        onChange={(event) => {
+                                          const value = String(event.target.value || '').replace(/\D+/g, '').slice(0, 5)
+                                          patchDraft({ extras: extras.map((candidate) => (String(candidate.id) === String(extra.id) ? { ...candidate, cantidad: value } : candidate)) })
+                                        }}
+                                        disabled={busy}
+                                      />
                                       <button
                                         type="button"
                                         className="inspection-admin__dialog-close"
@@ -3806,11 +3816,11 @@ function RandomInspectionAdminTable({
                                     />
                                     </div>
                                       <div className="inspection-admin__verify-add-actions">
-                                        <button type="button" className="inspection-admin__ubicar-all" onClick={addExtra} disabled={busy || !canAdd}>
-                                          Agregar
-                                        </button>
                                         <button type="button" className="inspection-admin__action" onClick={() => patchDraft({ addOpen: false, addBodega: '', addDivision: '', addSub: '', addCantidad: '' })} disabled={busy}>
                                           Cancelar
+                                        </button>
+                                        <button type="button" className="inspection-admin__ubicar-all" onClick={addExtra} disabled={busy || !canAdd}>
+                                          Agregar
                                         </button>
                                       </div>
                                   </div>
