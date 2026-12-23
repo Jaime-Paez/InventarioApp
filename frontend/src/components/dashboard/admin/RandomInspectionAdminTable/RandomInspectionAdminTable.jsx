@@ -3725,7 +3725,12 @@ function RandomInspectionAdminTable({
                                   <div key={`extra-${itemId}-${extra.id}`} className="inspection-admin__verify-location-field inspection-admin__verify-location-field--extra">
                                     <span>
                                       {renderLocationPicker(`extra-${extra.id}`, extra.id, (newId) => changeExtraLocation(extra.id, newId))}
-                                      <small>Ubicación agregada: se suma aquí</small>
+                                    </span>
+                                    <span className="inspection-admin__info inspection-admin__extra-info" tabIndex={0} aria-label="Más información">
+                                      <i className="pi pi-info-circle" aria-hidden="true" />
+                                      <span className="inspection-admin__info-card" role="tooltip">
+                                        Ubicación agregada: la cantidad se suma en esta ubicación. El total confirmado la incluye.
+                                      </span>
                                     </span>
                                     <div className="inspection-admin__verify-extra-qty">
                                       <input

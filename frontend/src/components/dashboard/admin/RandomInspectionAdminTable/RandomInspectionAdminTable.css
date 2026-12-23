@@ -3466,3 +3466,30 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
   border-radius: 8px;
   padding: 0 8px;
 }
+
+/* Ubicacion agregada: tarjeta amarilla con icono de informacion (en vez de
+   texto debajo). */
+.inspection-admin__verify-locations .inspection-admin__verify-location-field--extra {
+  grid-template-columns: minmax(0, 1fr) 20px 84px 28px;
+  background: #fff8e1;
+  border-color: #e0b34a;
+}
+
+.quick-actions__inspection-overlay.dark .inspection-admin__verify-locations .inspection-admin__verify-location-field--extra {
+  background: rgba(234, 179, 8, 0.14);
+  border-color: rgba(234, 179, 8, 0.55);
+}
+
+.inspection-admin__extra-info {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #92400e;
+  cursor: help;
+}
+
+.inspection-admin__extra-info .inspection-admin__info-card {
+  right: -40px;
+  color: #1f2937;
+}
