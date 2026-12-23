@@ -352,6 +352,21 @@
   vertical-align: middle;
 }
 
+.quick-actions__in-transit-group.has-urgente {
+  border-color: #d97706;
+  border-width: 2px;
+}
+
+.quick-actions__in-transit-group.has-urgente:not(.is-open) > .quick-actions__in-transit-group-head {
+  background: #fffbeb;
+  color: #1f2937;
+}
+
+.quick-actions__in-transit-group-urgent {
+  margin-left: 0;
+  white-space: nowrap;
+}
+
 .quick-actions__receive-locations-blocker {
   margin-bottom: 10px;
 }

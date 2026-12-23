@@ -6914,10 +6914,11 @@ function QuickActions({
                       const senders = [...new Set(
                         group.items.map((item) => String(item?.sucursal_proveedora || '').trim()).filter(Boolean)
                       )]
+                      const urgentCount = group.items.filter((s) => s?.urgente || s?.reminder?.context?.urgente).length
                       return (
                         <section
                           key={`in-transit-group-${group.key}`}
-                          className={`quick-actions__in-transit-group${isOpen ? ' is-open' : ''}`}
+                          className={`quick-actions__in-transit-group${isOpen ? ' is-open' : ''}${urgentCount ? ' has-urgente' : ''}`}
                         >
                           <button
                             type="button"
@@ -6929,6 +6930,11 @@ function QuickActions({
                               <strong>{group.name}</strong>
                               {senders.length > 0 && <small>Envían: {senders.join(', ')}</small>}
                             </span>
+                            {urgentCount > 0 && (
+                              <span className="quick-actions__in-transit-urgent-badge quick-actions__in-transit-group-urgent">
+                                {urgentCount === 1 ? '1 URGENTE' : `${urgentCount} URGENTES`}
+                              </span>
+                            )}
                             <span className="quick-actions__in-transit-group-count">{group.items.length}</span>
                             <i className={`pi ${isOpen ? 'pi-chevron-up' : 'pi-chevron-down'}`} aria-hidden="true" />
                           </button>
