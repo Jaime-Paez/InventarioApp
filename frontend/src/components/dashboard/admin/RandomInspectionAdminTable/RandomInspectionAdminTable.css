@@ -3358,3 +3358,60 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
   height: 32px;
   min-width: 32px;
 }
+
+/* Verificacion: controles compactos (como en Inventario): dropdowns, cantidad
+   y botones mas chicos. */
+.inspection-admin__verify-locations .inspection-admin__verify-location-field {
+  grid-template-columns: minmax(0, 1fr) 84px 28px;
+  gap: 8px;
+  padding: 8px 10px;
+}
+
+.inspection-admin__verify-locations .inspection-admin__verify-location-field input,
+.inspection-admin__verify-locations .inspection-admin__verify-location-field--add .inspection-admin__verify-add-side input,
+.inspection-admin__verify-locations .quick-actions__receive-location-row--review .quick-actions__receive-dropdown-trigger,
+.inspection-admin__verify-locations .inspection-admin__verify-location-field--add .inspection-admin__verify-add-actions > button,
+.inspection-admin__verify-locations .inspection-admin__add-location-btn {
+  height: 32px;
+  min-height: 32px;
+  max-height: 32px;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.inspection-admin__verify-locations .inspection-admin__verify-location-field input,
+.inspection-admin__verify-locations .inspection-admin__verify-location-field--add .inspection-admin__verify-add-side input {
+  font-size: 0.85rem;
+  padding: 0 8px;
+}
+
+.inspection-admin__verify-locations .quick-actions__receive-location-row--review .quick-actions__receive-dropdown-trigger span {
+  font-size: 0.82rem;
+}
+
+.inspection-admin__verify-locations .quick-actions__receive-location-row--review {
+  gap: 8px;
+}
+
+.inspection-admin__verify-locations .inspection-admin__verify-location-field--add {
+  grid-template-columns: minmax(0, 1fr) 84px;
+}
+
+.inspection-admin__verify-locations .inspection-admin__verify-location-field--add .inspection-admin__verify-add-actions > button {
+  min-width: 84px;
+  padding: 0 12px;
+}
+
+.inspection-admin__verify-locations .inspection-admin__verify-location-field .inspection-admin__dialog-close,
+.inspection-admin__verify-locations .inspection-admin__verify-location-field .inspection-admin__verify-remove-original {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+}
+
+.inspection-admin__verify-locations .inspection-admin__verify-location-field--extra .inspection-admin__verify-extra-qty > strong {
+  font-size: 0.9rem;
+}
