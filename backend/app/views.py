@@ -1744,6 +1744,24 @@ def _serialize_random_inspection_item(item, *, hide_expected=False, live_expecte
     equivalents = location_payload.get("equivalentes", []) or []
     expected = int(item.cantidad_esperada or 0) if live_expected is None else int(live_expected)
     conteo_ubicaciones = item.conteo_ubicaciones if isinstance(item.conteo_ubicaciones, list) else []
+    if (
+        locations
+        and str(item.estado_revision or "").strip() == InspeccionAleatoriaItem.EstadosRevision.PENDIENTE
+    ):
+        # Borrador de un conteo pendiente: las ubicaciones que ya no son del
+        # producto (alguien lo cambio en Inventario) salen del conteo; las
+        # nuevas aparecen solas porque las ubicaciones se leen en vivo.
+        live_ids = {
+            _normalize_int(location.get("subdivision_id"), 0)
+            for location in locations
+            if isinstance(location, dict)
+        }
+        conteo_ubicaciones = [
+            entry
+            for entry in conteo_ubicaciones
+            if not isinstance(entry, dict)
+            or _normalize_int(entry.get("subdivision_id"), 0) in live_ids
+        ]
     if hide_expected:
         # Conteo a ciegas: hasta que el revisor termina el primer conteo no se
         # le manda ninguna cantidad del sistema (ni total ni por ubicacion).
@@ -1965,8 +1983,8 @@ def _attach_random_inspection_locations(items, *, division_id=None, subdivision_
         )
 
     # Reconteos: las ubicaciones donde los conteos anteriores encontraron el
-    # producto (aunque el sistema no lo tenga ahi) se vuelven a pedir. Si no,
-    # lo encontrado en una ubicacion nueva se perdia al mandar a reconteo.
+    # producto (aunque el sistema no lo tenga ahi) se vuelven a pedir, salvo si
+    # el inventario ya lo tiene acomodado en otra ubicacion sin stock.
     previous_found = _previous_count_found_subdivisions(inspection_items)
 
     equivalents_map = _inspection_equivalents(target_keys)
@@ -1975,7 +1993,11 @@ def _attach_random_inspection_locations(items, *, division_id=None, subdivision_
         key = (int(item.sucursal_id), int(item.producto_id))
         locations = list(stocked_map.get(key) or empty_map.get(key, []))
         known_ids = {location.get("subdivision_id") for location in locations}
-        for found in previous_found.get(int(item.id), []):
+        # Sin stock en el sistema pero con ubicacion asignada en el inventario
+        # (aunque este en 0): esa es la verdad, un administrador ya lo acomodo
+        # ahi y no se vuelve a pedir donde se encontro antes.
+        ya_acomodado = not stocked_map.get(key) and bool(empty_map.get(key))
+        for found in ([] if ya_acomodado else previous_found.get(int(item.id), [])):
             if found["subdivision_id"] in known_ids:
                 continue
             known_ids.add(found["subdivision_id"])

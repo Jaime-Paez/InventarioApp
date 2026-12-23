@@ -85,3 +85,37 @@ class ReconteoUbicacionNuevaTests(InspeccionAleatoriaBaseTestCase):
         self.assertIsNone(recount)
         self.assertIsNotNone(error)
         self.assertEqual(error.status_code, 400)
+
+    def test_reconteo_solo_pide_la_ubicacion_del_inventario_si_ya_esta_acomodado(self):
+        """Sin stock pero con ubicacion en el inventario (un admin ya lo
+        acomodo): el reconteo no pide donde se encontro antes."""
+        from inventario.models import Inventario
+
+        inspeccion = self._crear_inspeccion()
+        item = inspeccion.items.get()
+        item.conteo_ubicaciones = [
+            {"subdivision_id": self.sub_b.id, "cantidad_contada": 2, "cantidad_sistema": 0},
+        ]
+        item.save()
+        Inventario.objects.filter(producto=self.producto, subdivision=self.sub_a).update(cantidad=0)
+        nuevo = InspeccionAleatoriaItem.objects.get(pk=item.pk)
+        nuevo.reconteo_de_id = item.pk
+        app_views._attach_random_inspection_locations([nuevo])
+        ids = [u["subdivision_id"] for u in nuevo._inspection_location_payload["ubicaciones_bodega"]]
+        self.assertEqual(ids, [self.sub_a.id])
+
+    def test_el_borrador_pendiente_descarta_ubicaciones_que_ya_no_son_del_producto(self):
+        inspeccion = self._crear_inspeccion()
+        item = inspeccion.items.get()
+        item.conteo_ubicaciones = [
+            {"subdivision_id": self.sub_a.id, "cantidad_contada": None},
+            {"subdivision_id": self.sub_b.id, "cantidad_contada": 2},
+        ]
+        item.save()
+        item = InspeccionAleatoriaItem.objects.get(pk=item.pk)
+        item._inspection_location_payload = {
+            "ubicaciones_bodega": [{"subdivision_id": self.sub_a.id, "label": "A", "cantidad": 10}],
+        }
+        data = app_views._serialize_random_inspection_item(item)
+        ids = [entry["subdivision_id"] for entry in data["conteo_ubicaciones"]]
+        self.assertEqual(ids, [self.sub_a.id])
