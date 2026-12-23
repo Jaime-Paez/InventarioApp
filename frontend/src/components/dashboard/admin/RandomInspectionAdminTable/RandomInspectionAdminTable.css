@@ -2310,9 +2310,9 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 24px;
-  height: 24px;
-  padding: 0 4px;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 5px;
   border-radius: 999px;
   border: 2px solid var(--color-primary);
   background: transparent;
@@ -2324,7 +2324,7 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
 .inspection-admin__recount-dots > i > b {
   position: relative;
   z-index: 1;
-  font-size: 0.68rem;
+  font-size: 0.9rem;
   font-weight: 800;
   line-height: 1;
   color: #fff;
