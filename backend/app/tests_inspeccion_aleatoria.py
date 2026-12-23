@@ -594,6 +594,9 @@ class InspeccionPorListaTests(InspeccionAleatoriaBaseTestCase):
         self.assertEqual(response.status_code, 200, response.data)
         inspection = InspeccionAleatoriaDiaria.objects.get(pk=response.data["inspeccion_id"])
         self.assertEqual(inspection.columnas_origen, [self.division.id])
+        self.assertEqual(
+            app_views._inspection_display_name(inspection), "Columna Principal / Percha A"
+        )
 
         # P-2 ya estaba en la columna y no se mando: entra al abrir la revision.
         detail = self.revisor_client.get(f"{BASE_URL}/{inspection.id}/")

@@ -4496,6 +4496,9 @@ def _sync_division_inspection_items(inspection_id):
         inspection = _lock_random_inspection(inspection_id)
         if inspection is None or not _is_random_inspection_pending(inspection):
             return False
+        # Un reconteo nunca suma ni quita productos solo: se cuenta lo que se pidio.
+        if _normalize_text(getattr(inspection, "nota_general", "")).startswith(RECOUNT_ORIGIN_PREFIX):
+            return False
         columnas = [
             int(value)
             for value in (inspection.columnas_origen or [])
@@ -7571,6 +7574,20 @@ def _inspection_display_name(inspection):
             return origin[:120]
         if int(getattr(inspection, "total_items", 0) or 0) == 1 and origin and inspection.estado == InspeccionAleatoriaDiaria.Estados.COMPLETADA:
             return f"Conteo: {origin}"[:120]
+        # Mandada por ubicaciones (desde el mapa): se muestra como columnas, no
+        # como lista de productos sueltos.
+        columnas = [value for value in (getattr(inspection, "columnas_origen", None) or []) if value]
+        if columnas:
+            divisions = list(
+                Division.objects.filter(pk__in=columnas).select_related("bodega").order_by("nombre")
+            )
+            if divisions:
+                bodega = _normalize_text(getattr(divisions[0].bodega, "nombre", ""))
+                names = ", ".join(_normalize_text(division.nombre) for division in divisions)
+                label = ("Columna " if len(divisions) == 1 else "Columnas ") + (
+                    f"{bodega} / {names}" if bodega else names
+                )
+                return label[:120]
         return "Lista de productos"
     return "Revision aleatoria"
 
