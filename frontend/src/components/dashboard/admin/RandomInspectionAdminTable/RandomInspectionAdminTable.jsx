@@ -1,3 +1,4 @@
+import { isPhoneViewport } from '../../../../utils/viewport'
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronLeft, ChevronRight, Loader2, Map as MapIcon, PackageCheck, Pencil, RefreshCw, Send, Settings, Trash2, Wrench, X } from 'lucide-react'
@@ -2759,7 +2760,13 @@ function RandomInspectionAdminTable({
               const state = REVISION_STATES[revision?.estado_revision] || REVISION_STATES.revisada
               return `p-selectable-row${state.row ? ` transfer-issues-row--${state.row}` : ''}`
             }}
+            // Doble clic abre la revision (en el telefono basta un toque).
             onRowClick={(event) => {
+              if (!isPhoneViewport()) return
+              if (event.originalEvent?.target?.closest?.('button')) return
+              setExpandedRevisionId(normalizeId(event.data?.id))
+            }}
+            onRowDoubleClick={(event) => {
               if (event.originalEvent?.target?.closest?.('button')) return
               setExpandedRevisionId(normalizeId(event.data?.id))
             }}
