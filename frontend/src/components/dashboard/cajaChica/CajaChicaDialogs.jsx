@@ -196,22 +196,23 @@ export function MovimientoDialog({ open, tipo, caja, categorias, movimiento, tok
       )}
       <label className="create-user__field">
         <span>{realTipo === 'anticipo' ? 'Para qué es' : 'Descripción'}</span>
-        <textarea rows={2} style={{ minHeight: 76, height: 76 }} value={form.descripcion} onChange={(event) => setForm((prev) => ({ ...prev, descripcion: event.target.value }))} disabled={busy} />
+        <textarea rows={1} style={{ minHeight: 0, resize: 'vertical' }} value={form.descripcion} onChange={(event) => setForm((prev) => ({ ...prev, descripcion: event.target.value }))} disabled={busy} />
       </label>
-      <label className="create-user__field">
+      <div className="create-user__field">
         <span>{realTipo === 'anticipo' ? 'Se entrega a' : realTipo === 'ingreso' ? 'Quién entrega' : 'Pagado a'}</span>
-        <input
-          className="taller-input"
-          list="caja-chica-beneficiarios"
-          autoComplete="off"
-          value={form.beneficiario}
-          onChange={(event) => setForm((prev) => ({ ...prev, beneficiario: event.target.value }))}
+        <CascadeDropdown
+          allowCustom
+          placeholder="Elige o escribe..."
+          searchPlaceholder="Buscar o escribir un nombre nuevo"
+          options={beneficiarios.map((nombre) => ({ id: nombre, nombre }))}
+          valueId={form.beneficiario}
+          selectedLabel={form.beneficiario}
+          getOptionLabel={(o) => o.nombre}
+          emptyMessage="Aún no hay nombres guardados: escribe uno."
+          onSelect={(o) => setForm((prev) => ({ ...prev, beneficiario: String(o.id) }))}
           disabled={busy}
         />
-        <datalist id="caja-chica-beneficiarios">
-          {beneficiarios.map((nombre) => <option key={nombre} value={nombre} />)}
-        </datalist>
-      </label>
+      </div>
       {realTipo === 'gasto' && <ComprobanteFields form={form} setForm={setForm} disabled={busy} />}
       {requiereAprobacion && (
         <BlockerNotice

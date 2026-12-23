@@ -23,7 +23,9 @@ const normalizeForSearch = (value) =>
 // mismo debounce): se llama al abrir y con cada texto, y `options` son los
 // resultados que devuelve. `loading` muestra "Buscando..." y
 // `selectedLabel` el nombre de lo elegido aunque ya no este en los resultados.
-export default function CascadeDropdown({ placeholder, searchPlaceholder, options, valueId, onSelect, disabled, getOptionLabel, emptyMessage, onSearch, loading, selectedLabel }) {
+// `allowCustom`: lo escrito en el buscador que no esta en la lista se puede usar
+// como valor nuevo ("Usar «texto»"): onSelect recibe {id: texto, custom: true}.
+export default function CascadeDropdown({ placeholder, searchPlaceholder, options, valueId, onSelect, disabled, getOptionLabel, emptyMessage, onSearch, loading, selectedLabel, allowCustom = false }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [debouncedQuery, setDebouncedQuery] = useState('')
@@ -127,8 +129,29 @@ export default function CascadeDropdown({ placeholder, searchPlaceholder, option
           </div>
           <div className="create-user__dropdown-results">
             {loading && <small className="muted">Buscando...</small>}
-            {!loading && !filtered.length && (
+            {allowCustom && query.trim() && !options.some((o) => normalizeForSearch(getOptionLabel(o)) === normalizeForSearch(query)) && (
+              <button
+                type="button"
+                className="create-user__result-option"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={(event) => {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  onSelect({ id: query.trim(), custom: true })
+                  setOpen(false)
+                  setQuery('')
+                }}
+              >
+                <div className="create-user__result-info">
+                  <strong>{`Usar «${query.trim()}»`}</strong>
+                </div>
+              </button>
+            )}
+            {!loading && !filtered.length && !allowCustom && (
               <small className="muted">{!options.length && emptyMessage ? emptyMessage : 'Sin resultados.'}</small>
+            )}
+            {!loading && !filtered.length && allowCustom && !query.trim() && (
+              <small className="muted">{emptyMessage || 'Aún no hay nombres guardados: escribe uno.'}</small>
             )}
             {filtered.map((option) => (
               <button
