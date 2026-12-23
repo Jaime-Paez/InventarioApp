@@ -214,7 +214,7 @@ function Sidebar({
                 >
                   <Icon />
                   <span>{item.label}</span>
-                  {(isActive || childActive || hasOpenTab || hasOpenChild) && (
+                  {(isActive || childActive || hasOpenTab || hasOpenChild || hasPendingAlert) && (
                     <span className="sidebar__bullet" aria-hidden />
                   )}
                 </button>
