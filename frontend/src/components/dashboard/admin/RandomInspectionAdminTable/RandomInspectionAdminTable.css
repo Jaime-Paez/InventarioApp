@@ -2310,6 +2310,7 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  font-style: normal;
   min-width: 30px;
   height: 30px;
   padding: 0 5px;
@@ -2328,6 +2329,7 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
   font-weight: 800;
   line-height: 1;
   color: #fff;
+  font-style: normal;
 }
 
 .inspection-admin__recount-dots > i.is-on {
