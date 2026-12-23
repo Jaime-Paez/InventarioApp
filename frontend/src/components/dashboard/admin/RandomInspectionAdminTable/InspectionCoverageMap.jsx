@@ -117,6 +117,7 @@ function InspectionCoverageMap({ sucursal, token, darkMode, onClose, reviewers =
   const [missingReviewerId, setMissingReviewerId] = useState('')
   const [sendingMissing, setSendingMissing] = useState(false)
   const [sentMissingMessage, setSentMissingMessage] = useState('')
+  const [sendScope, setSendScope] = useState('missing')
   const [query, setQuery] = useState('')
   const [showResults, setShowResults] = useState(false)
   const [focusKey, setFocusKey] = useState('')
@@ -321,6 +322,23 @@ function InspectionCoverageMap({ sucursal, token, darkMode, onClose, reviewers =
     return Array.from(ids)
   }, [selectedDivisions])
 
+  // Todo lo que tiene stock en las perchas elegidas (contado o no): permite
+  // volver a mandar a contar una percha aunque ya este al 100%.
+  const allProductIds = useMemo(() => {
+    const ids = new Set()
+    selectedDivisions.forEach((division) => {
+      ;(division.subdivisiones || []).forEach((subdivision) => {
+        ;[...(subdivision.pendientes || []), ...(subdivision.contados_lista || [])].forEach((product) => {
+          if (product?.producto_id) ids.add(Number(product.producto_id))
+        })
+      })
+    })
+    return Array.from(ids)
+  }, [selectedDivisions])
+  // Sin faltantes solo queda volver a contar todo.
+  const effectiveSendScope = missingProductIds.length > 0 ? sendScope : 'all'
+  const productIdsToSend = effectiveSendScope === 'all' ? allProductIds : missingProductIds
+
   // Al cambiar de perchas se limpia el "Enviado a ..." de la seleccion anterior.
   const selectionKey = selectedDivisionIds.join(',')
   useEffect(() => {
@@ -338,12 +356,12 @@ function InspectionCoverageMap({ sucursal, token, darkMode, onClose, reviewers =
   }, [focusKey, selectionKey])
 
   const handleSendMissing = async () => {
-    if (!onSendMissing || !missingReviewerId || !missingProductIds.length) return
+    if (!onSendMissing || !missingReviewerId || !productIdsToSend.length) return
     setSendingMissing(true)
     const divisionIds = selectedDivisions.map((division) => Number(division.id))
     const ok = await onSendMissing({
       usuarioId: missingReviewerId,
-      productIds: missingProductIds.slice(0, MAX_LIST_PRODUCTS),
+      productIds: productIdsToSend.slice(0, MAX_LIST_PRODUCTS),
       ...(divisionIds.length === 1 ? { divisionId: divisionIds[0] } : { divisionIds }),
     })
     setSendingMissing(false)
@@ -775,9 +793,26 @@ function InspectionCoverageMap({ sucursal, token, darkMode, onClose, reviewers =
                       {`${selectionTotals.contados} de ${selectionTotals.total} contados (${selectionPercent}%)`}
                       {singleDivision?.ultimo_conteo ? ` · Ultimo conteo: ${formatDateTime(singleDivision.ultimo_conteo)}` : ''}
                     </p>
-                    {onSendMissing && missingProductIds.length > 0 && (
+                    {onSendMissing && allProductIds.length > 0 && (
                       <div className="coverage-map__send">
-                        <strong>{`Enviar faltantes a revisar (${missingProductIds.length})`}</strong>
+                        <strong>
+                          {effectiveSendScope === 'all'
+                            ? `Volver a mandar a contar (${allProductIds.length})`
+                            : `Enviar faltantes a revisar (${missingProductIds.length})`}
+                        </strong>
+                        {missingProductIds.length > 0 && allProductIds.length > missingProductIds.length && (
+                          <div className="coverage-map__send-row">
+                            <select
+                              value={sendScope}
+                              onChange={(event) => setSendScope(event.target.value)}
+                              disabled={sendingMissing}
+                              aria-label="Qué enviar"
+                            >
+                              <option value="missing">{`Solo faltantes (${missingProductIds.length})`}</option>
+                              <option value="all">{`Todos, volver a contar (${allProductIds.length})`}</option>
+                            </select>
+                          </div>
+                        )}
                         <div className="coverage-map__send-row">
                           <select
                             value={missingReviewerId}
@@ -806,7 +841,7 @@ function InspectionCoverageMap({ sucursal, token, darkMode, onClose, reviewers =
                         {sentMissingMessage && (
                           <small className="coverage-map__send-ok">{sentMissingMessage}</small>
                         )}
-                        {missingProductIds.length > MAX_LIST_PRODUCTS && (
+                        {productIdsToSend.length > MAX_LIST_PRODUCTS && (
                           <small>{`Se envian los primeros ${MAX_LIST_PRODUCTS}; el resto queda para otra revision.`}</small>
                         )}
                       </div>
