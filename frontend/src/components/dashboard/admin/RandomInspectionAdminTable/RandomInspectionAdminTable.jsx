@@ -3249,51 +3249,62 @@ function RandomInspectionAdminTable({
 
                         <div className="inspection-admin__verify-places">
                           <p className="quick-actions__inspection-stage-kicker inspection-admin__section-title">Ubicaciones</p>
-                          {locations.length ? (
-                            <ul>
-                              {locations.map((location, index) => {
-                                const locationDiff = (
-                                  location?.cantidad_sistema != null &&
-                                  location?.cantidad_contada != null &&
-                                  Number(location.cantidad_sistema) !== Number(location.cantidad_contada)
-                                )
-                                return (
-                                  <li
-                                    key={`verify-location-${itemId}-${index}`}
-                                    className={locationDiff ? 'inspection-admin__verify-diff-row' : undefined}
-                                  >
-                                    <strong>{String(location?.label || '-').trim()}</strong>
-                                    {location?.no_encontrado && !item?.no_encontrado && (
-                                      <span className="inspection-admin__notfound-tag">No lo encontró aquí</span>
-                                    )}
-                                  </li>
-                                )
-                              })}
-                            </ul>
-                          ) : (
-                            <strong>Sin ubicación</strong>
+                          {(() => {
+                            // Tablita: ubicacion + esperado / contado / diferencia. Con una sola
+                            // ubicacion son los totales del producto; con varias, los de cada una
+                            // y una fila de total.
+                            const single = locations.length <= 1
+                            const rows = locations.length
+                              ? locations.map((location) => ({
+                                label: String(location?.label || '-').trim(),
+                                notFound: Boolean(location?.no_encontrado && !item?.no_encontrado),
+                                expected: single ? expectedShown : (location?.cantidad_sistema == null ? null : Number(location.cantidad_sistema)),
+                                counted: single ? reported : (location?.cantidad_contada == null ? null : Number(location.cantidad_contada)),
+                              }))
+                              : [{ label: 'Sin ubicación', notFound: false, expected: expectedShown, counted: reported }]
+                            const cells = (expectedValue, countedValue) => {
+                              const differs = expectedValue != null && countedValue != null && countedValue !== expectedValue
+                              return (
+                                <>
+                                  <td>{expectedValue == null ? '-' : expectedValue}</td>
+                                  <td className={differs ? 'is-diff' : undefined}>{countedValue == null ? '-' : countedValue}</td>
+                                  <td className={differs ? 'is-diff' : undefined}>
+                                    {expectedValue == null || countedValue == null ? '-' : formatSignedInteger(countedValue - expectedValue)}
+                                  </td>
+                                </>
+                              )
+                            }
+                            return (
+                              <table className="inspection-admin__verify-table">
+                                <thead>
+                                  <tr><th>Ubicación</th><th>Esperado</th><th>Contado</th><th>Diferencia</th></tr>
+                                </thead>
+                                <tbody>
+                                  {rows.map((row, index) => (
+                                    <tr key={`verify-location-${itemId}-${index}`}>
+                                      <td>
+                                        <strong>{row.label}</strong>
+                                        {row.notFound && <span className="inspection-admin__notfound-tag">No lo encontró aquí</span>}
+                                      </td>
+                                      {cells(row.expected, row.counted)}
+                                    </tr>
+                                  ))}
+                                  {!single && (
+                                    <tr className="is-total">
+                                      <td>Total</td>
+                                      {cells(expectedShown, reported)}
+                                    </tr>
+                                  )}
+                                </tbody>
+                              </table>
+                            )
+                          })()}
+                          {firstCount != null && reported != null && firstCount !== reported && (
+                            <span className="quick-actions__inspection-summary-badge is-mismatch">
+                              {`Primer conteo: ${firstCount}`}
+                            </span>
                           )}
                         </div>
-                      </div>
-
-                      <div className="quick-actions__inspection-summary-row">
-                        <div>
-                          <small>Esperado</small>
-                          <strong>{expectedShown}</strong>
-                        </div>
-                        <div className={reported != null && reported !== expectedShown ? 'inspection-admin__verify-diff' : undefined}>
-                          <small>Contado</small>
-                          <strong>{reported == null ? '-' : reported}</strong>
-                        </div>
-                        <div className={reported != null && reported !== expectedShown ? 'inspection-admin__verify-diff' : undefined}>
-                          <small>Diferencia</small>
-                          <strong>{reported == null ? '-' : formatSignedInteger(reported - expectedShown)}</strong>
-                        </div>
-                        {firstCount != null && reported != null && firstCount !== reported ? (
-                          <span className="quick-actions__inspection-summary-badge is-mismatch">
-                            {`Primer conteo: ${firstCount}`}
-                          </span>
-                        ) : <span />}
                       </div>
 
                       {!!String(item?.observacion || '').trim() && (
@@ -3618,7 +3629,7 @@ function RandomInspectionAdminTable({
                                       <small>Ubicación agregada: se suma aquí</small>
                                     </span>
                                     <div className="inspection-admin__verify-extra-qty">
-                                      <strong>{`+${extra.cantidad}`}</strong>
+                                      <strong>{extra.cantidad}</strong>
                                       <button
                                         type="button"
                                         className="inspection-admin__dialog-close"

@@ -3255,3 +3255,105 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
 .inspection-admin__verify-places li > * {
   margin-right: 8px;
 }
+
+/* Ubicaciones a todo el ancho, con Esperado / Contado / Diferencia debajo
+   de cada una. */
+.inspection-admin__verify-head > .inspection-admin__verify-places {
+  flex: 1 1 100%;
+}
+
+/* Tablita compacta: ubicacion, esperado, contado y diferencia. */
+.inspection-admin__verify-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.inspection-admin__verify-table th,
+.inspection-admin__verify-table td {
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--color-border);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.inspection-admin__verify-table th {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--color-text-secondary);
+}
+
+.inspection-admin__verify-table th:first-child,
+.inspection-admin__verify-table td:first-child {
+  text-align: left;
+}
+
+.inspection-admin__verify-table td.is-diff {
+  color: #b42318;
+  font-weight: 700;
+}
+
+.inspection-admin__verify-table tr.is-total td {
+  font-weight: 800;
+  border-bottom: 0;
+}
+
+/* Verificacion: ubicaciones confirmadas y formulario "Agregar ubicacion" con
+   los mismos controles (alto, borde, letra) en todas las filas. */
+.inspection-admin__verify-locations .inspection-admin__verify-location-field {
+  grid-template-columns: minmax(0, 1fr) 120px 32px;
+  gap: 10px;
+  padding: 10px 12px;
+}
+
+.inspection-admin__verify-locations .inspection-admin__verify-location-field--extra .inspection-admin__verify-extra-qty {
+  display: contents;
+}
+
+.inspection-admin__verify-locations .inspection-admin__verify-location-field--extra .inspection-admin__verify-extra-qty > strong {
+  text-align: center;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.inspection-admin__verify-locations .inspection-admin__verify-location-field input,
+.inspection-admin__verify-locations .inspection-admin__verify-location-field--add .inspection-admin__verify-add-side input,
+.inspection-admin__verify-locations .quick-actions__receive-location-row--review .quick-actions__receive-dropdown-trigger,
+.inspection-admin__verify-locations .inspection-admin__verify-location-field--add .inspection-admin__verify-add-actions > button {
+  box-sizing: border-box;
+  height: 40px;
+  min-height: 40px;
+  max-height: 40px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.inspection-admin__verify-locations .inspection-admin__verify-location-field input,
+.inspection-admin__verify-locations .inspection-admin__verify-location-field--add .inspection-admin__verify-add-side input {
+  font-size: 1rem;
+  padding: 0 8px;
+}
+
+.inspection-admin__verify-locations .quick-actions__receive-location-row--review .quick-actions__receive-dropdown-trigger span {
+  font-size: 0.9rem;
+}
+
+.inspection-admin__verify-locations .inspection-admin__verify-location-field--add {
+  grid-template-columns: minmax(0, 1fr) 120px;
+  align-items: end;
+}
+
+.inspection-admin__verify-locations .inspection-admin__verify-location-field--add .inspection-admin__verify-add-actions > button {
+  min-width: 110px;
+  padding: 0 16px;
+}
+
+.inspection-admin__verify-locations .inspection-admin__verify-location-field .inspection-admin__dialog-close,
+.inspection-admin__verify-locations .inspection-admin__verify-location-field .inspection-admin__verify-remove-original {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+}
