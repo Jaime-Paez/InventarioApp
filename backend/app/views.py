@@ -2316,6 +2316,7 @@ def _serialize_random_inspection(inspection, *, viewer=None):
         "conteo_revelado": bool(inspection.conteo_revelado),
         "es_por_division": bool(inspection.es_por_division),
         "es_por_lista": bool(inspection.es_por_lista),
+        "columnas_origen": list(inspection.columnas_origen or []),
         "division_id": int(inspection.division_id) if inspection.division_id else None,
         "division_nombre": _normalize_text(getattr(division, "nombre", "")),
         "es_por_subdivision": bool(inspection.es_por_subdivision),
@@ -4485,33 +4486,51 @@ def _sync_division_inspection_items(inspection_id):
       percha se quita: lo cambiaron a otra percha o se acabo (lo que esta en
       0 no se manda a contar).
 
+    Lo mismo vale para una lista mandada desde el mapa con columnas
+    (`columnas_origen`): sigue a todas esas columnas juntas.
+
     Sube `borrador_version` si cambio algo, para que la pantalla abierta lo
     traiga. Devuelve True si hubo cambios.
     """
     with transaction.atomic():
         inspection = _lock_random_inspection(inspection_id)
-        if (
-            inspection is None
-            or not getattr(inspection, "es_por_division", False)
+        if inspection is None or not _is_random_inspection_pending(inspection):
+            return False
+        columnas = [
+            int(value)
+            for value in (inspection.columnas_origen or [])
+            if _normalize_int(value, 0) > 0
+        ] if getattr(inspection, "es_por_lista", False) else []
+        by_columns = bool(columnas)
+        if not by_columns and (
+            not getattr(inspection, "es_por_division", False)
             or getattr(inspection, "es_por_lista", False)
             or not inspection.division_id
-            or not _is_random_inspection_pending(inspection)
         ):
             return False
         scope_subdivision_id = (
-            inspection.subdivision_id if getattr(inspection, "es_por_subdivision", False) else None
+            inspection.subdivision_id
+            if not by_columns and getattr(inspection, "es_por_subdivision", False)
+            else None
         )
         sucursal_id = int(
             inspection.sucursal_id
-            or Division.objects.filter(pk=inspection.division_id)
-            .values_list("bodega__sucursal_id", flat=True)
-            .first()
+            or (
+                Division.objects.filter(pk=inspection.division_id)
+                .values_list("bodega__sucursal_id", flat=True)
+                .first()
+                if inspection.division_id
+                else 0
+            )
             or 0
         )
         if sucursal_id <= 0:
             return False
 
-        scope_rows = Inventario.objects.filter(subdivision__division_id=int(inspection.division_id))
+        if by_columns:
+            scope_rows = Inventario.objects.filter(subdivision__division_id__in=columnas)
+        else:
+            scope_rows = Inventario.objects.filter(subdivision__division_id=int(inspection.division_id))
         if scope_subdivision_id:
             scope_rows = scope_rows.filter(subdivision_id=int(scope_subdivision_id))
         stock_in_scope = {
@@ -4540,13 +4559,28 @@ def _sync_division_inspection_items(inspection_id):
         new_ids = {pid for pid, qty in stock_in_scope.items() if qty > 0 and pid not in listed_ids}
         new_candidates = []
         if new_ids:
-            new_candidates = [
-                candidate
-                for candidate in _collect_division_inspection_candidates(
-                    inspection.division_id, scope_subdivision_id
-                )
-                if int(candidate["producto_id"]) in new_ids
-            ]
+            if by_columns:
+                # Como la lista a mano: lo esperado es el total de la sucursal.
+                branch_stock = {
+                    int(row["producto_id"]): max(0, int(row["total"] or 0))
+                    for row in Inventario.objects.filter(
+                        producto_id__in=sorted(new_ids),
+                        subdivision__division__bodega__sucursal_id=sucursal_id,
+                    ).values("producto_id").annotate(total=Sum("cantidad"))
+                }
+                new_candidates = [
+                    {"producto_id": pid, "cantidad_esperada": branch_stock.get(pid, 0)}
+                    for pid in sorted(new_ids)
+                    if branch_stock.get(pid, 0) > 0
+                ]
+            else:
+                new_candidates = [
+                    candidate
+                    for candidate in _collect_division_inspection_candidates(
+                        inspection.division_id, scope_subdivision_id
+                    )
+                    if int(candidate["producto_id"]) in new_ids
+                ]
 
         if not to_remove and not new_candidates:
             return False
@@ -4554,11 +4588,12 @@ def _sync_division_inspection_items(inspection_id):
         if to_remove:
             InspeccionAleatoriaItem.objects.filter(pk__in=[item.pk for item in to_remove]).delete()
         if new_candidates:
-            new_candidates = _sort_candidates_by_location(
-                new_candidates,
-                division_id=inspection.division_id,
-                subdivision_id=scope_subdivision_id,
-            )
+            if not by_columns:
+                new_candidates = _sort_candidates_by_location(
+                    new_candidates,
+                    division_id=inspection.division_id,
+                    subdivision_id=scope_subdivision_id,
+                )
             InspeccionAleatoriaItem.objects.bulk_create(
                 [
                     _build_random_inspection_item(inspection, candidate, sucursal_id=sucursal_id)
@@ -4582,13 +4617,20 @@ class RandomInspectionVersionAPIView(APIView):
     def get(self, request, inspection_id):
         inspection = (
             InspeccionAleatoriaDiaria.objects.filter(pk=inspection_id)
-            .only("id", "usuario_id", "estado", "borrador_version")
+            .only("id", "usuario_id", "estado", "borrador_version", "columnas_origen")
             .first()
         )
         if inspection is None:
             return Response({"detail": "No se encontro la inspeccion aleatoria."}, status=status.HTTP_404_NOT_FOUND)
         if not _can_access_random_inspection(request.user, inspection):
             return Response({"detail": "No tienes permiso para acceder a esta inspeccion."}, status=status.HTTP_403_FORBIDDEN)
+        # Lista de columnas: sigue al inventario aunque la pantalla ya este abierta.
+        if inspection.columnas_origen and _sync_division_inspection_items(inspection.id):
+            inspection = (
+                InspeccionAleatoriaDiaria.objects.filter(pk=inspection_id)
+                .only("id", "usuario_id", "estado", "borrador_version")
+                .first()
+            )
         return Response(
             {
                 "version": int(inspection.borrador_version or 0),
@@ -8725,6 +8767,25 @@ class RandomInspectionSendListAPIView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        # Columnas (divisiones) de origen cuando se manda desde el mapa: se
+        # guardan para que la revision siga a esas columnas mientras esta pendiente.
+        raw_columns = request.data.get("division_ids")
+        columnas_origen = sorted({
+            value
+            for value in (
+                _normalize_int(raw, 0)
+                for raw in (raw_columns if isinstance(raw_columns, list) else [])
+            )
+            if value > 0
+        })
+        if columnas_origen:
+            columnas_origen = sorted(
+                int(pk)
+                for pk in Division.objects.filter(
+                    pk__in=columnas_origen, bodega__sucursal_id=sucursal_id
+                ).values_list("id", flat=True)
+            )
+
         product_ids = []
         for raw_id in raw_ids:
             product_id = _normalize_int(raw_id, 0)
@@ -8893,6 +8954,7 @@ class RandomInspectionSendListAPIView(APIView):
                 usuario=user,
                 sucursal_id=sucursal_id,
                 es_por_lista=True,
+                columnas_origen=columnas_origen or None,
                 fecha_programada=scheduled_date,
                 estado=InspeccionAleatoriaDiaria.Estados.PENDIENTE,
                 total_items=len(product_ids),

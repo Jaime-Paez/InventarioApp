@@ -585,6 +585,42 @@ class InspeccionPorListaTests(InspeccionAleatoriaBaseTestCase):
         self.assertEqual(response.status_code, 200, response.data)
         self.assertEqual(self._diferencias(inspection), 1)
 
+    def test_lista_de_columnas_sigue_al_inventario_de_esas_columnas(self):
+        # Mandada desde el mapa con sus columnas: guarda el origen; lo que
+        # ubican en la columna entra y lo que quitan (sin tocar) sale.
+        response = self._enviar_lista(
+            producto_ids=[self.producto.id], division_ids=[self.division.id, 999999]
+        )
+        self.assertEqual(response.status_code, 200, response.data)
+        inspection = InspeccionAleatoriaDiaria.objects.get(pk=response.data["inspeccion_id"])
+        self.assertEqual(inspection.columnas_origen, [self.division.id])
+
+        # P-2 ya estaba en la columna y no se mando: entra al abrir la revision.
+        detail = self.revisor_client.get(f"{BASE_URL}/{inspection.id}/")
+        self.assertEqual(detail.status_code, 200, detail.data)
+        self.assertEqual(
+            {item.producto_id for item in inspection.items.all()},
+            {self.producto.id, self.producto_2.id},
+        )
+        # Un producto ubicado en OTRA columna no entra.
+        otro = Producto.objects.create(codigo="P-3", nombre="Bujia", precio=Decimal("3"))
+        Inventario.objects.create(producto=otro, subdivision=self.sub_b, cantidad=2)
+        # Quitar P-2 de la columna (sin conteo) lo saca de la revision.
+        self.inv_2.cantidad = 0
+        self.inv_2.save()
+        version = self.revisor_client.get(f"{BASE_URL}/{inspection.id}/version/")
+        self.assertEqual(version.status_code, 200)
+        self.assertEqual({item.producto_id for item in inspection.items.all()}, {self.producto.id})
+        inspection.refresh_from_db()
+        self.assertEqual(inspection.total_items, 1)
+
+    def test_lista_a_mano_no_se_mueve_sola(self):
+        response = self._enviar_lista(producto_ids=[self.producto.id])
+        inspection = InspeccionAleatoriaDiaria.objects.get(pk=response.data["inspeccion_id"])
+        self.assertIsNone(inspection.columnas_origen)
+        self.revisor_client.get(f"{BASE_URL}/{inspection.id}/")
+        self.assertEqual({item.producto_id for item in inspection.items.all()}, {self.producto.id})
+
     def test_la_misma_lista_repetida_no_crea_otra_inspeccion(self):
         # Doble click en "Enviar lista": antes se creaban 2 o 3 iguales.
         primera = self._enviar_lista(producto_ids=[self.producto.id, self.producto_2.id])

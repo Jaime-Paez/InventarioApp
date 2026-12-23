@@ -147,6 +147,11 @@ class InspeccionAleatoriaDiaria(models.Model):
     # Lista de productos elegida a mano por el admin (enviar-lista). No es
     # unica por dia: se pueden mandar varias listas al mismo revisor.
     es_por_lista = models.BooleanField(default=False, db_default=False)
+    # Lista mandada desde el mapa escogiendo columnas (divisiones): ids de las
+    # divisiones de origen. Mientras la revision siga pendiente, la lista sigue
+    # al inventario de esas columnas (entra lo que ubican, sale lo que quitan).
+    # Null/vacio = lista a mano, que no se mueve sola.
+    columnas_origen = models.JSONField(null=True, blank=True, default=None)
     division = models.ForeignKey(
         "inventario.Division",
         on_delete=models.SET_NULL,
