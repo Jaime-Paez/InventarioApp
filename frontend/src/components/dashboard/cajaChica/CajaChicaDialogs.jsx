@@ -77,6 +77,7 @@ export function MovimientoDialog({ open, tipo, caja, categorias, movimiento, tok
   const [error, setError] = useState('')
   // Nombres ya escritos antes (Pagado a...): se ofrecen para volver a elegirlos.
   const [beneficiarios, setBeneficiarios] = useState([])
+  const [descripciones, setDescripciones] = useState([])
 
   useEffect(() => {
     if (!open || !token) return undefined
@@ -84,7 +85,11 @@ export function MovimientoDialog({ open, tipo, caja, categorias, movimiento, tok
     const tipoActual = movimiento?.tipo || tipo
     authFetch(`${API_URL}/caja-chica/movimientos/beneficiarios/?tipo=${encodeURIComponent(tipoActual || '')}`, {}, token)
       .then((response) => (response.ok ? response.json() : { beneficiarios: [] }))
-      .then((data) => { if (!cancelled) setBeneficiarios(Array.isArray(data?.beneficiarios) ? data.beneficiarios : []) })
+      .then((data) => {
+        if (cancelled) return
+        setBeneficiarios(Array.isArray(data?.beneficiarios) ? data.beneficiarios : [])
+        setDescripciones(Array.isArray(data?.descripciones) ? data.descripciones : [])
+      })
       .catch(() => {})
     return () => { cancelled = true }
   }, [open, token, tipo, movimiento])
@@ -194,10 +199,21 @@ export function MovimientoDialog({ open, tipo, caja, categorias, movimiento, tok
           />
         </div>
       )}
-      <label className="create-user__field">
+      <div className="create-user__field">
         <span>{realTipo === 'anticipo' ? 'Para qué es' : 'Descripción'}</span>
-        <textarea rows={1} style={{ minHeight: 0, resize: 'vertical' }} value={form.descripcion} onChange={(event) => setForm((prev) => ({ ...prev, descripcion: event.target.value }))} disabled={busy} />
-      </label>
+        <CascadeDropdown
+          allowCustom
+          placeholder="Elige o escribe..."
+          searchPlaceholder="Buscar o escribir una descripción nueva"
+          options={descripciones.map((texto) => ({ id: texto, nombre: texto }))}
+          valueId={form.descripcion}
+          selectedLabel={form.descripcion}
+          getOptionLabel={(o) => o.nombre}
+          emptyMessage="Aún no hay descripciones guardadas: escribe una."
+          onSelect={(o) => setForm((prev) => ({ ...prev, descripcion: String(o.id) }))}
+          disabled={busy}
+        />
+      </div>
       <div className="create-user__field">
         <span>{realTipo === 'anticipo' ? 'Se entrega a' : realTipo === 'ingreso' ? 'Quién entrega' : 'Pagado a'}</span>
         <CascadeDropdown

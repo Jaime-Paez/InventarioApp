@@ -609,23 +609,29 @@ class MovimientoCajaViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=["get"], url_path="beneficiarios")
     def beneficiarios(self, request):
-        """Nombres ya escritos en "Pagado a" / "Se entrega a" / "Quién entrega"
-        (los más recientes primero), para elegirlos al registrar otro movimiento."""
+        """Textos ya escritos en "Pagado a" (o "Se entrega a" / "Quién entrega") y
+        en la descripción, los más recientes primero, para elegirlos al registrar
+        otro movimiento."""
         tipo = str(request.query_params.get("tipo") or "").strip()
-        queryset = MovimientoCaja.objects.filter(caja__in=_cajas_visibles(request.user)).exclude(beneficiario="")
+        queryset = MovimientoCaja.objects.filter(caja__in=_cajas_visibles(request.user))
         if tipo:
             queryset = queryset.filter(tipo=tipo)
-        nombres = []
-        vistos = set()
-        for nombre in queryset.order_by("-fecha", "-id").values_list("beneficiario", flat=True)[:1000]:
-            limpio = " ".join(str(nombre or "").split())
-            clave = limpio.lower()
-            if limpio and clave not in vistos:
-                vistos.add(clave)
-                nombres.append(limpio)
-            if len(nombres) >= 200:
-                break
-        return Response({"beneficiarios": nombres})
+
+        def recientes(campo):
+            valores = []
+            vistos = set()
+            filas = queryset.exclude(**{campo: ""}).order_by("-fecha", "-id").values_list(campo, flat=True)[:1000]
+            for valor in filas:
+                limpio = " ".join(str(valor or "").split())
+                clave = limpio.lower()
+                if limpio and clave not in vistos:
+                    vistos.add(clave)
+                    valores.append(limpio)
+                if len(valores) >= 200:
+                    break
+            return valores
+
+        return Response({"beneficiarios": recientes("beneficiario"), "descripciones": recientes("descripcion")})
 
     @action(detail=True, methods=["get"], url_path="imagen")
     def imagen(self, request, pk=None):
