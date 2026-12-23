@@ -7075,8 +7075,29 @@ class RandomInspectionCoverageMapAPIView(APIView):
         bodegas = list(
             Bodega.objects.filter(sucursal_id=sucursal_id).order_by("nombre", "id")
         )
+        # Ultima vez que el admin mando a contar cada percha (revision por
+        # division o lista desde el mapa con esas columnas): lo contado antes
+        # de ese momento ya no vale, la percha vuelve a empezar.
+        recount_cutoff = {}
+
+        def note_cutoff(division_id, moment):
+            division_id = _normalize_int(division_id, 0)
+            if division_id > 0 and moment and (division_id not in recount_cutoff or moment > recount_cutoff[division_id]):
+                recount_cutoff[division_id] = moment
+
+        for sent in InspeccionAleatoriaDiaria.objects.filter(sucursal_id=sucursal_id).filter(
+            Q(es_por_division=True, es_por_subdivision=False, division_id__isnull=False)
+            | Q(columnas_origen__isnull=False)
+        ).values("division_id", "es_por_division", "es_por_subdivision", "columnas_origen", "created_at"):
+            if sent["es_por_division"] and not sent["es_por_subdivision"]:
+                note_cutoff(sent["division_id"], sent["created_at"])
+            for origin_id in sent["columnas_origen"] or []:
+                note_cutoff(origin_id, sent["created_at"])
+
         divisions = {}
+        contada_en_by_division = {}
         for division in Division.objects.filter(bodega__sucursal_id=sucursal_id).order_by("nombre", "id"):
+            contada_en_by_division[int(division.id)] = division.contada_en
             divisions[int(division.id)] = {
                 "id": int(division.id),
                 "nombre": division.nombre,
@@ -7121,6 +7142,10 @@ class RandomInspectionCoverageMapAPIView(APIView):
                 },
             )
             is_counted, when, count_row = counted_at(product_id, division["id"], subdivision_id)
+            cutoff = recount_cutoff.get(division["id"])
+            if is_counted and cutoff and (when is None or when <= cutoff):
+                # Lo contado antes de volver a mandar a contar la percha no vale.
+                is_counted, when, count_row = False, None, None
             division["total"] += 1
             subdivision["total"] += 1
             product_payload = {
@@ -7139,6 +7164,11 @@ class RandomInspectionCoverageMapAPIView(APIView):
                 # Lo que entro por compra local o importacion ya se conto al
                 # recibirlo: no se vuelve a mandar a contar.
                 entry = counted_on_entry[product_id]
+                entry_day = entry["fecha"].date() if isinstance(entry["fecha"], datetime) else entry["fecha"]
+                if cutoff and not (entry_day and entry_day > timezone.localtime(cutoff).date()):
+                    # Ingreso anterior al nuevo conteo: la percha se vuelve a contar.
+                    subdivision["pendientes"].append(product_payload)
+                    continue
                 is_counted = True
                 when = None
                 resultado = {
@@ -7172,8 +7202,55 @@ class RandomInspectionCoverageMapAPIView(APIView):
             else:
                 subdivision["pendientes"].append(product_payload)
 
+        # Percha contada = se queda al 100% hasta que el admin la vuelva a
+        # mandar a contar: no baja porque entre stock nuevo, marquen "no lo
+        # encontre", etc. Con filtro de fechas se muestra lo real de ese rango.
+        if not desde and not hasta:
+            for division in divisions.values():
+                cutoff = recount_cutoff.get(division["id"])
+                contada_en = contada_en_by_division.get(division["id"])
+                sticky = bool(contada_en) and not (cutoff and contada_en <= cutoff)
+                live_done = division["total"] > 0 and division["contados"] >= division["total"]
+                if live_done and not sticky:
+                    # Se marca con el ultimo conteo que la completo (no con hoy):
+                    # de ahi se miden los 6 meses y el año.
+                    contada_en = division["ultimo_conteo"] or timezone.now()
+                    Division.objects.filter(pk=division["id"]).update(contada_en=contada_en)
+                    division["contada_en"] = contada_en
+                elif not live_done and contada_en and not sticky:
+                    Division.objects.filter(pk=division["id"]).update(contada_en=None)
+                elif sticky and not live_done:
+                    for subdivision in division["subdivisiones"].values():
+                        for product_payload in subdivision["pendientes"]:
+                            subdivision["contados_lista"].append({
+                                **product_payload,
+                                "resultado": {
+                                    "verificacion": "previo",
+                                    "resuelto": True,
+                                    "coincide": True,
+                                    "no_encontrado": False,
+                                    "cantidad_contada": None,
+                                    "cantidad_sistema": None,
+                                    "por_ubicacion": False,
+                                    "previo": True,
+                                    "revisor": "",
+                                    "revisado_en": "",
+                                    "item_id": None,
+                                    "inspeccion_id": None,
+                                    "inspeccion_codigo": "",
+                                },
+                            })
+                        subdivision["pendientes"] = []
+                        subdivision["contados"] = subdivision["total"]
+                    division["contados"] = division["total"]
+                if sticky and division["total"] > 0:
+                    division["contada_en"] = contada_en
+
         divisions_payload = []
         for division in divisions.values():
+            division["contada_en"] = (
+                _parse_iso_timestamp(division["contada_en"]) if division.get("contada_en") else ""
+            )
             subdivisions = sorted(
                 division["subdivisiones"].values(),
                 key=lambda item: (_natural_sort_key(item["nombre"]), item["id"]),

@@ -948,6 +948,21 @@
 
 /* En revision: se conto pero la diferencia aun no se resuelve. Amarillo con
    rayas para distinguirlo de "En proceso" (naranja) y de "Contada" (verde). */
+/* Contada hace +6 meses (morado) y +1 año (rojo, sigue al 100%). */
+.coverage-map { --coverage-stale: #7c3aed; }
+.coverage-map__legend-item--stale::before { color: var(--coverage-stale); background: color-mix(in srgb, var(--coverage-stale) 30%, transparent); }
+.coverage-map__legend-item--expired::before { color: var(--coverage-none); background: color-mix(in srgb, var(--coverage-none) 30%, transparent); }
+.coverage-map__shape--stale { border-color: var(--coverage-stale); background: color-mix(in srgb, var(--coverage-stale) 28%, transparent); }
+.coverage-map__shape--expired { border-color: var(--coverage-none); background: color-mix(in srgb, var(--coverage-none) 26%, transparent); }
+.coverage-map__chip--stale { border-color: var(--coverage-stale); }
+.coverage-map__chip--expired { border-color: var(--coverage-none); }
+.coverage-map__badge--stale { background: var(--coverage-stale); }
+.coverage-map__badge--expired { background: var(--coverage-none); }
+.coverage-map__bar-fill--stale { background: var(--coverage-stale); }
+.coverage-map__bar-fill--expired { background: var(--coverage-none); }
+.coverage-map--dark .coverage-map__shape--stale { background: rgba(124, 58, 237, 0.34); }
+.coverage-map--dark .coverage-map__shape--expired { background: rgba(220, 38, 38, 0.28); }
+
 .coverage-map__legend-item--review::before {
   color: var(--coverage-review);
   background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--coverage-review) 45%, transparent) 0 3px, transparent 3px 6px);

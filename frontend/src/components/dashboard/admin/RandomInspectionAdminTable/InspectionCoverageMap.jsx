@@ -28,7 +28,17 @@ const getStatus = (division) => {
   // Conteos con diferencia sin resolver (p. ej. contaron 0): la percha queda
   // en revision hasta que se apruebe o rechace el ajuste; no pasa a verde.
   if (Number(division?.en_revision || 0) > 0) return 'review'
-  if (contados >= total) return 'done'
+  if (contados >= total) {
+    // Contada hace mucho: a los 6 meses pasa a morado y al año a rojo
+    // (sigue al 100%, pero ya toca volver a contarla).
+    const countedAt = division?.contada_en ? new Date(division.contada_en).getTime() : NaN
+    if (Number.isFinite(countedAt)) {
+      const days = (Date.now() - countedAt) / 86400000
+      if (days >= 365) return 'expired'
+      if (days >= 182) return 'stale'
+    }
+    return 'done'
+  }
   if (contados <= 0) return 'none'
   return 'partial'
 }
@@ -41,6 +51,8 @@ const getPercent = (division) => {
 
 const STATUS_LABEL = {
   done: 'Contada',
+  stale: 'Contada hace más de 6 meses',
+  expired: 'Contada hace más de 1 año',
   review: 'En revisión',
   partial: 'En proceso',
   none: 'Sin contar',
@@ -68,6 +80,8 @@ const VERIFICATION_LABEL = {
 
 const describeResult = (result) => {
   if (!result) return ''
+  // Percha ya contada completa: este producto llego o se movio despues.
+  if (result.previo) return 'Percha contada (se conserva al 100%)'
   // Entro por compra local o importacion: se conto al recibirlo.
   if (result.ingreso) {
     const detalle = [result.ingreso.subtipo, result.ingreso.documento].filter(Boolean).join(' ')
@@ -236,7 +250,7 @@ function InspectionCoverageMap({ sucursal, token, darkMode, onClose, reviewers =
       acc.total += Number(division.total || 0)
       acc.contados += Number(division.contados || 0)
       if (status !== 'empty') acc.perchas += 1
-      if (status === 'done') acc.completas += 1
+      if (status === 'done' || status === 'stale') acc.completas += 1
       return acc
     },
     { total: 0, contados: 0, perchas: 0, completas: 0 }
@@ -578,6 +592,8 @@ function InspectionCoverageMap({ sucursal, token, darkMode, onClose, reviewers =
           )}
           <div className="coverage-map__legend" aria-label="Leyenda">
             <span className="coverage-map__legend-item coverage-map__legend-item--done">Contada</span>
+            <span className="coverage-map__legend-item coverage-map__legend-item--stale">+6 meses</span>
+            <span className="coverage-map__legend-item coverage-map__legend-item--expired">+1 año</span>
             <span className="coverage-map__legend-item coverage-map__legend-item--review">En revisión</span>
             <span className="coverage-map__legend-item coverage-map__legend-item--partial">En proceso</span>
             <span className="coverage-map__legend-item coverage-map__legend-item--none">Sin contar</span>

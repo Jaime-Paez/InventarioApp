@@ -63,6 +63,10 @@ class Division(models.Model):
         related_name="divisiones",
     )
     nombre = models.CharField(max_length=120)
+    # Mapa de conteo: desde cuando la percha se conto completa. Una vez
+    # contada se queda al 100% (aunque entre stock nuevo, etc.) hasta que el
+    # admin la vuelva a mandar a contar.
+    contada_en = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["bodega__nombre", "nombre"]
