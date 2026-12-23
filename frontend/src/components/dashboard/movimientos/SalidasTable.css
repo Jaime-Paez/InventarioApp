@@ -290,20 +290,14 @@
 }
 
 /* Aviso tras crear una salida: productos que quedaron en 0 en la principal. */
-.salidas-restock-alert {
-  position: relative;
-  margin-bottom: 10px;
+.salidas-restock-alert ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  max-height: 240px;
+  overflow: auto;
 }
-.salidas-restock-alert__close {
-  position: absolute;
-  top: 8px;
-  right: 10px;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  opacity: 0.7;
-}
-.salidas-restock-alert__close:hover {
-  opacity: 1;
+.salidas-restock-alert__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }

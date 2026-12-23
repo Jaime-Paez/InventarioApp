@@ -8,7 +8,7 @@ import { OverlayPanel } from 'primereact/overlaypanel'
 import { Checkbox } from 'primereact/checkbox'
 import { Button } from 'primereact/button'
 
-import BlockerNotice from '../common/BlockerNotice'
+import { Dialog } from 'primereact/dialog'
 import CreateSalida from './CreateSalida'
 import SalidaDetails from './SalidaDetails'
 import './SalidasTable.css'
@@ -1573,32 +1573,46 @@ function SalidasTable({
       <Tooltip position="top" showDelay={1800} target=".cell-tooltip" style={{ maxWidth: '340px' }} />
       <Toast ref={toast} />
 
-      {restockAlert && (
-        <div className="salidas-restock-alert">
-          <BlockerNotice
-            title="Estos productos se quedaron sin stock en la ubicación principal"
-            reason={`${restockAlert.sucursalNombre ? `${restockAlert.sucursalNombre}: ` : ''}${restockAlert.productos
-              .slice(0, 6)
-              .map((p) => p.codigo)
-              .join(', ')}${restockAlert.productos.length > 6 ? ` y ${restockAlert.productos.length - 6} más` : ''}. Todavía hay stock en la bodega: revísalos y reponlos.`}
-            actionLabel={onOpenInventarioRestock ? 'Ver en Inventario (Restock bodega)' : undefined}
-            onAction={
-              onOpenInventarioRestock
-                ? () => {
-                    onOpenInventarioRestock({
-                      sucursalId: restockAlert.sucursalId,
-                      productoIds: restockAlert.productos.map((p) => p.id),
-                    })
-                    setRestockAlert(null)
-                  }
-                : undefined
-            }
-          />
-          <button type="button" className="salidas-restock-alert__close" aria-label="Cerrar aviso" onClick={() => setRestockAlert(null)}>
-            <i className="pi pi-times" aria-hidden="true" />
-          </button>
-        </div>
-      )}
+      <Dialog
+        visible={Boolean(restockAlert)}
+        onHide={() => setRestockAlert(null)}
+        header="Productos sin stock en la bodega principal"
+        modal
+        draggable={false}
+        style={{ width: 'min(520px, 92vw)' }}
+        footer={
+          <div className="salidas-restock-alert__footer">
+            <Button type="button" label="Cerrar" className="p-button-text" onClick={() => setRestockAlert(null)} />
+            {onOpenInventarioRestock && (
+              <Button
+                type="button"
+                label="Ver en Inventario"
+                icon="pi pi-eye"
+                onClick={() => {
+                  onOpenInventarioRestock({
+                    sucursalId: restockAlert.sucursalId,
+                    productoIds: restockAlert.productos.map((p) => p.id),
+                  })
+                  setRestockAlert(null)
+                }}
+              />
+            )}
+          </div>
+        }
+      >
+        {restockAlert && (
+          <div className="salidas-restock-alert">
+            <p>
+              {`La salida se registró. Estos productos se quedaron en 0 en ${restockAlert.sucursalNombre || 'la sucursal'} y aún hay stock en la bodega: revísalos y repónlos.`}
+            </p>
+            <ul>
+              {restockAlert.productos.map((p) => (
+                <li key={p.id}><strong>{p.codigo}</strong> {p.nombre}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </Dialog>
 
       <div className="users-page__top">
         <div className="users-page__actions">
