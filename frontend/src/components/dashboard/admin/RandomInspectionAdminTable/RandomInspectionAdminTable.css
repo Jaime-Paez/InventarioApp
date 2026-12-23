@@ -1664,6 +1664,37 @@
   gap: 4px;
 }
 
+/* Todos los botones del pie con la misma altura y letra (el selector de
+   quien recuenta era mucho mas grande que el resto). */
+.inspection-admin__verify-actions > button,
+.inspection-admin__verify-actions .quick-actions__receive-dropdown-trigger {
+  box-sizing: border-box;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.inspection-admin__verify-actions .quick-actions__receive-location-field {
+  margin: 0;
+  gap: 0;
+}
+
+.inspection-admin__verify-actions .quick-actions__receive-dropdown-trigger {
+  width: auto;
+  max-width: 220px;
+  gap: 8px;
+  border-radius: 8px;
+}
+
+.inspection-admin__verify-actions .quick-actions__receive-dropdown-trigger span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .inspection-admin__verify-actions .inspection-admin__verify-keep {
   border-color: var(--color-border);
   background: var(--color-surface);
