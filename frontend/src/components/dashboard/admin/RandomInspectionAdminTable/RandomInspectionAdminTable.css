@@ -3168,3 +3168,43 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
   background: #b91c1c;
   border-color: #b91c1c;
 }
+
+/* Verificacion de diferencias: codigo a la izquierda, ubicaciones a la derecha. */
+.inspection-admin__verify-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px 24px;
+  flex-wrap: wrap;
+}
+
+.inspection-admin__verify-head > .quick-actions__inspection-stage-copy {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.inspection-admin__verify-locations {
+  flex: 0 1 340px;
+  min-width: 220px;
+  display: grid;
+  gap: 6px;
+}
+
+.inspection-admin__verify-locations ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.inspection-admin__verify-locations li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  font-size: 0.85rem;
+}

@@ -3232,64 +3232,46 @@ function RandomInspectionAdminTable({
                     </div>
 
                     <article className="quick-actions__inspection-stage">
-                      <div className="quick-actions__inspection-stage-copy">
-                        <p className="quick-actions__inspection-stage-kicker inspection-admin__section-title">Código a verificar</p>
-                        <h5>{String(item?.producto_codigo || '').trim() || `Producto ${item?.producto_id || ''}`}</h5>
-                        {!!String(item?.producto_nombre || '').trim() && (
-                          <p className="quick-actions__inspection-stage-name">{String(item.producto_nombre).trim()}</p>
-                        )}
-                        <RecountDots row={item} />
-                        {!canResend && !decision && (
-                          <p className="inspection-admin__recount-last">
-                            {`Ya se contó ${getMaxCounts(item)} veces: tienes que solucionarlo (aprobar, reubicar o mantener).`}
-                          </p>
-                        )}
-                      </div>
-
-                      <div className="quick-actions__inspection-stage-meta quick-actions__inspection-stage-meta--split">
-                        <div className="quick-actions__inspection-stage-meta-block">
-                          <strong>{String(item?.sucursal_nombre || 'Sucursal').trim()}</strong>
-                          <small>
-                            {`Contó ${String(item?.inspeccion_usuario_nombre || '-').trim() || '-'} · ${formatDateTime(item?.revisado_en || item?.fecha_programada)}`}
-                          </small>
+                      <div className="inspection-admin__verify-head">
+                        <div className="quick-actions__inspection-stage-copy">
+                          <p className="quick-actions__inspection-stage-kicker inspection-admin__section-title">Código a verificar</p>
+                          <h5>{String(item?.producto_codigo || '').trim() || `Producto ${item?.producto_id || ''}`}</h5>
+                          {!!String(item?.producto_nombre || '').trim() && (
+                            <p className="quick-actions__inspection-stage-name">{String(item.producto_nombre).trim()}</p>
+                          )}
+                          <RecountDots row={item} />
+                          {!canResend && !decision && (
+                            <p className="inspection-admin__recount-last">
+                              {`Ya se contó ${getMaxCounts(item)} veces: tienes que solucionarlo (aprobar, reubicar o mantener).`}
+                            </p>
+                          )}
                         </div>
-                        <div className="quick-actions__inspection-stage-meta-block">
-                          <p className="quick-actions__inspection-stage-kicker inspection-admin__section-title">Conteo por ubicación</p>
+
+                        <div className="inspection-admin__verify-locations">
+                          <p className="quick-actions__inspection-stage-kicker inspection-admin__section-title">Ubicaciones</p>
                           {locations.length ? (
-                            <div className="quick-actions__inspection-location-list">
+                            <ul>
                               {locations.map((location, index) => {
-                                // En rojo las ubicaciones donde lo contado no coincide con el sistema.
                                 const locationDiff = (
                                   location?.cantidad_sistema != null &&
                                   location?.cantidad_contada != null &&
                                   Number(location.cantidad_sistema) !== Number(location.cantidad_contada)
                                 )
                                 return (
-                                  <div
+                                  <li
                                     key={`verify-location-${itemId}-${index}`}
-                                    className={`quick-actions__inspection-location-row${locationDiff ? ' inspection-admin__verify-diff-row' : ''}`}
+                                    className={locationDiff ? 'inspection-admin__verify-diff-row' : undefined}
                                   >
-                                    <div>
-                                      <small>Ubicación</small>
-                                      <strong>{String(location?.label || '-').trim()}</strong>
-                                      {location?.no_encontrado && !item?.no_encontrado && (
-                                        <span className="inspection-admin__notfound-tag">No lo encontró aquí</span>
-                                      )}
-                                    </div>
-                                    <div>
-                                      <small>Sistema</small>
-                                      <strong>{location?.cantidad_sistema == null ? '-' : location.cantidad_sistema}</strong>
-                                    </div>
-                                    <div className={locationDiff ? 'inspection-admin__verify-diff' : undefined}>
-                                      <small>Contado</small>
-                                      <strong>{location?.cantidad_contada == null ? '-' : location.cantidad_contada}</strong>
-                                    </div>
-                                  </div>
+                                    <strong>{String(location?.label || '-').trim()}</strong>
+                                    {location?.no_encontrado && !item?.no_encontrado && (
+                                      <span className="inspection-admin__notfound-tag">No lo encontró aquí</span>
+                                    )}
+                                  </li>
                                 )
                               })}
-                            </div>
+                            </ul>
                           ) : (
-                            <strong>Sin conteo por ubicación</strong>
+                            <strong>Sin ubicación</strong>
                           )}
                         </div>
                       </div>
