@@ -12,6 +12,20 @@ const num = (value, digits = 0) => (
   value == null ? '—' : Number(value).toLocaleString('es-EC', { minimumFractionDigits: digits, maximumFractionDigits: digits })
 )
 
+// Ritmo de venta en palabras simples: "vende 3 por día" o "se vende cada
+// 2 semanas / 3 meses" en vez de decimales como 0,01 por día.
+const ritmoVenta = (ventaDia) => {
+  const rate = Number(ventaDia || 0)
+  if (!(rate > 0)) return 'sin ventas recientes'
+  if (rate >= 1) return `vende ${num(rate, rate < 10 ? 1 : 0)} por día`
+  const days = 1 / rate
+  const plural = (value, one, many) => `${value} ${value === 1 ? one : many}`
+  if (days < 10) return `se vende cada ${plural(Math.max(2, Math.round(days)), 'día', 'días')}`
+  if (days < 60) return `se vende cada ${plural(Math.max(1, Math.round(days / 7)), 'semana', 'semanas')}`
+  if (days < 730) return `se vende cada ${plural(Math.max(1, Math.round(days / 30)), 'mes', 'meses')}`
+  return `se vende cada ${plural(Math.round(days / 365), 'año', 'años')}`
+}
+
 // Explicacion en palabras simples, paso a paso, de por que se sugiere pedir
 // (o no) este producto. La formula tecnica queda escondida en "Ver formula".
 function ReposicionCalculation({ row, ventanaDias }) {
@@ -257,7 +271,7 @@ export default function ReposicionProductPanel({ token, productoId, initialSucur
               <li key={destino.sucursal_id}>
                 <span>
                   <b>{destino.sucursal_nombre}</b>
-                  {` · vende ${num(destino.venta_dia, 2)}/día · stock ${num(destino.stock)}${destino.en_camino ? ` (+${num(destino.en_camino)} en camino)` : ''} · última venta hace ${num(destino.dias_sin_venta)} días`}
+                  {` · ${ritmoVenta(destino.venta_dia)} · stock ${num(destino.stock)}${destino.en_camino ? ` (+${num(destino.en_camino)} en camino)` : ''} · última venta hace ${num(destino.dias_sin_venta)} días`}
                 </span>
                 {onRequestTraslado && (
                   <button
