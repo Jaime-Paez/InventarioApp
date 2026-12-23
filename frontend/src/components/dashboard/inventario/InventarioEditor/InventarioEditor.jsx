@@ -794,13 +794,13 @@ const InventarioEditor = forwardRef(function InventarioEditor(
         bodegaId: String(otherInBranch.bodegaId || ''),
         divisionId: String(otherInBranch.divisionId || ''),
         subdivisionId: String(otherInBranch.subdivisionId || ''),
-        cantidad: String(location.cantidad || 1),
+        cantidad: String(Math.max(0, Number(location.cantidad) || 0)),
       }
       : {
         bodegaId: location.bodegaId,
         divisionId: location.divisionId,
         subdivisionId: '',
-        cantidad: String(location.cantidad || 1),
+        cantidad: String(Math.max(0, Number(location.cantidad) || 0)),
       })
     setLocationError('')
     setOpenTransferDropdown(null)
@@ -843,7 +843,8 @@ const InventarioEditor = forwardRef(function InventarioEditor(
       setLocationError('Elige una ubicacion distinta a la actual.')
       return false
     }
-    if (!moveQty || moveQty <= 0) {
+    // En una ubicacion con 0 unidades solo se cambia la ubicacion (cantidad 0).
+    if (moveQty == null || (sourceQty > 0 && moveQty <= 0)) {
       setLocationError('Ingresa una cantidad valida.')
       return false
     }
@@ -2025,7 +2026,7 @@ const InventarioEditor = forwardRef(function InventarioEditor(
                     <span data-label="Cantidad">
                       <input
                         type="number"
-                        min="1"
+                        min={Number(location.cantidad) > 0 ? '1' : '0'}
                         max={location.cantidad}
                         step="1"
                         placeholder={`Max ${location.cantidad}`}

@@ -806,7 +806,9 @@ class InventarioViewSet(viewsets.ModelViewSet):
             cantidad = int(request.data.get("cantidad"))
         except (TypeError, ValueError):
             return Response({"detail": "Ingresa una cantidad valida."}, status=status.HTTP_400_BAD_REQUEST)
-        if cantidad <= 0:
+        # Con 0 solo se cambia de ubicacion una fila que esta en 0 (la
+        # ubicacion se puede mover aunque no tenga unidades).
+        if cantidad < 0:
             return Response({"detail": "Ingresa una cantidad valida."}, status=status.HTTP_400_BAD_REQUEST)
 
         if not producto_id or not origen_subdivision_id or not destino_subdivision_id:
@@ -850,6 +852,11 @@ class InventarioViewSet(viewsets.ModelViewSet):
             if not origen or origen.cantidad < cantidad:
                 return Response(
                     {"detail": "No hay suficiente cantidad disponible en la ubicacion de origen."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if cantidad == 0 and origen.cantidad > 0:
+                return Response(
+                    {"detail": "Ingresa una cantidad valida."},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 

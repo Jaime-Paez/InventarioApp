@@ -119,3 +119,26 @@ class ReconteoUbicacionNuevaTests(InspeccionAleatoriaBaseTestCase):
         data = app_views._serialize_random_inspection_item(item)
         ids = [entry["subdivision_id"] for entry in data["conteo_ubicaciones"]]
         self.assertEqual(ids, [self.sub_a.id])
+
+    def test_una_ubicacion_en_cero_se_puede_cambiar_de_lugar(self):
+        from inventario.models import Inventario
+
+        Inventario.objects.filter(producto=self.producto, subdivision=self.sub_a).update(cantidad=0)
+        respuesta = self.admin_client.post(
+            "/inventario/inventario/mover/",
+            {"producto_id": self.producto.id, "origen_subdivision_id": self.sub_a.id,
+             "destino_subdivision_id": self.sub_b.id, "cantidad": 0},
+            format="json",
+        )
+        self.assertEqual(respuesta.status_code, 200, respuesta.data)
+        self.assertFalse(Inventario.objects.filter(producto=self.producto, subdivision=self.sub_a).exists())
+        self.assertEqual(Inventario.objects.get(producto=self.producto, subdivision=self.sub_b).cantidad, 0)
+        # Con unidades no se puede "mover 0".
+        Inventario.objects.filter(producto=self.producto, subdivision=self.sub_b).update(cantidad=3)
+        respuesta = self.admin_client.post(
+            "/inventario/inventario/mover/",
+            {"producto_id": self.producto.id, "origen_subdivision_id": self.sub_b.id,
+             "destino_subdivision_id": self.sub_a.id, "cantidad": 0},
+            format="json",
+        )
+        self.assertEqual(respuesta.status_code, 400)
