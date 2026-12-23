@@ -3183,7 +3183,7 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
   min-width: 0;
 }
 
-.inspection-admin__verify-locations {
+.inspection-admin__verify-places {
   flex: 0 1 340px;
   min-width: 220px;
   display: grid;
@@ -3193,13 +3193,13 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
   margin-top: 0;
 }
 
-.inspection-admin__verify-locations .inspection-admin__section-title {
+.inspection-admin__verify-places .inspection-admin__section-title {
   border: 0;
   margin: 0;
   padding: 0;
 }
 
-.inspection-admin__verify-locations ul {
+.inspection-admin__verify-places ul {
   margin: 0;
   padding: 0 0 0 20px;
   list-style: disc;
@@ -3207,13 +3207,13 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
   gap: 4px;
 }
 
-.inspection-admin__verify-locations li {
+.inspection-admin__verify-places li {
   padding: 0;
   border: 0;
   border-radius: 0;
   font-size: 0.9rem;
 }
 
-.inspection-admin__verify-locations li > * {
+.inspection-admin__verify-places li > * {
   margin-right: 8px;
 }

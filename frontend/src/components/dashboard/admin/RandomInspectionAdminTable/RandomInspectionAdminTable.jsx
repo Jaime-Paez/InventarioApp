@@ -3247,7 +3247,7 @@ function RandomInspectionAdminTable({
                           )}
                         </div>
 
-                        <div className="inspection-admin__verify-locations">
+                        <div className="inspection-admin__verify-places">
                           <p className="quick-actions__inspection-stage-kicker inspection-admin__section-title">Ubicaciones</p>
                           {locations.length ? (
                             <ul>
