@@ -3268,9 +3268,37 @@ function QuickActions({
     playNotificationTone({ forceForAdmin: true })
   }, [token, currentPrimaryUserId, pendingRemindersForCurrentUser.length, playNotificationTone])
 
+  // Suena cada 10 s (hasta que alguien lo solucione) mientras haya un pedido
+  // urgente a la vista: decision pendiente, envio por despachar o envio en camino.
+  // Cuenta tambien para el administrador, que no ve la bola pero si el pedido.
+  const hasUrgentSoundActive = useMemo(() => {
+    if (urgentShieldTargets.some((t) => t?.isUrgente)) return true
+    if (canDecideTransferRequest) {
+      const hasUrgentDecision = pendingSpecialDecisionReminders.some((reminder) => {
+        if (!reminder?.context?.urgente) return false
+        if (normalizeReminderContextType(reminder?.context?.type) !== 'solicitud_traslado') return false
+        if (isReminderCreatedByCurrentUser(reminder, currentUserIds, currentUserName)) return false
+        const latestStage = String(getLatestTransferHistoryEntry(reminder)?.stage || '').toLowerCase()
+        if (latestStage === 'completo' || latestStage === 'incompleto' || latestStage === 'recibido') return false
+        return isTransferDecisionAllowedForUser(reminder, currentUserIds)
+      })
+      if (hasUrgentDecision) return true
+      if (pendingShipments.some((shipment) => shipment?.urgente)) return true
+    }
+    return visibleInTransitShipments.some((shipment) => shipment?.urgente || shipment?.reminder?.context?.urgente)
+  }, [
+    canDecideTransferRequest,
+    currentUserIds,
+    currentUserName,
+    pendingShipments,
+    pendingSpecialDecisionReminders,
+    urgentShieldTargets,
+    visibleInTransitShipments,
+  ])
+
   useEffect(() => {
-    hasUrgenteActiveRef.current = urgentShieldTargets.some((t) => t?.isUrgente)
-  }, [urgentShieldTargets])
+    hasUrgenteActiveRef.current = hasUrgentSoundActive
+  }, [hasUrgentSoundActive])
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined
@@ -6807,12 +6835,13 @@ function QuickActions({
                       const fecha = String(shipment?.fecha || '').trim()
                       const relatedReminder = shipment?.reminder || null
                       const blockedReason = shipmentId ? inTransitShipmentBlockers[shipmentId] : ''
+                      const isUrgentShipment = Boolean(shipment?.urgente || relatedReminder?.context?.urgente)
 
                       return (
                         <button
                           key={`in-transit-shipment-${shipment?._source || 'traslado'}-${shipmentId || doc || 'row'}`}
                           type="button"
-                          className={`quick-actions__pending-shipments-item quick-actions__in-transit-item${grouped ? ' is-grouped' : ''}`}
+                          className={`quick-actions__pending-shipments-item quick-actions__in-transit-item${grouped ? ' is-grouped' : ''}${isUrgentShipment ? ' is-urgente' : ''}`}
                           onClick={() => {
                             if (relatedReminder) {
                               void handleOpenInTransitShipmentFromReminder(relatedReminder)
@@ -6824,6 +6853,7 @@ function QuickActions({
                         >
                           <span className="quick-actions__pending-shipments-item-title">
                             {doc ? `#${doc}` : 'Traslado sin documento'}
+                            {isUrgentShipment && <em className="quick-actions__in-transit-urgent-badge">URGENTE</em>}
                           </span>
                           <span className={`quick-actions__pending-shipments-item-meta${grouped ? ' quick-actions__in-transit-item-from' : ''}`}>
                             {grouped
@@ -6856,13 +6886,19 @@ function QuickActions({
                       )
                     }
 
+                    // Los urgentes van primero (el resto conserva su orden).
+                    const urgentFirstShipments = [
+                      ...visibleInTransitShipments.filter((s) => s?.urgente || s?.reminder?.context?.urgente),
+                      ...visibleInTransitShipments.filter((s) => !(s?.urgente || s?.reminder?.context?.urgente)),
+                    ]
+
                     if (!isAdministrator) {
-                      return visibleInTransitShipments.map((shipment) => renderInTransitItem(shipment, true))
+                      return urgentFirstShipments.map((shipment) => renderInTransitItem(shipment, true))
                     }
 
                     const groups = []
                     const groupsByKey = new Map()
-                    visibleInTransitShipments.forEach((shipment) => {
+                    urgentFirstShipments.forEach((shipment) => {
                       const name = String(shipment?.sucursal_solicitante || '').trim() || 'Sucursal destino'
                       const key = name.toLowerCase()
                       if (!groupsByKey.has(key)) {

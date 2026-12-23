@@ -326,6 +326,32 @@
   grid-column: 1 / -1;
 }
 
+.quick-actions__in-transit-item.is-urgente {
+  border-color: #d97706;
+  border-left-width: 5px;
+  background: #fffbeb;
+  color: #1f2937;
+}
+
+.quick-actions__in-transit-item.is-urgente .quick-actions__pending-shipments-item-meta {
+  color: #78350f;
+}
+
+.quick-actions__in-transit-urgent-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #FFD700;
+  color: #1f2937;
+  border: 1px solid #b45309;
+  font-style: normal;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  vertical-align: middle;
+}
+
 .quick-actions__receive-locations-blocker {
   margin-bottom: 10px;
 }
