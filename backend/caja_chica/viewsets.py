@@ -607,6 +607,26 @@ class MovimientoCajaViewSet(viewsets.ModelViewSet):
             )
         return queryset.order_by("-fecha", "-id")
 
+    @action(detail=False, methods=["get"], url_path="beneficiarios")
+    def beneficiarios(self, request):
+        """Nombres ya escritos en "Pagado a" / "Se entrega a" / "Quién entrega"
+        (los más recientes primero), para elegirlos al registrar otro movimiento."""
+        tipo = str(request.query_params.get("tipo") or "").strip()
+        queryset = MovimientoCaja.objects.filter(caja__in=_cajas_visibles(request.user)).exclude(beneficiario="")
+        if tipo:
+            queryset = queryset.filter(tipo=tipo)
+        nombres = []
+        vistos = set()
+        for nombre in queryset.order_by("-fecha", "-id").values_list("beneficiario", flat=True)[:1000]:
+            limpio = " ".join(str(nombre or "").split())
+            clave = limpio.lower()
+            if limpio and clave not in vistos:
+                vistos.add(clave)
+                nombres.append(limpio)
+            if len(nombres) >= 200:
+                break
+        return Response({"beneficiarios": nombres})
+
     @action(detail=True, methods=["get"], url_path="imagen")
     def imagen(self, request, pk=None):
         movimiento = MovimientoCaja.objects.filter(

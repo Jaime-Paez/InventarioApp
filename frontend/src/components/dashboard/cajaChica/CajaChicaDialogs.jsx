@@ -75,6 +75,19 @@ export function MovimientoDialog({ open, tipo, caja, categorias, movimiento, tok
   const [form, setForm] = useState(EMPTY_MOV)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  // Nombres ya escritos antes (Pagado a...): se ofrecen para volver a elegirlos.
+  const [beneficiarios, setBeneficiarios] = useState([])
+
+  useEffect(() => {
+    if (!open || !token) return undefined
+    let cancelled = false
+    const tipoActual = movimiento?.tipo || tipo
+    authFetch(`${API_URL}/caja-chica/movimientos/beneficiarios/?tipo=${encodeURIComponent(tipoActual || '')}`, {}, token)
+      .then((response) => (response.ok ? response.json() : { beneficiarios: [] }))
+      .then((data) => { if (!cancelled) setBeneficiarios(Array.isArray(data?.beneficiarios) ? data.beneficiarios : []) })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [open, token, tipo, movimiento])
 
   useEffect(() => {
     if (!open) return
@@ -183,11 +196,21 @@ export function MovimientoDialog({ open, tipo, caja, categorias, movimiento, tok
       )}
       <label className="create-user__field">
         <span>{realTipo === 'anticipo' ? 'Para qué es' : 'Descripción'}</span>
-        <textarea rows={2} value={form.descripcion} onChange={(event) => setForm((prev) => ({ ...prev, descripcion: event.target.value }))} disabled={busy} />
+        <textarea rows={2} style={{ minHeight: 76, height: 76 }} value={form.descripcion} onChange={(event) => setForm((prev) => ({ ...prev, descripcion: event.target.value }))} disabled={busy} />
       </label>
       <label className="create-user__field">
         <span>{realTipo === 'anticipo' ? 'Se entrega a' : realTipo === 'ingreso' ? 'Quién entrega' : 'Pagado a'}</span>
-        <input className="taller-input" value={form.beneficiario} onChange={(event) => setForm((prev) => ({ ...prev, beneficiario: event.target.value }))} disabled={busy} />
+        <input
+          className="taller-input"
+          list="caja-chica-beneficiarios"
+          autoComplete="off"
+          value={form.beneficiario}
+          onChange={(event) => setForm((prev) => ({ ...prev, beneficiario: event.target.value }))}
+          disabled={busy}
+        />
+        <datalist id="caja-chica-beneficiarios">
+          {beneficiarios.map((nombre) => <option key={nombre} value={nombre} />)}
+        </datalist>
       </label>
       {realTipo === 'gasto' && <ComprobanteFields form={form} setForm={setForm} disabled={busy} />}
       {requiereAprobacion && (
