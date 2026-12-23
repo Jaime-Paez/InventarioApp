@@ -3493,3 +3493,17 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
   right: -40px;
   color: #1f2937;
 }
+
+/* Cancelar / Agregar: el texto va centrado dentro de cada boton; el par queda
+   a la derecha como antes (Cancelar primero). */
+.inspection-admin__verify-locations .inspection-admin__verify-location-field--add > .inspection-admin__verify-add-actions {
+  justify-content: flex-end;
+}
+
+.inspection-admin__verify-locations .inspection-admin__verify-location-field--add .inspection-admin__verify-add-actions > button,
+.inspection-admin__verify-locations .inspection-admin__add-location-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
