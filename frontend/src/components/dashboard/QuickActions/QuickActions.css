@@ -288,6 +288,44 @@
   padding: 8px;
 }
 
+.quick-actions__in-transit-item.is-grouped {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+}
+
+.quick-actions__in-transit-item.is-grouped .quick-actions__pending-shipments-item-title {
+  grid-column: 1;
+}
+
+.quick-actions__in-transit-item.is-grouped .quick-actions__in-transit-item-from {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  text-align: right;
+  display: grid;
+  gap: 1px;
+}
+
+.quick-actions__in-transit-item-from small {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.quick-actions__in-transit-item-from strong {
+  font-size: 1.05rem;
+  line-height: 1.15;
+  color: var(--color-primary);
+}
+
+.quick-actions__dock.dark .quick-actions__in-transit-item-from strong {
+  color: #fff;
+}
+
+.quick-actions__in-transit-item.is-grouped .quick-actions__in-transit-item-blocker {
+  grid-column: 1 / -1;
+}
+
 .quick-actions__receive-locations-blocker {
   margin-bottom: 10px;
 }

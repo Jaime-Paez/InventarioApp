@@ -6812,7 +6812,7 @@ function QuickActions({
                         <button
                           key={`in-transit-shipment-${shipment?._source || 'traslado'}-${shipmentId || doc || 'row'}`}
                           type="button"
-                          className="quick-actions__pending-shipments-item quick-actions__in-transit-item"
+                          className={`quick-actions__pending-shipments-item quick-actions__in-transit-item${grouped ? ' is-grouped' : ''}`}
                           onClick={() => {
                             if (relatedReminder) {
                               void handleOpenInTransitShipmentFromReminder(relatedReminder)
@@ -6825,8 +6825,15 @@ function QuickActions({
                           <span className="quick-actions__pending-shipments-item-title">
                             {doc ? `#${doc}` : 'Traslado sin documento'}
                           </span>
-                          <span className="quick-actions__pending-shipments-item-meta">
-                            {providerBranch ? `Desde: ${providerBranch}` : 'Desde: traslado enviado'}
+                          <span className={`quick-actions__pending-shipments-item-meta${grouped ? ' quick-actions__in-transit-item-from' : ''}`}>
+                            {grouped
+                              ? (
+                                <>
+                                  <small>Desde</small>
+                                  <strong>{providerBranch || 'Traslado enviado'}</strong>
+                                </>
+                              )
+                              : (providerBranch ? `Desde: ${providerBranch}` : 'Desde: traslado enviado')}
                           </span>
                           {!grouped && (
                             <span className="quick-actions__pending-shipments-item-meta">
