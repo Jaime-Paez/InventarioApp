@@ -240,7 +240,9 @@ function RecountDots({ row }) {
               className={classes}
               onMouseEnter={(event) => showCard(event, index)}
               aria-label={entry ? `Conteo ${entry.numero}: ${describeCountQty(entry)}` : `Conteo ${index + 1}: no se ha pedido`}
-            />
+            >
+              {entry && entry.cantidad != null ? <b>{entry.cantidad}</b> : null}
+            </i>
           )
         })}
         <small>{`Conteo ${current?.numero || 1} de ${max}`}</small>
