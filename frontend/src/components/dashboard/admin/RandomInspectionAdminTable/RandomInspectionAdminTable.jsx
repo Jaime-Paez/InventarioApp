@@ -2094,7 +2094,6 @@ function RandomInspectionAdminTable({
       !isLocationChangeAwaitingDecision(row)
     )
     const recountableCount = revisionItems.filter(isRecountable).length
-    const solvedCount = revisionItems.filter((row) => ['solucionado', 'mantenido', 'reconteo'].includes(getItemStatus(row).key)).length
     const close = () => setExpandedRevisionId('')
     return (
       <div className="create-user__overlay" role="dialog" aria-modal="true">
@@ -2147,15 +2146,11 @@ function RandomInspectionAdminTable({
                 </div>
                 <div className="create-salida__field-group--defined">
                   <div className="create-user__grid inspection-admin__history-summary">
-                    <StaticFieldDisplay label="Código" value={String(revision?.codigo || '-')} />
-                    <StaticFieldDisplay label="Qué se revisó" value={String(revision?.descripcion || '-')} />
                     <StaticFieldDisplay label="Revisor" value={String(revision?.usuario_nombre || '-')} />
                     <StaticFieldDisplay
                       label="Fecha"
                       value={formatDateTime(revision?.completada_en || revision?.ultima_actividad || revision?.fecha_programada)}
                     />
-                    <StaticFieldDisplay label="Solucionados" value={String(solvedCount)} />
-                    <StaticFieldDisplay label="Pendientes" value={String(pendingCount)} />
                   </div>
                 </div>
               </section>
