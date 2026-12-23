@@ -1715,6 +1715,9 @@ function RandomInspectionAdminTable({
       })
   }, [token, currentVerifyBranchId])
 
+  // Quien cuenta el reconteo: '' = el mismo que conto al inicio; o cualquier
+  // otro revisor de esa sucursal.
+  const [recountReviewerId, setRecountReviewerId] = useState('')
   const submitVerifyDecision = useCallback(async (action, options = {}) => {
     const item = verifyWizardItems[verifyWizardIndex]
     const itemId = normalizeId(item?.id)
@@ -1769,6 +1772,9 @@ function RandomInspectionAdminTable({
 
     if (action === 'aprobar') {
       body.no_encontrado_a_temporal = draft?.aTemporal === true
+    }
+    if (action === 'recontar' && recountReviewerId) {
+      body.usuario_id = recountReviewerId
     }
 
     if (action === 'aprobar' && changedFromCount) {
@@ -1836,7 +1842,7 @@ function RandomInspectionAdminTable({
     } finally {
       setVerifyWizardSubmitting(false)
     }
-  }, [token, verifyWizardDecisions, verifyWizardDrafts, verifyWizardIndex, verifyWizardItems, notifySuccess, configData])
+  }, [token, verifyWizardDecisions, verifyWizardDrafts, verifyWizardIndex, verifyWizardItems, notifySuccess, configData, recountReviewerId])
 
     // Todas las sucursales (con o sin revisores asignados) -- el modo
   // "Division" del envio manual necesita poder elegir cualquiera de ellas,
@@ -1910,6 +1916,21 @@ function RandomInspectionAdminTable({
   const [recountSendingId, setRecountSendingId] = useState('')
   // Productos que se van a reenviar (se pregunta antes, uno o todos).
   const [recountConfirmRows, setRecountConfirmRows] = useState(null)
+  const recountReviewerOptions = (branchId, sameName) => {
+    const branch = reviewersByBranch.find((entry) => entry.id === normalizeId(branchId))
+    return [
+      { value: '', label: `Mismo revisor${sameName ? ` (${sameName})` : ''}` },
+      ...((branch?.reviewers || []).map((user) => ({
+        value: normalizeId(user?.id),
+        label: String(user?.nombre_completo || user?.correo || `Usuario ${user?.id}`).trim(),
+      }))),
+    ]
+  }
+  useEffect(() => {
+    if (!recountConfirmRows && !verifyWizardOpen) setRecountReviewerId('')
+    if ((recountConfirmRows || verifyWizardOpen) && !assignmentRows.length) void loadAssignments()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recountConfirmRows, verifyWizardOpen])
   const resendToRecount = async (rows) => {
     const list = rows.filter((row) => Number(row?.reconteos || 0) < Number(row?.max_reconteos || 2))
     if (!token || !list.length || recountSendingId) return
@@ -1920,7 +1941,7 @@ function RandomInspectionAdminTable({
       for (const row of list) {
         const response = await authFetch(
           `${API_URL}/recordatorios/inspeccion-aleatoria/items/${encodeURIComponent(normalizeId(row?.id))}/verificar/`,
-          { method: 'POST', body: JSON.stringify({ accion: 'recontar' }) },
+          { method: 'POST', body: JSON.stringify({ accion: 'recontar', ...(recountReviewerId ? { usuario_id: recountReviewerId } : {}) }) },
           token
         )
         const payload = await response.json().catch(() => ({}))
@@ -2255,7 +2276,7 @@ function RandomInspectionAdminTable({
                               className="inspection-admin__action inspection-admin__recount-btn"
                               onClick={() => setRecountConfirmRows([row])}
                               disabled={Boolean(recountSendingId)}
-                              data-title={`Manda a contar de nuevo este producto al mismo revisor (conteo ${getNextCountLabel(row)}). No ajusta nada.`}
+                              data-title={`Manda a contar de nuevo este producto (conteo ${getNextCountLabel(row)}). No ajusta nada.`}
                             >
                               {recountSendingId === normalizeId(row?.id) ? <Loader2 size={13} /> : <RefreshCw size={13} />}
                               {`Reenviar conteo (${getCountNumber(row) + 1}/${getMaxCounts(row)})`}
@@ -2341,7 +2362,17 @@ function RandomInspectionAdminTable({
                           ? `¿Reenviar ${String(recountConfirmRows[0]?.producto_codigo || 'este producto').trim()} a contar de nuevo? (conteo ${getNextCountLabel(recountConfirmRows[0])})`
                           : `¿Reenviar ${recountConfirmRows.length} productos a contar de nuevo?`}
                       </strong>
-                      <p>{`Le llegan a ${String(revision?.usuario_nombre || 'el revisor').trim()} en una revisión "Reconteo de ${String(revision?.codigo || '').trim()}". No se ajusta nada del inventario.`}</p>
+                      <p>{`Le llegan a ${String((recountReviewerId && recountReviewerOptions(recountConfirmRows[0]?.sucursal_id).find((option) => option.value === recountReviewerId)?.label) || revision?.usuario_nombre || 'el revisor').trim()} en una revisión "Reconteo de ${String(revision?.codigo || '').trim()}". No se ajusta nada del inventario.`}</p>
+                      <ReceiveDropdown
+                        label="Quién lo cuenta"
+                        value={recountReviewerId}
+                        placeholder="Mismo revisor"
+                        options={recountReviewerOptions(recountConfirmRows[0]?.sucursal_id, String(revision?.usuario_nombre || '').trim())}
+                        onSelect={(id) => setRecountReviewerId(String(id || ''))}
+                        disabled={Boolean(recountSendingId)}
+                        darkMode={isDarkTheme}
+                        emptyMessage="No hay otros revisores en esta sucursal."
+                      />
                       {recountConfirmRows.length > 1 && pendingCount > recountableCount && (
                         <p>{`${pendingCount - recountableCount} ya se recontaron 3 veces: esos hay que solucionarlos aquí.`}</p>
                       )}
@@ -3882,12 +3913,25 @@ function RandomInspectionAdminTable({
                       </button>
                     )}
                     {!decision && canResend && (
+                      <ReceiveDropdown
+                        hideLabel
+                        label="Quién lo cuenta"
+                        value={recountReviewerId}
+                        placeholder="Mismo revisor"
+                        options={recountReviewerOptions(item?.sucursal_id, String(item?.inspeccion_usuario_nombre || '').trim())}
+                        onSelect={(id) => setRecountReviewerId(String(id || ''))}
+                        disabled={busy || verifyWizardConfirming}
+                        darkMode={isDarkTheme}
+                        emptyMessage="No hay otros revisores en esta sucursal."
+                      />
+                    )}
+                    {!decision && canResend && (
                       <button
                         type="button"
                         className="quick-actions__inspection-btn inspection-admin__recount-btn"
                         onClick={() => void submitVerifyDecision('recontar')}
                         disabled={busy || verifyWizardConfirming}
-                        data-title={`Manda a contar de nuevo este producto al mismo revisor (conteo ${getNextCountLabel(item)}). No ajusta nada.`}
+                        data-title={`Manda a contar de nuevo este producto (conteo ${getNextCountLabel(item)}). No ajusta nada.`}
                       >
                         <RefreshCw size={14} />
                         {`Reenviar conteo (${getCountNumber(item) + 1}/${getMaxCounts(item)})`}

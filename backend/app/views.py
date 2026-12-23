@@ -4202,7 +4202,7 @@ def _recount_sent_to_code(item):
     return _normalize_text(getattr(getattr(child, "inspeccion", None), "codigo", "")) if child else ""
 
 
-def _send_item_to_recount(item, actor_user):
+def _send_item_to_recount(item, actor_user, reviewer=None):
     """Manda a contar de nuevo el producto de `item` al mismo revisor: en una
     revision por lista de hoy, "Reconteo de REV-...", una por revision de
     origen (los que se reenvian de la misma van juntos). Hasta
@@ -4219,7 +4219,8 @@ def _send_item_to_recount(item, actor_user):
             status=status.HTTP_400_BAD_REQUEST,
         )
     source = item.inspeccion
-    reviewer = source.usuario
+    # Por defecto vuelve a quien conto; el admin puede mandarlo a otra persona.
+    reviewer = reviewer or source.usuario
     origin = f"{RECOUNT_ORIGIN_PREFIX}{_normalize_text(source.codigo) or f'#{int(source.id)}'}"
     today = timezone.localdate()
     recount = (
@@ -6225,7 +6226,22 @@ class RandomInspectionVerifyItemAPIView(APIView):
                 item.cantidad_confirmada = int(item.cantidad_esperada or 0)
                 note = note or f"Reubicado a {target_label}."
             elif action == "recontar":
-                recount_inspection, recount_error = _send_item_to_recount(item, request.user)
+                other_reviewer = None
+                other_reviewer_id = _normalize_int(request.data.get("usuario_id"), 0)
+                if other_reviewer_id > 0 and other_reviewer_id != int(item.inspeccion.usuario_id):
+                    other_reviewer = get_user_model().objects.filter(id=other_reviewer_id, is_active=True).first()
+                    preference = UsuarioPreferencia.objects.filter(usuario_id=other_reviewer_id).first()
+                    if (
+                        other_reviewer is None
+                        or preference is None
+                        or not preference.inspeccion_aleatoria
+                        or int(item.sucursal_id) not in _get_random_inspection_branch_ids_for_user(other_reviewer)
+                    ):
+                        return Response(
+                            {"detail": "Ese usuario no puede revisar inventario en esta sucursal."},
+                            status=status.HTTP_400_BAD_REQUEST,
+                        )
+                recount_inspection, recount_error = _send_item_to_recount(item, request.user, reviewer=other_reviewer)
                 if recount_error is not None:
                     return recount_error
                 item.verificacion_estado = InspeccionAleatoriaItem.EstadosVerificacion.RECONTEO
