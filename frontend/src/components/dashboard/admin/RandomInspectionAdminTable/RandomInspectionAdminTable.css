@@ -2684,6 +2684,13 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
   text-transform: none;
 }
 
+/* En la casilla de POR ENCONTRAR queda justo arriba de los botones del
+   pie: la tabla se abre hacia arriba para que se vea completa. */
+.inspection-admin__temporal .inspection-admin__info .inspection-admin__info-card {
+  top: auto;
+  bottom: calc(100% + 8px);
+}
+
 .inspection-admin__info:hover .inspection-admin__info-card,
 .inspection-admin__info:focus-visible .inspection-admin__info-card {
   display: block;
