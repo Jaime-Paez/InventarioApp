@@ -3174,6 +3174,103 @@ function RandomInspectionAdminTable({
           }
         })
         const busy = verifyWizardSubmitting || verifyWizardLoading
+        // Dropdowns Bodega / Division / Subdivision para editar donde esta
+        // realmente el producto (ubicaciones confirmadas y agregadas).
+        const patchDraftItem = (patch) => setVerifyWizardDrafts((prev) => ({ ...prev, [itemId]: { ...(prev[itemId] || {}), ...patch } }))
+        const locationOptions = relocateState?.options || []
+        const locationOptionsLoading = !relocateState || relocateState.loading || Boolean(relocateState.error)
+        const uniqueLocationBy = (list, idKey, nameKey) => {
+          const seen = new Map()
+          list.forEach((option) => {
+            if (option[idKey] && !seen.has(option[idKey])) seen.set(option[idKey], { id: option[idKey], nombre: option[nameKey] || '-' })
+          })
+          return [...seen.values()].sort((left, right) => left.nombre.localeCompare(right.nombre, 'es', { numeric: true }))
+        }
+        const renderLocationPicker = (rowKey, currentSubId, onPick) => {
+          const current = locationOptions.find((option) => String(option.id) === String(currentSubId))
+          const pick = draft?.rowPick?.[rowKey] || null
+          const bodegaId = pick ? pick.bodega : (current?.bodegaId || '')
+          const divisionId = pick ? pick.division : (current?.divisionId || '')
+          const setPick = (value) => patchDraftItem({ rowPick: { ...(draft?.rowPick || {}), [rowKey]: value } })
+          const bodegas = uniqueLocationBy(locationOptions, 'bodegaId', 'bodegaNombre')
+          const divisions = uniqueLocationBy(locationOptions.filter((option) => option.bodegaId === bodegaId), 'divisionId', 'divisionNombre')
+          const subdivisions = locationOptions
+            .filter((option) => option.divisionId === divisionId)
+            .map((option) => ({ id: option.id, nombre: option.nombre || '-' }))
+            .sort((left, right) => left.nombre.localeCompare(right.nombre, 'es', { numeric: true }))
+          const placeholder = locationOptionsLoading ? 'Cargando...' : 'Selecciona'
+          return (
+            <div className="quick-actions__receive-location-row quick-actions__receive-location-row--review">
+              <ReceiveDropdown
+                hideLabel
+                label="Bodega"
+                value={bodegaId || ''}
+                placeholder={placeholder}
+                options={bodegas.map((option) => ({ value: option.id, label: option.nombre }))}
+                onSelect={(id) => setPick({ bodega: id, division: '' })}
+                disabled={busy || locationOptionsLoading}
+                darkMode={isDarkTheme}
+                emptyMessage="No hay ubicaciones en esta sucursal."
+                searchPlaceholder="Buscar bodega"
+              />
+              <ReceiveDropdown
+                hideLabel
+                label="División"
+                value={divisionId || ''}
+                placeholder={placeholder}
+                options={divisions.map((option) => ({ value: option.id, label: option.nombre }))}
+                onSelect={(id) => setPick({ bodega: bodegaId, division: id })}
+                disabled={busy || locationOptionsLoading || !bodegaId}
+                darkMode={isDarkTheme}
+                emptyMessage="Elige primero la bodega."
+                searchPlaceholder="Buscar división"
+              />
+              <ReceiveDropdown
+                hideLabel
+                label="Subdivisión"
+                value={pick ? '' : String(currentSubId ?? '')}
+                placeholder={placeholder}
+                options={subdivisions.map((option) => ({ value: option.id, label: option.nombre }))}
+                onSelect={(id) => {
+                  if (String(id) === String(currentSubId)) { setPick(null); return }
+                  onPick(id)
+                }}
+                disabled={busy || locationOptionsLoading || !divisionId}
+                darkMode={isDarkTheme}
+                emptyMessage="Elige primero la división."
+                searchPlaceholder="Buscar subdivisión"
+              />
+            </div>
+          )
+        }
+        const usedLocationIds = new Set([
+          ...baseLocationValues.map((location) => String(location.subdivision_id)),
+          ...(singleLocationId ? [singleLocationId] : []),
+          ...extras.map((extra) => String(extra.id)),
+        ])
+        // Cambia donde esta una ubicacion confirmada: la original se vacia y la
+        // cantidad pasa a la ubicacion elegida (como quitarla y agregar la nueva).
+        const moveConfirmedLocation = (originalId, newId, quantity) => {
+          const option = locationOptions.find((candidate) => String(candidate.id) === String(newId))
+          if (!option) return
+          if (usedLocationIds.has(String(newId))) { notifyError('Esa ubicación ya está en la lista.'); return }
+          const qty = Number.parseInt(String(quantity ?? '').trim(), 10)
+          if (!Number.isFinite(qty) || qty <= 0) { notifyError('Escribe primero la cantidad de esa ubicación.'); return }
+          patchDraftItem({
+            removed: [...removedIds, String(originalId)],
+            extras: [...extras, { id: newId, label: option.label || '-', cantidad: qty }],
+            rowPick: { ...(draft?.rowPick || {}), [String(originalId)]: null },
+          })
+        }
+        const changeExtraLocation = (extraId, newId) => {
+          const option = locationOptions.find((candidate) => String(candidate.id) === String(newId))
+          if (!option) return
+          if (usedLocationIds.has(String(newId))) { notifyError('Esa ubicación ya está en la lista.'); return }
+          patchDraftItem({
+            extras: extras.map((extra) => (String(extra.id) === String(extraId) ? { ...extra, id: newId, label: option.label || '-' } : extra)),
+            rowPick: { ...(draft?.rowPick || {}), [`extra-${extraId}`]: null },
+          })
+        }
         return (
           <div
             className={`quick-actions__inspection-overlay${isDarkTheme ? ' dark' : ''}`}
@@ -3492,9 +3589,9 @@ function RandomInspectionAdminTable({
                             {perLocationDraft ? (
                               <>
                               {perLocationValues.filter((location) => !location.removed).map((location, index) => (
-                                <label key={`verify-confirm-${itemId}-${location.subdivision_id}`} className="inspection-admin__verify-location-field">
+                                <div key={`verify-confirm-${itemId}-${location.subdivision_id}`} className="inspection-admin__verify-location-field">
                                   <span>
-                                    <strong>{String(location?.label || '-').trim()}</strong>
+                                    {renderLocationPicker(String(location.subdivision_id), location.subdivision_id, (newId) => moveConfirmedLocation(location.subdivision_id, newId, perLocationDraft?.[String(location.subdivision_id)]))}
                                     <small>
                                       {location.toTemporal
                                         ? `No lo encontraron: sus ${location.cantidad_sistema} pasan a POR ENCONTRAR`
@@ -3539,13 +3636,15 @@ function RandomInspectionAdminTable({
                                       <X size={14} />
                                     </button>
                                   )}
-                                </label>
+                                </div>
                               ))}
                               </>
                             ) : singleRemoved ? null : (
-                              <label className="inspection-admin__verify-location-field">
+                              <div className="inspection-admin__verify-location-field">
                                 <span>
-                                  <strong>{String(item?.ubicacion_bodega || '').trim() || String(locations?.[0]?.label || item?.encontrado_en?.label || '').trim() || 'Cantidad real confirmada'}</strong>
+                                  {singleLocationId
+                                    ? renderLocationPicker(singleLocationId, singleLocationId, (newId) => moveConfirmedLocation(singleLocationId, newId, draft.cantidad))
+                                    : <strong>{String(item?.ubicacion_bodega || '').trim() || String(locations?.[0]?.label || item?.encontrado_en?.label || '').trim() || 'Cantidad real confirmada'}</strong>}
                                 </span>
                                 <input
                                   type="text"
@@ -3577,7 +3676,7 @@ function RandomInspectionAdminTable({
                                     <X size={14} />
                                   </button>
                                 )}
-                              </label>
+                              </div>
                             )}
                             {removedIds.length > 0 && (
                               <div className="inspection-admin__verify-removed">
@@ -3625,7 +3724,7 @@ function RandomInspectionAdminTable({
                                 {extras.map((extra) => (
                                   <div key={`extra-${itemId}-${extra.id}`} className="inspection-admin__verify-location-field inspection-admin__verify-location-field--extra">
                                     <span>
-                                      <strong>{extra.label}</strong>
+                                      {renderLocationPicker(`extra-${extra.id}`, extra.id, (newId) => changeExtraLocation(extra.id, newId))}
                                       <small>Ubicación agregada: se suma aquí</small>
                                     </span>
                                     <div className="inspection-admin__verify-extra-qty">
