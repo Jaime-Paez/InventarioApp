@@ -242,6 +242,8 @@ function EntradasTable({
   const [selectedId, setSelectedId] = useState(null)
   const [showDetailsModal, setShowDetailsModal] = useState(false)
   const [distribucionCompraId, setDistribucionCompraId] = useState(null)
+  // True si el reparto se abrio recien creada la compra local: al cerrarlo con "Ahora no" se repite el aviso de creada.
+  const distribucionRecienCreadaRef = useRef(false)
   const [selectedSolicitudPreview, setSelectedSolicitudPreview] = useState(null)
   const [selectedRows, setSelectedRows] = useState([])
   const [prefetchedTipoMovimientos, setPrefetchedTipoMovimientos] = useState([])
@@ -1238,7 +1240,10 @@ function EntradasTable({
     // Compra local recien creada en la matriz: como en una importacion, se
     // reparte de una vez a las demas sucursales (o se deja todo en la matriz).
     // En otra sucursal la compra entra directo a su stock, sin reparto.
-    if (isCompraLocal && createdPayload?.id && createdPayload?.es_sucursal_matriz) setDistribucionCompraId(createdPayload.id)
+    if (isCompraLocal && createdPayload?.id && createdPayload?.es_sucursal_matriz) {
+      distribucionRecienCreadaRef.current = true
+      setDistribucionCompraId(createdPayload.id)
+    }
     const isSolicitudTraslado = Boolean(createdPayload?.sucursal_solicitante_id && createdPayload?.sucursal_proveedora_id)
     const isGuardado = String(createdPayload?.estado || '').trim().toLowerCase() === 'guardado'
     toast.current?.show({
@@ -2002,15 +2007,26 @@ function EntradasTable({
         cancellingTransfer={cancellingTransfer}
         onResubmitTransfer={handleResubmitTransfer}
         resubmittingTransfer={resubmittingTransfer}
-        onDistribuirCompra={(id) => setDistribucionCompraId(id)}
+        onDistribuirCompra={(id) => {
+          distribucionRecienCreadaRef.current = false
+          setDistribucionCompraId(id)
+        }}
       />
 
       <CompraLocalDistribucionModal
         open={Boolean(distribucionCompraId)}
         entradaId={distribucionCompraId}
         token={token}
-        onClose={() => setDistribucionCompraId(null)}
+        onClose={() => {
+          setDistribucionCompraId(null)
+          // "Ahora no" tras crear la compra: se repite el aviso para que quede claro que si se creo.
+          if (distribucionRecienCreadaRef.current) {
+            distribucionRecienCreadaRef.current = false
+            toast.current?.show({ severity: 'success', summary: 'Exito', detail: 'Entrada creada correctamente', life: 3000 })
+          }
+        }}
         onSent={(_, nombres) => {
+          distribucionRecienCreadaRef.current = false
           setDistribucionCompraId(null)
           refreshData()
           toast.current?.show({
