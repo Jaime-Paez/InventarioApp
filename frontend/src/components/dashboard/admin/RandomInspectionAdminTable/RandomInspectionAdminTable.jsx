@@ -18,7 +18,6 @@ import '../../movimientos/TrasladosInconvenientesTable.css'
 import './RandomInspectionAdminTable.css'
 import InspectionCoverageMap from './InspectionCoverageMap'
 import RecountWarningDialog from './RecountWarningDialog'
-import NotFoundZeroLocations from './NotFoundZeroLocations'
 import useResizableModal from '../../common/useResizableModal'
 import CascadeDropdown from '../../common/CascadeDropdown'
 import { ReceiveDropdown } from '../../QuickActions/PorGuardar'
@@ -2493,15 +2492,6 @@ function RandomInspectionAdminTable({
           )}
         </div>
       </header>
-
-      <NotFoundZeroLocations
-        token={token}
-        branchId={normalizeId(selectedBranchId) === TODAS_BRANCHES ? '' : selectedBranchId}
-        canUpdate={canUpdate}
-        isDarkTheme={isDarkTheme}
-        notifySuccess={notifySuccess}
-        notifyError={notifyError}
-      />
 
       {coverageMapBranch && (
         <InspectionCoverageMap
