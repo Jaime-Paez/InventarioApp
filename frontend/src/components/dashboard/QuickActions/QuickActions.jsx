@@ -6857,7 +6857,7 @@ function QuickActions({
                     }
 
                     if (!isAdministrator) {
-                      return visibleInTransitShipments.map((shipment) => renderInTransitItem(shipment))
+                      return visibleInTransitShipments.map((shipment) => renderInTransitItem(shipment, true))
                     }
 
                     const groups = []
