@@ -3729,7 +3729,9 @@ function RandomInspectionAdminTable({
                                   <strong>
                                     {bigShortfall > 0
                                       ? `Diferencia grande: marca si las ${bigShortfall} u. que faltan pasan a POR ENCONTRAR`
-                                      : 'Lo que NO SE ENCONTRÓ va a pasar a POR ENCONTRAR'}
+                                      : Number.isFinite(confirmed) && confirmed < expected
+                                        ? `Falta${expected - confirmed === 1 ? '' : 'n'} ${expected - confirmed} u. (esperado ${expected}, confirmado ${confirmed}): marca para enviar ${expected - confirmed === 1 ? 'esa unidad' : 'esas unidades'} a POR ENCONTRAR. Si no, se descuenta${expected - confirmed === 1 ? '' : 'n'} del inventario`
+                                        : 'Lo que NO SE ENCONTRÓ va a pasar a POR ENCONTRAR'}
                                   </strong>
                                 </span>
                               </label>
@@ -3749,18 +3751,6 @@ function RandomInspectionAdminTable({
                                           </span>
                             </div>
                           )}
-                          <label className="quick-actions__inspection-note">
-                            <span>Nota de verificación (opcional)</span>
-                            <textarea
-                              rows={2}
-                              value={draft.nota}
-                              onChange={(event) => {
-                                const value = event.target.value
-                                setVerifyWizardDrafts((prev) => ({ ...prev, [itemId]: { ...(prev[itemId] || {}), nota: value } }))
-                              }}
-                              disabled={busy}
-                            />
-                          </label>
                         </>
                       )}
                     </article>
