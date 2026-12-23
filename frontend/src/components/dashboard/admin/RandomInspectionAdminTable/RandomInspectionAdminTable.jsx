@@ -254,6 +254,8 @@ function RecountDots({ row }) {
               'inspection-admin__count-row',
               index === hover.index ? 'is-hovered' : '',
               entry?.actual ? 'is-current' : '',
+              entry && isMatch(entry) ? 'is-match' : '',
+              entry && entry.cantidad == null ? 'is-waiting' : '',
               !entry ? 'is-empty' : '',
             ].filter(Boolean).join(' ')
             return (

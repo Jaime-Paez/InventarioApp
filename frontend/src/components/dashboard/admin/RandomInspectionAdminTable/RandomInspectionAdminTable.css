@@ -2476,6 +2476,24 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
   background: #d97706;
 }
 
+/* Mismo color que los puntitos: verde cuando dos o mas conteos coinciden. */
+.inspection-admin__count-row.is-match .inspection-admin__count-num,
+.inspection-admin__count-row.is-current.is-match .inspection-admin__count-num {
+  background: #16a34a;
+  color: #fff;
+}
+
+.inspection-admin__count-row.is-waiting .inspection-admin__count-num {
+  background: transparent;
+  border: 2px dashed var(--color-primary);
+  color: var(--color-primary);
+}
+
+.inspection-admin__count-row.is-current.is-waiting .inspection-admin__count-num {
+  border-color: #d97706;
+  color: #d97706;
+}
+
 .inspection-admin__count-row.is-empty .inspection-admin__count-num {
   background: transparent;
   border: 2px solid var(--color-primary);
