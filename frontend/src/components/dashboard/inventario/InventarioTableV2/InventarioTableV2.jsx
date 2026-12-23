@@ -183,6 +183,12 @@ function InventarioTableV2({ token, onSelect, user, moduleActions, permissionInd
     []
   )
 
+  const showSuccessToast = useCallback(
+    (detail, summary = 'Listo') =>
+      toast.current?.show({ severity: 'success', summary, detail, life: 3500 }),
+    []
+  )
+
   const [products, setProducts] = useState([])
   const [totalRecords, setTotalRecords] = useState(0)
   const [pageFirst, setPageFirst] = useState(0)
@@ -2964,6 +2970,7 @@ function InventarioTableV2({ token, onSelect, user, moduleActions, permissionInd
         onUpdated={handleUpdated}
         onDeleted={handleDeleted}
         onError={showErrorToast}
+        onSuccess={showSuccessToast}
         currentUser={user}
         allowEdit={canEditProducto}
         allowDelete={canDelete}

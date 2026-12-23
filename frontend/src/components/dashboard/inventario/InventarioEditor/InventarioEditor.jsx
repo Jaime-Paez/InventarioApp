@@ -71,6 +71,7 @@ const InventarioEditor = forwardRef(function InventarioEditor(
     disabled = false,
     onSaved,
     onError,
+    onSuccess,
     onAjusteConfirmado,
   },
   ref
@@ -938,6 +939,13 @@ const InventarioEditor = forwardRef(function InventarioEditor(
         handleCancelTransfer()
       }
       onSaved?.()
+      const nombreDestino = [bodega?.nombre, division?.nombre, subdivision?.nombre].filter(Boolean).join(' / ')
+      onSuccess?.(
+        moveQty > 0
+          ? `Se movieron ${moveQty} unidades a ${nombreDestino}.`
+          : `La ubicación ahora es ${nombreDestino}.`,
+        'Ubicación cambiada'
+      )
       return true
     } catch (err) {
       setLocationError(err?.message || 'No se pudo completar el traslado.')

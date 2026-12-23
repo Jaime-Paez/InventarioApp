@@ -127,6 +127,7 @@ function ProductoDetails({
   onUpdated,
   onDeleted,
   onError,
+  onSuccess,
   inventoryContext,
   currentUser,
   allowEdit = true,
@@ -2628,6 +2629,7 @@ function ProductoDetails({
                     disabled={editorDisabled}
                     onSaved={() => { resolvedInventoryContext?.onSaved?.(); refreshInventoryContext() }}
                     onError={notifyError}
+                    onSuccess={onSuccess}
                     onAjusteConfirmado={() => handleSaveRef.current?.()}
                   />
                 )}

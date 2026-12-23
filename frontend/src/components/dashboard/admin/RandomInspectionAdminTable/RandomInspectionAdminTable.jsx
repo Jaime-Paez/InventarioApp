@@ -978,6 +978,8 @@ function RandomInspectionAdminTable({
             sucursal_id: sucursalId,
             usuario_id: usuarioId,
             producto_ids: productIds,
+            // Columnas de origen: la revision sigue a esas columnas mientras esta pendiente.
+            ...(divisionIds?.length ? { division_ids: divisionIds } : divisionId ? { division_ids: [divisionId] } : {}),
             hora_recordatorio: hora,
           }),
         },
