@@ -3188,23 +3188,32 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
   min-width: 220px;
   display: grid;
   gap: 6px;
+  border-top: 0;
+  padding-top: 0;
+  margin-top: 0;
+}
+
+.inspection-admin__verify-locations .inspection-admin__section-title {
+  border: 0;
+  margin: 0;
+  padding: 0;
 }
 
 .inspection-admin__verify-locations ul {
-  list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 0 0 0 20px;
+  list-style: disc;
   display: grid;
-  gap: 6px;
+  gap: 4px;
 }
 
 .inspection-admin__verify-locations li {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  padding: 8px 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
-  font-size: 0.85rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  font-size: 0.9rem;
+}
+
+.inspection-admin__verify-locations li > * {
+  margin-right: 8px;
 }
