@@ -7056,7 +7056,11 @@ function QuickActions({
             >
               <ClipboardCheck className="quick-actions__pending-shipments-icon" aria-hidden="true" />
               <span className="quick-actions__pending-shipments-label">Revisión pendiente</span>
-              <span className="quick-actions__pending-shipments-count">{pendingReviewItems.length}</span>
+              <span
+                className={`quick-actions__pending-shipments-count${pendingReviewItems.some((item) => item.badge?.tone === 'done') ? ' is-ready' : ''}`}
+              >
+                {pendingReviewItems.length}
+              </span>
             </button>
 
             {isPendingReviewsOpen && (

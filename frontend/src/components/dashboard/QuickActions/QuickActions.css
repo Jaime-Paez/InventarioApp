@@ -859,6 +859,25 @@
   color: #fff;
 }
 
+/* Hay una revision completada esperando al admin: el circulo pasa a verde y
+   palpita, como el punto "en vivo" de la revision de inventario. */
+.quick-actions__pending-shipments-count.is-ready,
+.quick-actions__dock.dark .quick-actions__pending-shipments-count.is-ready {
+  background: #16a34a;
+  animation: quick-actions-ready-pulse 1.6s ease-out infinite;
+}
+
+@keyframes quick-actions-ready-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.65); }
+  100% { box-shadow: 0 0 0 10px rgba(22, 163, 74, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quick-actions__pending-shipments-count.is-ready {
+    animation: none;
+  }
+}
+
 .quick-actions__dock.dark .quick-actions__pending-shipments-panel {
   background: var(--table-color-dark);
   border-color: var(--color-border);
