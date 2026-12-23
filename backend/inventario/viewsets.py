@@ -811,6 +811,23 @@ class InventarioViewSet(viewsets.ModelViewSet):
         if cantidad < 0:
             return Response({"detail": "Ingresa una cantidad valida."}, status=status.HTTP_400_BAD_REQUEST)
 
+        if cantidad == 0 and producto_id and destino_subdivision_id and not origen_subdivision_id:
+            # Ubicacion nueva en 0 para un producto que no tiene unidades en la
+            # sucursal: no crea stock, solo deja la ubicacion registrada.
+            destino_subdivision = SubDivision.objects.select_related(
+                "division__bodega__sucursal"
+            ).filter(id=destino_subdivision_id).first()
+            if destino_subdivision is None:
+                return Response({"detail": "Ubicacion no encontrada."}, status=status.HTTP_404_NOT_FOUND)
+            with transaction.atomic():
+                destino, _ = Inventario.objects.select_for_update().get_or_create(
+                    producto_id=producto_id,
+                    subdivision_id=destino_subdivision_id,
+                    referencia=referencia,
+                    defaults={"cantidad": 0},
+                )
+            return Response({"origen": None, "destino": InventarioSerializer(destino).data})
+
         if not producto_id or not origen_subdivision_id or not destino_subdivision_id:
             return Response(
                 {"detail": "Faltan datos para completar el traslado."},
@@ -854,14 +871,11 @@ class InventarioViewSet(viewsets.ModelViewSet):
                     {"detail": "No hay suficiente cantidad disponible en la ubicacion de origen."},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
-            if cantidad == 0 and origen.cantidad > 0:
-                return Response(
-                    {"detail": "Ingresa una cantidad valida."},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-
             remaining = origen.cantidad - cantidad
-            if remaining > 0:
+            if cantidad == 0 and origen.cantidad > 0:
+                # Ubicacion nueva en 0: el origen conserva sus unidades.
+                pass
+            elif remaining > 0:
                 origen.cantidad = remaining
                 origen.save(update_fields=["cantidad"])
             else:

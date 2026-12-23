@@ -612,18 +612,86 @@ const InventarioEditor = forwardRef(function InventarioEditor(
     closeAllLocationDropdowns()
   }
 
+  // Ubicacion nueva en 0 para un producto sin unidades en la sucursal (no crea
+  // stock). La crea el servidor para quien no puede editar cantidades.
+  const handleAddEmptyLocation = async () => {
+    if (transferSaving || !productId) return
+    const subdivision = subdivisionById.get(String(locationDraft.subdivisionId))
+    const division = divisionById.get(String(locationDraft.divisionId))
+    const bodega = bodegaById.get(String(locationDraft.bodegaId))
+    const sucursal = branchById.get(String(locationDraft.sucursalId))
+    if (locations.some((item) => item.subdivisionId === String(locationDraft.subdivisionId))) {
+      setLocationError('Esa subdivision ya esta en la tabla.')
+      return
+    }
+    setTransferSaving(true)
+    setLocationError('')
+    try {
+      const response = await authFetch(
+        `${API_URL}/inventario/inventario/mover/`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            producto_id: productId,
+            destino_subdivision_id: Number(locationDraft.subdivisionId),
+            cantidad: 0,
+          }),
+        },
+        token
+      )
+      if (!response.ok) {
+        const detailPayload = await response.json().catch(() => ({}))
+        throw new Error(String(detailPayload?.detail || '').trim() || 'No se pudo agregar la ubicacion.')
+      }
+      setLocations((prev) => [
+        ...prev,
+        {
+          uid: createLocationUid(),
+          sucursalId: String(locationDraft.sucursalId),
+          sucursalNombre: sucursal?.nombre || '-',
+          bodegaId: String(locationDraft.bodegaId),
+          bodegaNombre: bodega?.nombre || '-',
+          divisionId: String(locationDraft.divisionId),
+          divisionNombre: division?.nombre || '-',
+          subdivisionId: String(locationDraft.subdivisionId),
+          subdivisionNombre: subdivision?.nombre || '-',
+          cantidad: 0,
+        },
+      ])
+      setLocationDraft((prev) => ({ ...prev, divisionId: '', subdivisionId: '', cantidad: '0', origenUid: '' }))
+      setLocationDivisionQuery('')
+      setLocationSubdivisionQuery('')
+      closeAllLocationDropdowns()
+      setShowLocationForm(false)
+      onSaved?.()
+      onSuccess?.(
+        `La ubicación ${[bodega?.nombre, division?.nombre, subdivision?.nombre].filter(Boolean).join(' / ')} quedó agregada con 0 unidades.`,
+        'Ubicación agregada'
+      )
+    } catch (err) {
+      setLocationError(err?.message || 'No se pudo agregar la ubicacion.')
+    } finally {
+      setTransferSaving(false)
+    }
+  }
+
   const handleAddLocation = () => {
     if (soloUbicacion) {
       if (!locationDraft.sucursalId) {
         setLocationError('Selecciona una sucursal.')
         return
       }
-      if (!origenSoloUbicacion) {
-        setLocationError('No hay unidades de este producto en esa sucursal para pasar a la ubicación nueva.')
-        return
-      }
       if (!locationDraft.bodegaId || !locationDraft.divisionId || !locationDraft.subdivisionId) {
         setLocationError('Selecciona bodega, división y subdivisión de la ubicación nueva.')
+        return
+      }
+      if (!origenSoloUbicacion) {
+        // Sin unidades en la sucursal: solo se puede dejar la ubicacion en 0.
+        if (parseQuantity(locationDraft.cantidad) !== 0 || String(locationDraft.cantidad ?? '').trim() === '') {
+          setLocationError('Este producto no tiene unidades en esta sucursal: la ubicación se agrega con cantidad 0.')
+          return
+        }
+        void handleAddEmptyLocation()
         return
       }
       void handleConfirmTransfer(origenSoloUbicacion, {
@@ -844,8 +912,8 @@ const InventarioEditor = forwardRef(function InventarioEditor(
       setLocationError('Elige una ubicacion distinta a la actual.')
       return false
     }
-    // En una ubicacion con 0 unidades solo se cambia la ubicacion (cantidad 0).
-    if (moveQty == null || (sourceQty > 0 && moveQty <= 0)) {
+    // Con cantidad 0 solo se agrega/cambia la ubicacion (sin mover unidades).
+    if (moveQty == null || String(destino.cantidad ?? '').trim() === '') {
       setLocationError('Ingresa una cantidad valida.')
       return false
     }
@@ -1148,14 +1216,20 @@ const InventarioEditor = forwardRef(function InventarioEditor(
   const origenesSoloUbicacion = locationDraft.sucursalId
     ? orderLocations(locations, locationOrder).filter((loc) => (
       String(loc.sucursalId || '') === String(locationDraft.sucursalId) &&
-      String(loc.uid || '').startsWith('entry-') &&
-      (Number(loc.cantidad) || 0) > 0
+      String(loc.uid || '').startsWith('entry-')
     ))
     : []
   const origenSoloUbicacion = origenesSoloUbicacion.find((loc) => loc.uid === locationDraft.origenUid)
     || origenesSoloUbicacion[0]
     || null
   const addFormDisabled = saving || transferSaving
+  // Origen sin unidades: la ubicacion nueva queda en 0 por defecto.
+  const origenSoloUid = origenSoloUbicacion?.uid || ''
+  const origenSoloSinUnidades = origenSoloUbicacion != null && !(Number(origenSoloUbicacion.cantidad) > 0)
+  useEffect(() => {
+    if (!soloUbicacion) return
+    if (!origenSoloUid || origenSoloSinUnidades) setLocationDraft((prev) => (prev.cantidad === '0' ? prev : { ...prev, cantidad: '0' }))
+  }, [soloUbicacion, origenSoloUid, origenSoloSinUnidades])
 
   const sortedLocations = useMemo(
     () => orderLocations(locations, locationOrder),
@@ -1626,13 +1700,13 @@ const InventarioEditor = forwardRef(function InventarioEditor(
               <span data-label="Cantidad">
                 <input
                   type="number"
-                  min={soloUbicacion ? '1' : '0'}
+                  min="0"
                   step="1"
                   max={soloUbicacion && origenSoloUbicacion ? Number(origenSoloUbicacion.cantidad) || undefined : undefined}
                   placeholder="Cantidad"
                   value={locationDraft.cantidad}
                   onChange={(event) => handleLocationSelect('cantidad', event.target.value)}
-                  disabled={addFormDisabled || !canManageLocationDraft || (soloUbicacion && !origenSoloUbicacion)}
+                  disabled={addFormDisabled || !canManageLocationDraft}
                 />
               </span>
               <span data-label="Acciones" className="create-user__locations-cell create-user__locations-cell--action">
@@ -1640,7 +1714,7 @@ const InventarioEditor = forwardRef(function InventarioEditor(
                   type="button"
                   className="create-user__ghost"
                   onClick={handleAddLocation}
-                  disabled={addFormDisabled || !canManageLocationDraft || (soloUbicacion && !origenSoloUbicacion)}
+                  disabled={addFormDisabled || !canManageLocationDraft}
                 >
                   {transferSaving ? 'Guardando...' : 'Agregar'}
                 </button>
@@ -1670,7 +1744,7 @@ const InventarioEditor = forwardRef(function InventarioEditor(
                   <span>El total no cambia.</span>
                 </>
               ) : (
-                <span>No hay unidades de este producto en esta sucursal: no puedes agregar ubicaciones sin cambiar cantidades.</span>
+                <span>Este producto no tiene unidades en esta sucursal: la ubicación se agrega con cantidad 0.</span>
               )}
             </div>
           )}

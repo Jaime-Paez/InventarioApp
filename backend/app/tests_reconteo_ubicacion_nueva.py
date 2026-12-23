@@ -133,7 +133,7 @@ class ReconteoUbicacionNuevaTests(InspeccionAleatoriaBaseTestCase):
         self.assertEqual(respuesta.status_code, 200, respuesta.data)
         self.assertFalse(Inventario.objects.filter(producto=self.producto, subdivision=self.sub_a).exists())
         self.assertEqual(Inventario.objects.get(producto=self.producto, subdivision=self.sub_b).cantidad, 0)
-        # Con unidades no se puede "mover 0".
+        # Con unidades, "0" agrega la ubicacion nueva en 0 y el origen conserva todo.
         Inventario.objects.filter(producto=self.producto, subdivision=self.sub_b).update(cantidad=3)
         respuesta = self.admin_client.post(
             "/inventario/inventario/mover/",
@@ -141,4 +141,18 @@ class ReconteoUbicacionNuevaTests(InspeccionAleatoriaBaseTestCase):
              "destino_subdivision_id": self.sub_a.id, "cantidad": 0},
             format="json",
         )
-        self.assertEqual(respuesta.status_code, 400)
+        self.assertEqual(respuesta.status_code, 200, respuesta.data)
+        self.assertEqual(Inventario.objects.get(producto=self.producto, subdivision=self.sub_b).cantidad, 3)
+        self.assertEqual(Inventario.objects.get(producto=self.producto, subdivision=self.sub_a).cantidad, 0)
+
+    def test_agregar_ubicacion_en_cero_sin_origen(self):
+        from inventario.models import Inventario
+
+        Inventario.objects.filter(producto=self.producto).delete()
+        respuesta = self.admin_client.post(
+            "/inventario/inventario/mover/",
+            {"producto_id": self.producto.id, "destino_subdivision_id": self.sub_b.id, "cantidad": 0},
+            format="json",
+        )
+        self.assertEqual(respuesta.status_code, 200, respuesta.data)
+        self.assertEqual(Inventario.objects.get(producto=self.producto, subdivision=self.sub_b).cantidad, 0)
