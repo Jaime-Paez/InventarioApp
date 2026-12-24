@@ -222,7 +222,30 @@ def normalize_progress(progress):
         movido = max(0, int(entry.get("movido") or 0))
         if movido:
             clean[str(pid)]["movido"] = movido
+        # Donde se guardo cada producto de este envio: {subdivision_id: cantidad}
+        # (para el Excel de la importacion).
+        ubicaciones = {}
+        if isinstance(entry.get("ubicaciones"), dict):
+            for sub_id, qty in entry["ubicaciones"].items():
+                try:
+                    qty = int(qty)
+                    int(sub_id)
+                except (TypeError, ValueError):
+                    continue
+                if qty > 0:
+                    ubicaciones[str(int(sub_id))] = qty
+        if ubicaciones:
+            clean[str(pid)]["ubicaciones"] = ubicaciones
     return clean
+
+
+def _record_location(entry, subdivision_id, cantidad):
+    qty = int(cantidad or 0)
+    if qty <= 0:
+        return
+    ubicaciones = entry.setdefault("ubicaciones", {})
+    key = str(int(subdivision_id))
+    ubicaciones[key] = int(ubicaciones.get(key) or 0) + qty
 
 
 def register_moved_from_por_ubicar(sucursal_id, producto_id, cantidad):
@@ -415,6 +438,7 @@ def receive_items(*, progress, sucursal_id, items, sent_by_product):
             entry["por_ubicar"] += qty
         else:
             add_stock(subdivision.id, pid, qty)
+            _record_location(entry, subdivision.id, qty)
         entry["recibido"] += qty
     return progress
 
@@ -456,6 +480,7 @@ def store_items(*, progress, sucursal_id, items):
             raise RecepcionError("La cantidad a guardar debe ser mayor a 0.")
         taken = take_stock(por_ubicar.id, pid, requested) if por_ubicar else 0
         add_stock(destino.id, pid, taken)
+        _record_location(entry, destino.id, taken)
         if taken < requested:
             # El resto ya no esta en POR UBICAR (se vendio): nada que guardar.
             entry["por_ubicar"] = 0

@@ -2960,7 +2960,9 @@ const detailsModalSize = (estado) => {
     return { width: Math.min(720, window.innerWidth - 56), height: Math.min(700, window.innerHeight * 0.88) }
   }
   return {
-    width: Math.min(Math.max(Math.round(window.innerWidth * 0.57), 900), 1120, window.innerWidth - 56),
+    // Ancha: la tabla trae muchas columnas (sucursales, comentario...), que se
+    // vean completas sin desplazarse.
+    width: Math.min(Math.max(Math.round(window.innerWidth * 0.82), 1000), 1500, window.innerWidth - 56),
     height: Math.min(Math.round(window.innerHeight * 0.82), 820),
   }
 }
@@ -3293,45 +3295,97 @@ function ImportacionDetailsModal({ imp: impProp, token, onClose, onSaved, module
   }, [imp?.envios])
 
   const handleDownloadExcel = useCallback(async () => {
+    if (typeof window !== 'undefined' && typeof window.confirm === 'function'
+      && !window.confirm('¿Quieres descargar el reporte en Excel?')) return
     const { sucursales, porProducto } = enviosDistribucion
     const detallesList = imp?.detalles || []
-    const columns = [
-      { key: 'codigo', header: 'Código' },
-      { key: 'nombre', header: 'Descripción' },
-      { key: 'oem', header: 'OEM' },
-      { key: 'referencia', header: 'Referencia' },
-      { key: 'precio', header: 'Precio' },
-      { key: 'cantidad', header: 'Cantidad' },
-      ...sucursales.map((s) => ({ key: `suc_${s.id}`, header: s.nombre })),
-      { key: 'comentario', header: 'Comentario' },
+    // Donde se guardo cada producto (lo registrado en "Por ubicar").
+    let ubicacionesPorProducto = {}
+    try {
+      const resp = await authFetch(`${API_URL}/importaciones/importaciones/${imp?.id}/ubicaciones/`, {}, token)
+      if (resp.ok) ubicacionesPorProducto = (await resp.json().catch(() => ({})))?.productos || {}
+    } catch {
+      ubicacionesPorProducto = {}
+    }
+    const headers = [
+      'Código', 'Descripción', 'OEM', 'Referencia', 'Precio', 'Cantidad',
+      ...sucursales.map((s) => s.nombre),
+      'Ubicaciones',
+      'Comentario',
     ]
     // Mismo orden que en la importacion (d.orden).
     const sortedDetallesList = [...detallesList].sort((a, b) => (Number(a.orden) || 0) - (Number(b.orden) || 0))
-    const rows = sortedDetallesList.map((d) => {
+    const filas = sortedDetallesList.map((d) => {
       const productoId = d.producto?.id
       const envios = productoId != null ? (porProducto.get(productoId) || []) : []
-      const row = {
-        codigo: d.producto?.codigo || d.codigo || '-',
-        nombre: d.producto?.nombre || d.nombre || '-',
-        oem: getProductoOem(d.producto) || d.oem || '-',
-        referencia: getDetalleReferencia(d) || '-',
-        precio: llegoPrecio(d) != null ? Number(llegoPrecio(d)).toFixed(2) : '-',
-        cantidad: llegoCantidad(d) ?? '-',
-        comentario: llegoComentario(d),
+      const ubicaciones = productoId != null ? (ubicacionesPorProducto[String(productoId)] || []) : []
+      const bullets = [...ubicaciones]
+        .sort((x, y) => String(x.sucursal_nombre).localeCompare(String(y.sucursal_nombre), 'es'))
+        .map((u) => `• ${u.sucursal_nombre} · ${u.ubicacion} (${u.cantidad})`)
+      return {
+        celdas: [
+          d.producto?.codigo || d.codigo || '-',
+          d.producto?.nombre || d.nombre || '-',
+          getProductoOem(d.producto) || d.oem || '-',
+          getDetalleReferencia(d) || '-',
+          llegoPrecio(d) != null ? Number(llegoPrecio(d)).toFixed(2) : '-',
+          llegoCantidad(d) ?? '-',
+          // Sin envio a esa sucursal = 0 (no vacio).
+          ...sucursales.map((s) => {
+            const found = envios.find((e) => e.sucursalId === s.id)
+            return found ? found.cantidad : 0
+          }),
+          bullets.join('\n'),
+          llegoComentario(d),
+        ],
+        lineas: Math.max(1, bullets.length),
       }
-      sucursales.forEach((s) => {
-        const found = envios.find((e) => e.sucursalId === s.id)
-        row[`suc_${s.id}`] = found ? found.cantidad : 0
+    })
+    const XLSXStyle = (await import('xlsx-js-style')).default
+    const lado = { style: 'thin', color: { rgb: '9CA3AF' } }
+    const border = { top: lado, bottom: lado, left: lado, right: lado }
+    const ubicCol = headers.indexOf('Ubicaciones')
+    const sheet = XLSXStyle.utils.aoa_to_sheet([headers, ...filas.map((f) => f.celdas)])
+    headers.forEach((_, ci) => {
+      sheet[XLSXStyle.utils.encode_cell({ r: 0, c: ci })].s = {
+        font: { bold: true, color: { rgb: 'FFFFFF' }, sz: 11 },
+        fill: { fgColor: { rgb: '1F3A5F' }, patternType: 'solid' },
+        alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+        border,
+      }
+    })
+    filas.forEach((_, i) => {
+      headers.forEach((__, ci) => {
+        const ref = XLSXStyle.utils.encode_cell({ r: i + 1, c: ci })
+        if (!sheet[ref]) sheet[ref] = { t: 's', v: '' }
+        sheet[ref].s = {
+          border,
+          font: { sz: 11, bold: ci === 0 },
+          alignment: { vertical: 'center', horizontal: ci >= 4 && ci < ubicCol ? 'center' : 'left', wrapText: true },
+        }
       })
-      return row
     })
-    await exportToExcel({
-      rows,
-      columns,
-      valueGetter: (row, key) => row[key],
-      fileName: buildFileName(`importacion-${imp?.codigo || imp?.id}`),
+    sheet['!cols'] = headers.map((header, ci) => {
+      if (ci === 0) return { wch: 18 }
+      if (ci === 1) return { wch: 38 }
+      if (ci === 2 || ci === 3) return { wch: 18 }
+      if (ci === ubicCol) return { wch: 40 }
+      if (header === 'Comentario') return { wch: 30 }
+      return { wch: 12 }
     })
-  }, [enviosDistribucion, imp?.detalles, imp?.codigo, imp?.id])
+    sheet['!rows'] = [{ hpt: 24 }, ...filas.map((f) => ({ hpt: Math.max(20, 16 * f.lineas + 6) }))]
+    const workbook = XLSXStyle.utils.book_new()
+    XLSXStyle.utils.book_append_sheet(workbook, sheet, 'Datos')
+    const out = XLSXStyle.write(workbook, { bookType: 'xlsx', type: 'array' })
+    const blob = new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(blob)
+    link.download = `${buildFileName(`importacion-${imp?.codigo || imp?.id}`)}.xlsx`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(link.href)
+  }, [enviosDistribucion, imp?.detalles, imp?.codigo, imp?.id, token])
 
   const modalRef = useRef(null)
   const dragData = useRef({ active: false, offsetX: 0, offsetY: 0 })

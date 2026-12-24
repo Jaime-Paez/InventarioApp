@@ -2749,6 +2749,63 @@ class ImportacionViewSet(viewsets.ModelViewSet):
                     return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         return Response({"llegada_confirmada_en": envio.llegada_confirmada_en}, status=status.HTTP_200_OK)
 
+    @action(detail=True, methods=["get"], url_path="ubicaciones")
+    def ubicaciones(self, request, pk=None):
+        """Donde se guardo cada producto de la importacion en cada sucursal
+        (para el Excel de importadas): lo registrado al guardar desde "Por
+        ubicar"; si no hay registro (envios anteriores), las ubicaciones
+        actuales del producto en esa sucursal (sin POR UBICAR/TEMPORAL).
+        Respuesta: {"productos": {producto_id: [{sucursal_id, sucursal_nombre,
+        ubicacion, cantidad}]}}"""
+        from inventario.models import Inventario, SubDivision
+        from inventario.por_ubicar import is_special_subdivision, normalize_progress
+
+        instance = self.get_object()
+        envios = list(instance.envios.select_related("sucursal").prefetch_related("detalles"))
+        registrado = {}  # (sucursal_id, producto_id) -> {subdivision_id: cantidad}
+        for envio in envios:
+            for pid, entry in normalize_progress(envio.recepcion_progreso).items():
+                for sub_id, qty in (entry.get("ubicaciones") or {}).items():
+                    bucket = registrado.setdefault((envio.sucursal_id, int(pid)), {})
+                    bucket[int(sub_id)] = bucket.get(int(sub_id), 0) + int(qty)
+        pares = {(envio.sucursal_id, int(det.producto_id)) for envio in envios for det in envio.detalles.all()}
+        sucursales = {envio.sucursal_id: envio.sucursal.nombre for envio in envios}
+        sub_ids = {sub for bucket in registrado.values() for sub in bucket}
+        actuales = {}
+        faltan = {par for par in pares if par not in registrado}
+        if faltan:
+            for inv in (
+                Inventario.objects.filter(
+                    producto_id__in={pid for _, pid in faltan},
+                    subdivision__division__bodega__sucursal_id__in={sid for sid, _ in faltan},
+                    cantidad__gt=0,
+                )
+                .select_related("subdivision__division__bodega")
+                .order_by("id")
+            ):
+                par = (inv.subdivision.division.bodega.sucursal_id, inv.producto_id)
+                if par not in faltan or is_special_subdivision(inv.subdivision):
+                    continue
+                bucket = actuales.setdefault(par, {})
+                bucket[inv.subdivision_id] = bucket.get(inv.subdivision_id, 0) + int(inv.cantidad or 0)
+                sub_ids.add(inv.subdivision_id)
+        etiquetas = {
+            sub.id: f"{sub.division.nombre}:{sub.nombre}"
+            for sub in SubDivision.objects.filter(id__in=sub_ids).select_related("division")
+        }
+        productos = {}
+        for (sucursal_id, pid), bucket in {**actuales, **registrado}.items():
+            for sub_id, qty in bucket.items():
+                productos.setdefault(str(pid), []).append(
+                    {
+                        "sucursal_id": sucursal_id,
+                        "sucursal_nombre": sucursales.get(sucursal_id, ""),
+                        "ubicacion": etiquetas.get(sub_id, ""),
+                        "cantidad": qty,
+                    }
+                )
+        return Response({"productos": productos})
+
     @action(detail=False, methods=["post"], url_path=r"envios/(?P<envio_id>\d+)/terminar-conteo")
     def terminar_conteo_envio(self, request, envio_id=None):
         """Cierra un envio que ya llego: lo que sigue en POR UBICAR por este
