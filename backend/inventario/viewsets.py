@@ -2656,6 +2656,24 @@ class InventarioViewSet(viewsets.ModelViewSet):
                         transaction.set_rollback(True)
                         return Response({"detail": "Una de las ubicaciones ya no existe; recarga el producto."}, status=status.HTTP_404_NOT_FOUND)
                     sucursal_id = inv.subdivision.division.bodega.sucursal_id
+                    # Lo que esta en POR UBICAR no se cambia con un ajuste: se
+                    # cuenta y se guarda desde "Por ubicar" (si no, ese envio
+                    # se desarma).
+                    if (
+                        str(inv.subdivision.nombre or "").strip().upper() == "POR UBICAR"
+                        and str(inv.subdivision.division.nombre or "").strip().upper() == "POR UBICAR"
+                        and (inv.cantidad != cantidad or (cantidad == 0 and eliminar))
+                    ):
+                        transaction.set_rollback(True)
+                        return Response(
+                            {
+                                "detail": (
+                                    "Lo que está en POR UBICAR no se cambia desde el Inventario: "
+                                    'cuéntalo y ubícalo desde "Por ubicar".'
+                                )
+                            },
+                            status=status.HTTP_400_BAD_REQUEST,
+                        )
                     if cantidad == 0 and not eliminar and is_special_subdivision(inv.subdivision):
                         # TEMPORAL / POR UBICAR no se quedan en 0: se borran.
                         eliminar = True
