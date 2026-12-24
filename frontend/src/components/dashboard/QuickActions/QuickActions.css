@@ -4924,3 +4924,27 @@
   font-weight: 600;
   color: #15803d;
 }
+
+/* Contenedores por sucursal en modo oscuro (Envios por recibir / Por ubicar) */
+.quick-actions__dock.dark .quick-actions__in-transit-group {
+  border-color: var(--color-border-dark, #374151);
+}
+.quick-actions__dock.dark .quick-actions__in-transit-group-head {
+  background: color-mix(in srgb, var(--color-primary-dark) 16%, rgba(17, 24, 39, 0.95));
+  color: var(--color-text-dark);
+}
+.quick-actions__dock.dark .quick-actions__in-transit-group.is-open > .quick-actions__in-transit-group-head {
+  background: color-mix(in srgb, var(--color-primary-dark) 55%, rgba(17, 24, 39, 0.95));
+  color: #fff;
+}
+.quick-actions__dock.dark .quick-actions__in-transit-group-count {
+  background: color-mix(in srgb, var(--color-primary-dark) 70%, #fff 6%);
+  color: #fff;
+}
+.quick-actions__dock.dark .quick-actions__in-transit-group.is-open .quick-actions__in-transit-group-count {
+  background: #fff;
+  color: #1e3a8a;
+}
+.quick-actions__dock.dark .quick-actions__pending-shipments-item-title {
+  color: var(--color-text-title-dark, #f3f4f6);
+}

@@ -3614,3 +3614,14 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
   border-color: #3b82f6;
   color: #dbeafe;
 }
+.dashboard-shell.dark .inspection-admin__route-arrow {
+  color: #9ca3af;
+}
+.dashboard-shell.dark .inspection-admin__route-decision {
+  background: #374151;
+  color: #e5e7eb;
+}
+.dashboard-shell.dark .inspection-admin__route-decision.is-ok {
+  background: rgba(34, 197, 94, 0.2);
+  color: #86efac;
+}
