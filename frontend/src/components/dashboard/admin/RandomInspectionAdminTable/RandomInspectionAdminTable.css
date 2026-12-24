@@ -2254,7 +2254,7 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
 .inspection-admin__history-products-title {
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: 30;
   margin: 0;
   padding: 10px 14px;
   background: var(--modal-color, #fff);
@@ -3624,4 +3624,11 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
 .dashboard-shell.dark .inspection-admin__route-decision.is-ok {
   background: rgba(34, 197, 94, 0.2);
   color: #86efac;
+}
+
+/* La lista de productos no se pinta por encima del titulo fijo. */
+.inspection-admin__history-products .transfer-issues-branch__list {
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
 }
