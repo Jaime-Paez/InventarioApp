@@ -4220,8 +4220,14 @@ def _send_item_to_recount(item, actor_user, reviewer=None):
             {"detail": f"Ya se conto {MAX_RANDOM_INSPECTION_COUNTS} veces: tienes que solucionarlo aqui."},
             status=status.HTTP_400_BAD_REQUEST,
         )
-    # Lo que esta en 0 en el sistema nunca se manda a contar: se resuelve aqui.
-    if int(_live_expected_quantities([item]).get((int(item.sucursal_id), int(item.producto_id)), 0)) <= 0:
+    # Lo que esta en 0 en el sistema no se manda a contar: se resuelve aqui.
+    # Salvo que el revisor SI encontro unidades (esperado 0, contado > 0):
+    # ahi tiene sentido pedir otro conteo para confirmarlas.
+    encontro = max(
+        int(item.cantidad_reportada or 0),
+        int(item.cantidad_primer_conteo or 0),
+    ) > 0
+    if not encontro and int(_live_expected_quantities([item]).get((int(item.sucursal_id), int(item.producto_id)), 0)) <= 0:
         return None, Response(
             {"detail": "Este producto esta en 0 en el sistema: lo que esta en 0 no se manda a contar. Soluciona la diferencia aqui."},
             status=status.HTTP_400_BAD_REQUEST,
