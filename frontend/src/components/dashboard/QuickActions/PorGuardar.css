@@ -439,3 +439,26 @@
     transition: none;
   }
 }
+
+/* Contenedor por sucursal (como Envios por recibir) */
+.por-guardar__branch {
+  margin-bottom: 10px;
+}
+.por-guardar__branch > .quick-actions__in-transit-group-head {
+  padding: 12px 14px;
+}
+.por-guardar__branch > .quick-actions__in-transit-group-head strong {
+  font-size: 1rem;
+}
+.por-guardar__branch-chevron {
+  flex: none;
+  transition: transform 0.2s ease;
+}
+.por-guardar__branch.is-open > .quick-actions__in-transit-group-head .por-guardar__branch-chevron {
+  transform: rotate(180deg);
+}
+.por-guardar__branch-body {
+  display: grid;
+  gap: 10px;
+  padding: 10px;
+}

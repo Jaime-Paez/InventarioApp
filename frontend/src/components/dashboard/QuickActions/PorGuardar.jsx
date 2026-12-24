@@ -1029,8 +1029,27 @@ function PorGuardar({ token, darkMode, onSaved }) {
   )
 
   // Sin "Marcar todo": cada producto se cuenta y se marca uno por uno.
-  const groupKeys = [...shipments.map(shipmentKey), ...(porUbicarRows.length ? ['por-ubicar'] : [])]
-  const abiertosActuales = abiertos ?? new Set(groupKeys.slice(0, 1))
+  // Un contenedor por sucursal (como en Envios por recibir): el administrador
+  // ve las de todas y escoge segun la sucursal; dentro van los envios.
+  const branches = (() => {
+    const map = new Map()
+    const entry = (id, nombre) => {
+      const key = String(id)
+      if (!map.has(key)) map.set(key, { key, id, nombre: nombre || `Sucursal ${id}`, shipments: [], porUbicar: [] })
+      return map.get(key)
+    }
+    visibleShipments.forEach((shipment) => entry(shipment.sucursal_id, shipment.sucursal_nombre).shipments.push(shipment))
+    visiblePorUbicar.forEach((row) => entry(row.sucursal_id, row.sucursal_nombre).porUbicar.push(row))
+    return Array.from(map.values()).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+  })()
+  const branchGroupKeys = (branch) => [
+    ...branch.shipments.map(shipmentKey),
+    ...(branch.porUbicar.length ? [`por-ubicar-${branch.key}`] : []),
+  ]
+  const branchBoxKey = (branch) => `suc-${branch.key}`
+  // Al abrir: la primera sucursal y su primer grupo desplegados.
+  const defaultOpen = branches.length ? new Set([branchBoxKey(branches[0]), ...branchGroupKeys(branches[0]).slice(0, 1)]) : new Set()
+  const abiertosActuales = abiertos ?? defaultOpen
   // Al buscar se ven todos los grupos abiertos (para no esconder coincidencias).
   const isCerrado = (key) => !term && !abiertosActuales.has(key)
   const toggleGrupo = (key) => {
@@ -1137,7 +1156,31 @@ function PorGuardar({ token, darkMode, onSaved }) {
               ) : (
                 <div className="quick-actions__receive-step quick-actions__receive-step--list">
                   {searchBar}
-                  {visibleShipments.map((shipment) => {
+                  {branches.map((branch) => {
+                    const boxKey = branchBoxKey(branch)
+                    const abierto = !isCerrado(boxKey)
+                    const porGuardarCount =
+                      branch.shipments.reduce((sum, s) => sum + s.items.filter((item) => item.pendiente > 0).length, 0)
+                      + branch.porUbicar.filter((row) => !row.done).length
+                    const origenes = Array.from(new Set(branch.shipments.map((s) => (s.origen === 'Compra local' ? 'Compra local' : 'Importación'))))
+                    return (
+                      <section key={boxKey} className={`quick-actions__in-transit-group por-guardar__branch${abierto ? ' is-open' : ''}`}>
+                        <button
+                          type="button"
+                          className="quick-actions__in-transit-group-head"
+                          onClick={() => toggleGrupo(boxKey)}
+                          aria-expanded={abierto}
+                        >
+                          <span className="quick-actions__in-transit-group-text">
+                            <strong>{branch.nombre}</strong>
+                            <small>{origenes.length ? origenes.join(', ') : 'En POR UBICAR'}</small>
+                          </span>
+                          <span className="quick-actions__in-transit-group-count">{porGuardarCount}</span>
+                          <ChevronDown size={18} className="por-guardar__branch-chevron" aria-hidden="true" />
+                        </button>
+                        {abierto && (
+                          <div className="por-guardar__branch-body">
+                  {branch.shipments.map((shipment) => {
                     const pendientes = shipment.items.filter((item) => item.pendiente > 0)
                     const doneCount = shipment.items.length - pendientes.length
                     return (
@@ -1200,16 +1243,17 @@ function PorGuardar({ token, darkMode, onSaved }) {
                     )
                   })}
 
-                  {visiblePorUbicar.length > 0 && (() => {
-                    const pendientes = porUbicarRows.filter((row) => !row.done)
-                    const doneCount = porUbicarRows.length - pendientes.length
+                  {branch.porUbicar.length > 0 && (() => {
+                    const branchRows = porUbicarRows.filter((row) => String(row.sucursal_id) === branch.key)
+                    const pendientes = branchRows.filter((row) => !row.done)
+                    const doneCount = branchRows.length - pendientes.length
                     return (
                       <section className="por-guardar__group">
                         {renderGroupHead({
-                          groupKey: 'por-ubicar',
+                          groupKey: `por-ubicar-${branch.key}`,
                           title: 'En POR UBICAR',
                           subtitle: `${pendientes.length} ${pendientes.length === 1 ? 'producto' : 'productos'} por guardar · ${pendientes.reduce((sum, row) => sum + row.cantidad, 0)} unidades`,
-                          extra: excelButton(() => exportUbicaciones('POR UBICAR', porUbicarRows.filter((row) => !row.done).map((row) => ({
+                          extra: excelButton(() => exportUbicaciones('POR UBICAR', branchRows.filter((row) => !row.done).map((row) => ({
                             key: row.key,
                             row,
                             pending: row.cantidad,
@@ -1217,17 +1261,17 @@ function PorGuardar({ token, darkMode, onSaved }) {
                             sucursal: row.sucursal_nombre,
                           })))),
                         })}
-                        {renderGroupBody('por-ubicar', <>
+                        {renderGroupBody(`por-ubicar-${branch.key}`, <>
                         {renderProgress({
                           done: doneCount,
-                          total: porUbicarRows.length,
-                          unitsDone: porUbicarRows.reduce((sum, row) => sum + row.guardado, 0),
-                          unitsTotal: porUbicarRows.reduce((sum, row) => sum + row.guardado + row.cantidad, 0),
+                          total: branchRows.length,
+                          unitsDone: branchRows.reduce((sum, row) => sum + row.guardado, 0),
+                          unitsTotal: branchRows.reduce((sum, row) => sum + row.guardado + row.cantidad, 0),
                           toStore: pendientes.length,
                         })}
                         <div className="quick-actions__receive-list">
                           {renderListHeader('Por ubicar')}
-                          {visiblePorUbicar.map((row) => renderRow({
+                          {branch.porUbicar.map((row) => renderRow({
                             key: row.key,
                             row,
                             done: row.done,
@@ -1245,6 +1289,11 @@ function PorGuardar({ token, darkMode, onSaved }) {
                       </section>
                     )
                   })()}
+                          </div>
+                        )}
+                      </section>
+                    )
+                  })}
                 </div>
               )}
             </div>
