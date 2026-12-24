@@ -3321,7 +3321,7 @@ function ImportacionDetailsModal({ imp: impProp, token, onClose, onSaved, module
       }
       sucursales.forEach((s) => {
         const found = envios.find((e) => e.sucursalId === s.id)
-        row[`suc_${s.id}`] = found ? found.cantidad : ''
+        row[`suc_${s.id}`] = found ? found.cantidad : 0
       })
       return row
     })
