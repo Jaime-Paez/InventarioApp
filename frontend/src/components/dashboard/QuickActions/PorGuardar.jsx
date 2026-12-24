@@ -536,8 +536,25 @@ function PorGuardar({ token, darkMode, onSaved }) {
       const rest = max - linesTotal(lines)
       return [...lines, { ...emptyLine(), cantidad: rest > 0 ? String(rest) : '' }]
     })
+  // Al escribir la cantidad de otra ubicacion, la primera se ajusta sola para
+  // que sigan cuadrando los que quedan (despues se puede editar a mano).
+  const updateLineQty = (key, index, value, max) =>
+    setLines(key, (lines) => {
+      const next = lines.map((line, i) => (i === index ? { ...line, cantidad: value } : line))
+      if (index === 0 || !(max > 0)) return next
+      const others = next.slice(1).reduce((sum, line) => sum + lineQty(line), 0)
+      next[0] = { ...next[0], cantidad: String(Math.max(0, max - others)) }
+      return next
+    })
+  // Al quitar una ubicacion, su cantidad vuelve a la primera.
   const removeLine = (key, index) =>
-    setLines(key, (lines) => (lines.length > 1 ? lines.filter((_, i) => i !== index) : lines))
+    setLines(key, (lines) => {
+      if (lines.length <= 1) return lines
+      const removed = lineQty(lines[index])
+      const next = lines.filter((_, i) => i !== index)
+      if (index > 0 && removed > 0) next[0] = { ...next[0], cantidad: String(lineQty(next[0]) + removed) }
+      return next
+    })
   // Tocar una opcion (propia o de un alterno): llena la primera linea sin
   // ubicacion; con una sola linea la reemplaza; si no, agrega otra.
   const applyLocation = (key, subdivisionId, max) =>
@@ -721,7 +738,7 @@ function PorGuardar({ token, darkMode, onSaved }) {
     : 0
   const totalCount = shipments.reduce((sum, s) => sum + s.items.length, 0) + porUbicarRows.length
 
-  const renderLine = (key, branchId, line, index, total) => {
+  const renderLine = (key, branchId, line, index, total, max) => {
     const options = locationsByBranch[String(branchId)] || []
     const selected = options.find((option) => String(option.id) === String(line.subdivisionId)) || null
     const bodega = selected?.bodega || line.bodega || ''
@@ -782,7 +799,7 @@ function PorGuardar({ token, darkMode, onSaved }) {
               maxLength={6}
               placeholder="0"
               value={line.cantidad}
-              onChange={(event) => updateLine(key, index, { cantidad: event.target.value.replace(/[^\d]/g, '') })}
+              onChange={(event) => updateLineQty(key, index, event.target.value.replace(/[^\d]/g, ''), max)}
               disabled={saving}
               aria-label="Cantidad en esta ubicación"
             />
@@ -822,7 +839,7 @@ function PorGuardar({ token, darkMode, onSaved }) {
             goTo="Bodegas"
           />
         )}
-        {lines.map((line, index) => renderLine(key, branchId, line, index, lines.length))}
+        {lines.map((line, index) => renderLine(key, branchId, line, index, lines.length, max))}
         <div className="por-guardar__ubic-tools">
           <button
             type="button"
