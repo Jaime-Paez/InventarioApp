@@ -1,7 +1,7 @@
 import { isPhoneViewport } from '../../../../utils/viewport'
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronLeft, ChevronRight, Loader2, Map as MapIcon, PackageCheck, Pencil, RefreshCw, Send, Settings, Trash2, Wrench, X } from 'lucide-react'
+import { ArrowRight, ChevronLeft, ChevronRight, Loader2, MapPin, Map as MapIcon, PackageCheck, Pencil, RefreshCw, Send, Settings, Trash2, Wrench, X } from 'lucide-react'
 import { Button } from 'primereact/button'
 import { Column } from 'primereact/column'
 import ColumnsPanelButton from '../../common/ColumnsPanelButton'
@@ -180,6 +180,20 @@ const describeCountQty = (entry) => {
 // Puntos de conteo: uno por cada vez que se cuenta el producto (de 3). Al
 // pasar el mouse por un punto sale una tarjeta con todos los conteos (cuanto
 // conto cada vez y contra cuanto esperado), marcando el del punto y el actual.
+// "Bodega / Division / Subdivision": la bodega chica y debajo division / subdivision.
+function RouteLocation({ label, tone, caption }) {
+  const parts = String(label || '').split(' / ').map((part) => part.trim()).filter(Boolean)
+  const bodega = parts.length > 2 ? parts.slice(0, parts.length - 2).join(' / ') : ''
+  const place = parts.length > 2 ? parts.slice(-2).join(' / ') : parts.join(' / ')
+  return (
+    <span className={`inspection-admin__route-box inspection-admin__route-box--${tone}`}>
+      <small>{caption}</small>
+      <strong><MapPin size={13} aria-hidden="true" />{place || 'Ubicación'}</strong>
+      {bodega ? <em>{bodega}</em> : null}
+    </span>
+  )
+}
+
 function RecountDots({ row }) {
   const [hover, setHover] = useState(null)
   const max = getMaxCounts(row)
@@ -203,7 +217,7 @@ function RecountDots({ row }) {
   // Tambien en verde el conteo (de reconteo en adelante) que acierta lo esperado.
   const isMatch = (entry) => entry?.cantidad != null && (
     qtyTimes[Number(entry.cantidad)] >= 2
-    || (Number(entry.numero || 1) > 1 && entry.esperado != null && Number(entry.cantidad) === Number(entry.esperado))
+    || (entry.esperado != null && Number(entry.cantidad) === Number(entry.esperado))
   )
 
   const cardRef = useRef(null)
@@ -2205,10 +2219,17 @@ function RandomInspectionAdminTable({
                               : `Esperado ${expected} · contado ${reported}`}
                           </small>
                           {row?.movido_por_revisor && !row?.agregado_por_revisor && row?.encontrado_en?.label ? (
-                            <small className="inspection-admin__moved-note">
-                              {`El revisor lo pasó a ${String(row.encontrado_en.label).trim()}`}
-                              {row?.movimiento_decision === 'aprobado' ? ' · cambio aprobado' : row?.movimiento_decision === 'rechazado' ? ' · se quedó donde estaba' : ''}
-                            </small>
+                            <span className="inspection-admin__route">
+                              {(Array.isArray(row?.movido_desde_ubicaciones) ? row.movido_desde_ubicaciones : []).map((origin) => (
+                                <RouteLocation key={origin.subdivision_id} label={origin.label} tone="from" caption="Estaba en" />
+                              ))}
+                              {Array.isArray(row?.movido_desde_ubicaciones) && row.movido_desde_ubicaciones.length ? (
+                                <ArrowRight size={18} className="inspection-admin__route-arrow" aria-hidden="true" />
+                              ) : null}
+                              <RouteLocation label={String(row.encontrado_en.label).trim()} tone="to" caption="El revisor lo pasó a" />
+                              {row?.movimiento_decision === 'aprobado' ? <b className="inspection-admin__route-decision is-ok">Cambio aprobado</b> : null}
+                              {row?.movimiento_decision === 'rechazado' ? <b className="inspection-admin__route-decision">Se quedó donde estaba</b> : null}
+                            </span>
                           ) : null}
                           {row?.cambio_ubicacion && !row?.movido_por_revisor && getVerifiableLocations(row).length >= 2 ? (
                             <small className="inspection-admin__moved-note">

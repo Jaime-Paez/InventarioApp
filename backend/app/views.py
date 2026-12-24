@@ -2340,6 +2340,10 @@ def _random_inspection_subdivision_labels(items):
     """{subdivision_id: "Bodega / Division / Subdivision"} de los conteos por ubicacion."""
     subdivision_ids = set()
     for item in items:
+        # Donde estaba antes de que el revisor lo pasara a otra fila.
+        for sub_id in getattr(item, "movido_desde", None) or []:
+            if _normalize_int(sub_id, 0) > 0:
+                subdivision_ids.add(_normalize_int(sub_id, 0))
         for entry in item.conteo_ubicaciones if isinstance(item.conteo_ubicaciones, list) else []:
             subdivision_id = _normalize_int((entry or {}).get("subdivision_id"), 0) if isinstance(entry, dict) else 0
             if subdivision_id > 0:
@@ -2390,6 +2394,10 @@ def _serialize_random_inspection_admin_item(item, subdivision_labels=None):
             }
         )
     serialized["ubicaciones_conteo"] = location_counts
+    serialized["movido_desde_ubicaciones"] = [
+        {"subdivision_id": sub_id, "label": subdivision_labels.get(sub_id) or "Ubicacion"}
+        for sub_id in serialized.get("movido_desde") or []
+    ]
     serialized["en_temporal"] = sum(entry["a_temporal"] for entry in location_counts)
     shortfall = int(getattr(item, "cantidad_faltante", 0) or 0)
     recovered = int(getattr(item, "faltante_recuperado", 0) or 0)
