@@ -909,3 +909,20 @@
     justify-content: flex-start;
   }
 }
+
+/* Pastillas de estado en modo oscuro (Solucionada / Perdido / Revisada) */
+.dashboard-shell.dark .transfer-issues-state--resuelto {
+  color: #bbf7d0;
+  background: rgba(34, 197, 94, 0.3);
+  border-color: rgba(74, 222, 128, 0.6);
+}
+.dashboard-shell.dark .transfer-issues-state--perdido {
+  color: #fecaca;
+  background: rgba(248, 113, 113, 0.28);
+  border-color: rgba(248, 113, 113, 0.6);
+}
+.dashboard-shell.dark .transfer-issues-state--revisada {
+  color: #e2e8f0;
+  background: rgba(148, 163, 184, 0.25);
+  border-color: rgba(148, 163, 184, 0.55);
+}
