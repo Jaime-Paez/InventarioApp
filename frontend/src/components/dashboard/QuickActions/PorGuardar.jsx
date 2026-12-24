@@ -881,7 +881,7 @@ function PorGuardar({ token, darkMode, onSaved }) {
   }
 
   // Excel para imprimir con las ubicaciones de un grupo (importacion, compra o
-  // POR UBICAR): codigo, descripcion, ubicacion sugerida (la del modal, como
+  // POR UBICAR): codigo, descripcion, ubicacion (la del modal, como
   // "division:subdivision"), cantidad, ubicaciones de alternos (una por linea)
   // y un espacio en blanco "Ubicacion final" para llenar a lapiz.
   const exportUbicaciones = async (title, entries) => {
@@ -914,7 +914,7 @@ function PorGuardar({ token, darkMode, onSaved }) {
       })
     })
     const XLSXStyle = (await import('xlsx-js-style')).default
-    const headers = ['Código', 'Descripción', 'Ubicación sugerida', 'Cantidad', 'Ubicaciones de alternos', 'Ubicación final']
+    const headers = ['Código', 'Descripción', 'Ubicación', 'Cantidad', 'Ubicaciones de alternos', 'Ubicación final']
     const lado = { style: 'thin', color: { rgb: '9CA3AF' } }
     const border = { top: lado, bottom: lado, left: lado, right: lado }
     const headerStyle = {
