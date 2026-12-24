@@ -200,7 +200,11 @@ function RecountDots({ row }) {
     if (entry?.cantidad != null) acc[Number(entry.cantidad)] = (acc[Number(entry.cantidad)] || 0) + 1
     return acc
   }, {})
-  const isMatch = (entry) => entry?.cantidad != null && qtyTimes[Number(entry.cantidad)] >= 2
+  // Tambien en verde el conteo (de reconteo en adelante) que acierta lo esperado.
+  const isMatch = (entry) => entry?.cantidad != null && (
+    qtyTimes[Number(entry.cantidad)] >= 2
+    || (Number(entry.numero || 1) > 1 && entry.esperado != null && Number(entry.cantidad) === Number(entry.esperado))
+  )
 
   const cardRef = useRef(null)
   const showCard = (event, index) => {
