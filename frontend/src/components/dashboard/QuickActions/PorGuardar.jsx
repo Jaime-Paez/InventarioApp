@@ -594,6 +594,8 @@ function PorGuardar({ token, darkMode, onSaved }) {
     const lines = linesOf(drafts[key])
     if (allowZero && lines.length === 1 && lineQty(lines[0]) === 0) return ''
     for (const line of lines) {
+      // Con varias ubicaciones, una en 0 simplemente no se usa.
+      if (lines.length > 1 && lineQty(line) <= 0 && linesTotal(lines) > 0) continue
       if (lineQty(line) <= 0) return lines.length > 1 ? 'Indica cuantas van en cada ubicacion.' : 'Indica cuantas contaste.'
       if (!line.subdivisionId) return 'Elige la bodega, division y subdivision donde lo guardas.'
     }
@@ -602,7 +604,7 @@ function PorGuardar({ token, darkMode, onSaved }) {
     return ''
   }
   const linesToItems = (key, extra) =>
-    linesOf(drafts[key]).map((line) => ({ ...extra, cantidad: lineQty(line), subdivision_id: Number(line.subdivisionId) }))
+    linesOf(drafts[key]).filter((line) => lineQty(line) > 0).map((line) => ({ ...extra, cantidad: lineQty(line), subdivision_id: Number(line.subdivisionId) }))
 
   // Valida las filas antes de guardar; las que fallan muestran su motivo.
   const rejectProblems = (entries) => {
