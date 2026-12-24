@@ -891,6 +891,17 @@ class InventarioViewSet(viewsets.ModelViewSet):
             destino.cantidad = destino.cantidad + cantidad
             destino.save(update_fields=["cantidad"])
 
+            # Lo que sale de POR UBICAR moviendolo desde el Inventario no es una
+            # venta: "Por ubicar" lo muestra como movido desde Inventario.
+            if cantidad > 0:
+                from .por_ubicar import POR_UBICAR_NOMBRE, register_moved_from_por_ubicar
+
+                if (
+                    str(origen_subdivision.nombre or "").strip().upper() == POR_UBICAR_NOMBRE
+                    and str(origen_subdivision.division.nombre or "").strip().upper() == POR_UBICAR_NOMBRE
+                ):
+                    register_moved_from_por_ubicar(origen_sucursal_id, int(producto_id), cantidad)
+
         # Si con esto ya no queda nada en TEMPORAL, su reconteo sin tocar deja
         # de pedirse (ya lo encontraron y ubicaron).
         from app.views import drop_recounts_located_from_temporal
