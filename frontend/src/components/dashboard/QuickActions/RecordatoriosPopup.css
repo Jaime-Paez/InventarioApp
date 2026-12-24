@@ -671,7 +671,7 @@
 .recordatorios-popup__dialog.is-dark .recordatorios-popup__timeline-day.is-selected.is-critical {
   border-color: color-mix(in srgb, var(--color-error-text-dark) 62%, transparent);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-error-text-dark) 24%, transparent);
-  background: color-mix(in srgb, var(--color-error-text-dark) 76%, #111827 24%);
+  background: #b91c1c;
   color: #ffffff;
 }
 
