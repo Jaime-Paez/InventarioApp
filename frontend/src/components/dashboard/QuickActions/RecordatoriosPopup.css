@@ -4132,3 +4132,11 @@
 .recordatorios-popup__inspection-summary-item--waiting .recordatorios-popup__inspection-summary-name {
   font-weight: 500;
 }
+
+/* Tipo de salida del traslado (normal / cliente / provincia) */
+.recordatorios-popup__tipo-envio.is-especial {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+}

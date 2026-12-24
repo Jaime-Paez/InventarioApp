@@ -37,6 +37,8 @@ import {
 import './RecordatoriosPopup.css'
 import TransferRoute from './TransferRoute'
 import UberIcon from '../common/UberIcon'
+import ConfirmDialog from '../common/unsavedChanges/ConfirmDialog'
+import { tipoEnvioLabel } from '../movimientos/tipoEnvio'
 
 const REJECTED_TRANSFER_EDITING_EVENT = 'inventario-rejected-transfer-editing'
 
@@ -943,6 +945,8 @@ function RecordatoriosPopup({
   const { shouldRender, isClosing } = useModalAnimation(open)
   const [activeDecisionReminderId, setActiveDecisionReminderId] = useState('')
   const [decisionDetail, setDecisionDetail] = useState(null)
+  // Aviso informativo de salidas a cliente / provincia (una vez por pedido).
+  const [tipoEnvioAvisado, setTipoEnvioAvisado] = useState(() => new Set())
   const [decisionLoading, setDecisionLoading] = useState(false)
   const [decisionSubmitting, setDecisionSubmitting] = useState(false)
   const [decisionSubmittingAction, setDecisionSubmittingAction] = useState('')
@@ -4056,8 +4060,34 @@ function RecordatoriosPopup({
                       <span>Fecha: <strong>{decisionDetail?.fecha ? formatDate(decisionDetail.fecha) : '-'}</strong></span>
                       <span>Solicita: <strong>{decisionDetail?.sucursal_solicitante || '-'}</strong></span>
                       <span>Envía: <strong>{decisionDetail?.sucursal_proveedora || '-'}</strong></span>
+                      <span>
+                        Salida:{' '}
+                        <strong className={decisionDetail?.tipo_envio === 'envio_cliente' || decisionDetail?.tipo_envio === 'envio_provincia' ? 'recordatorios-popup__tipo-envio is-especial' : 'recordatorios-popup__tipo-envio'}>
+                          {tipoEnvioLabel(decisionDetail?.tipo_envio)}
+                        </strong>
+                      </span>
                     </p>
                   )}
+                  {(() => {
+                    const tipo = String(decisionDetail?.tipo_envio || '')
+                    const especial = tipo === 'envio_cliente' || tipo === 'envio_provincia'
+                    const solicitudId = String(decisionDetail?.id ?? '')
+                    const abierto = !activeDecisionIsGarantia && !decisionLoading && especial && Boolean(solicitudId)
+                      && !tipoEnvioAvisado.has(solicitudId)
+                    return (
+                      <ConfirmDialog
+                        open={abierto}
+                        title={tipo === 'envio_provincia' ? 'Envío a provincia' : 'Envío a cliente'}
+                        message={tipo === 'envio_provincia'
+                          ? 'Recuerda: esta es una salida de envío a provincia, nada más.'
+                          : 'Recuerda: esta es una salida de envío a cliente, nada más.'}
+                        confirmLabel="Entendido"
+                        hideCancel
+                        onConfirm={() => setTipoEnvioAvisado((prev) => new Set(prev).add(solicitudId))}
+                        onCancel={() => setTipoEnvioAvisado((prev) => new Set(prev).add(solicitudId))}
+                      />
+                    )
+                  })()}
                 </div>
                 <button
                   type="button"
