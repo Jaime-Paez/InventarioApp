@@ -3309,8 +3309,8 @@ function ImportacionDetailsModal({ imp: impProp, token, onClose, onSaved, module
     }
     const headers = [
       'Código', 'Descripción', 'OEM', 'Referencia', 'Precio', 'Cantidad',
-      ...sucursales.map((s) => s.nombre),
-      'Ubicaciones',
+      // Por sucursal: la cantidad y, al lado, donde se guardo.
+      ...sucursales.flatMap((s) => [s.nombre, `Ubicación ${s.nombre}`]),
       'Comentario',
     ]
     // Mismo orden que en la importacion (d.orden).
@@ -3319,9 +3319,11 @@ function ImportacionDetailsModal({ imp: impProp, token, onClose, onSaved, module
       const productoId = d.producto?.id
       const envios = productoId != null ? (porProducto.get(productoId) || []) : []
       const ubicaciones = productoId != null ? (ubicacionesPorProducto[String(productoId)] || []) : []
-      const bullets = [...ubicaciones]
-        .sort((x, y) => String(x.sucursal_nombre).localeCompare(String(y.sucursal_nombre), 'es'))
-        .map((u) => `• ${u.sucursal_nombre} · ${u.ubicacion} (${u.cantidad})`)
+      // Ubicaciones registradas de esa sucursal, una por linea con su cantidad.
+      const bulletsDe = (sucursal) => ubicaciones
+        .filter((u) => String(u.sucursal_id) === String(sucursal.id))
+        .map((u) => `• ${u.ubicacion} (${u.cantidad})`)
+      const porSucursal = sucursales.map((sucursal) => bulletsDe(sucursal))
       return {
         celdas: [
           d.producto?.codigo || d.codigo || '-',
@@ -3330,21 +3332,20 @@ function ImportacionDetailsModal({ imp: impProp, token, onClose, onSaved, module
           getDetalleReferencia(d) || '-',
           llegoPrecio(d) != null ? Number(llegoPrecio(d)).toFixed(2) : '-',
           llegoCantidad(d) ?? '-',
-          // Sin envio a esa sucursal = 0 (no vacio).
-          ...sucursales.map((s) => {
-            const found = envios.find((e) => e.sucursalId === s.id)
-            return found ? found.cantidad : 0
+          ...sucursales.flatMap((sucursal, index) => {
+            const found = envios.find((e) => e.sucursalId === sucursal.id)
+            // Sin envio a esa sucursal = 0 (no vacio).
+            return [found ? found.cantidad : 0, porSucursal[index].join('\n')]
           }),
-          bullets.join('\n'),
           llegoComentario(d),
         ],
-        lineas: Math.max(1, bullets.length),
+        lineas: Math.max(1, ...porSucursal.map((lista) => lista.length)),
       }
     })
     const XLSXStyle = (await import('xlsx-js-style')).default
     const lado = { style: 'thin', color: { rgb: '9CA3AF' } }
     const border = { top: lado, bottom: lado, left: lado, right: lado }
-    const ubicCol = headers.indexOf('Ubicaciones')
+    const esUbicCol = (ci) => ci >= 6 && ci < headers.length - 1 && (ci - 6) % 2 === 1
     const sheet = XLSXStyle.utils.aoa_to_sheet([headers, ...filas.map((f) => f.celdas)])
     headers.forEach((_, ci) => {
       sheet[XLSXStyle.utils.encode_cell({ r: 0, c: ci })].s = {
@@ -3361,7 +3362,7 @@ function ImportacionDetailsModal({ imp: impProp, token, onClose, onSaved, module
         sheet[ref].s = {
           border,
           font: { sz: 11, bold: ci === 0 },
-          alignment: { vertical: 'center', horizontal: ci >= 4 && ci < ubicCol ? 'center' : 'left', wrapText: true },
+          alignment: { vertical: 'center', horizontal: ci >= 4 && ci < headers.length - 1 && !esUbicCol(ci) ? 'center' : 'left', wrapText: true },
         }
       })
     })
@@ -3369,7 +3370,7 @@ function ImportacionDetailsModal({ imp: impProp, token, onClose, onSaved, module
       if (ci === 0) return { wch: 18 }
       if (ci === 1) return { wch: 38 }
       if (ci === 2 || ci === 3) return { wch: 18 }
-      if (ci === ubicCol) return { wch: 40 }
+      if (esUbicCol(ci)) return { wch: 26 }
       if (header === 'Comentario') return { wch: 30 }
       return { wch: 12 }
     })
