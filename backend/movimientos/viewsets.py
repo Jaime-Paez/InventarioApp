@@ -3708,6 +3708,48 @@ class MovimientoInventarioViewSet(viewsets.ModelViewSet):
             .first()
         )
 
+    @action(detail=False, methods=["get"], url_path="solicitudes-traslado/ya-pedido")
+    def ya_pedido(self, request):
+        """Doble clic en Inventario: lo que ya se pidio (guardado o pendiente,
+        aun sin aprobar) de un producto a una sucursal proveedora."""
+        try:
+            proveedora_id = int(request.query_params.get("sucursal_proveedora_id"))
+            producto_id = int(request.query_params.get("producto_id"))
+        except (TypeError, ValueError):
+            return Response(
+                {"detail": "Debes enviar la sucursal proveedora y el producto."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        solicitantes = [
+            int(value)
+            for value in str(request.query_params.get("sucursal_solicitante_ids") or "").split(",")
+            if value.strip().isdigit()
+        ]
+        detalles = SolicitudTrasladoDetalle.objects.filter(
+            producto_id=producto_id,
+            solicitud__sucursal_proveedora_id=proveedora_id,
+            solicitud__estado__in=[
+                SolicitudTraslado.Estados.GUARDADO,
+                SolicitudTraslado.Estados.PENDIENTE,
+            ],
+        ).select_related("solicitud", "solicitud__sucursal_solicitante")
+        if solicitantes:
+            detalles = detalles.filter(solicitud__sucursal_solicitante_id__in=solicitantes)
+        documentos = [
+            {
+                "id": detalle.solicitud_id,
+                "no_documento": detalle.solicitud.no_documento,
+                "estado": detalle.solicitud.estado,
+                "sucursal_solicitante": getattr(detalle.solicitud.sucursal_solicitante, "nombre", ""),
+                "cantidad": int(detalle.cantidad or 0),
+            }
+            for detalle in detalles.order_by("-solicitud__fecha", "-id")
+        ]
+        return Response(
+            {"total": sum(doc["cantidad"] for doc in documentos), "documentos": documentos},
+            status=status.HTTP_200_OK,
+        )
+
     @action(detail=False, methods=["get"], url_path="solicitudes-traslado/pedido-guardado")
     def pedido_guardado(self, request):
         """Pedido rapido: el pedido guardado que ya existe para la sucursal que

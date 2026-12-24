@@ -33,6 +33,7 @@ import { attachAutoExpandColumns, makeWidthStateHandlers } from '../../../../uti
 import { memoryStore } from '../../../../utils/memoryStore'
 import { isPhoneViewport } from '../../../../utils/viewport'
 import MoneyInput from '../../common/MoneyInput'
+import ConfirmDialog from '../../common/unsavedChanges/ConfirmDialog'
 import UbicacionSearchFields from './UbicacionSearchFields'
 
 const normId = (value) => (value == null ? null : String(value))
@@ -144,6 +145,9 @@ function InventarioTableV2({ token, onSelect, user, moduleActions, permissionInd
   const toast = useRef(null)
   // Pedido rapido de quien no tiene Entradas: el pedido se abre aqui mismo.
   const [pedidoRapidoLocal, setPedidoRapidoLocal] = useState(null)
+  // Doble clic en algo que ya se pidio: aviso + cantidad de lo que queda por pedir.
+  const [yaPediste, setYaPediste] = useState(null)
+  const [yaPedisteCantidad, setYaPedisteCantidad] = useState('1')
   const opColumns = useRef(null)
   const tableWrapperRef = useRef(null)
 
@@ -1190,11 +1194,40 @@ function InventarioTableV2({ token, onSelect, user, moduleActions, permissionInd
           sucursalSolicitanteId: propias.length ? String(propias[0]) : '',
           producto: { id: rowData?.producto_id ?? rowData?.id, codigo: rowData?.codigo || '', nombre: rowData?.nombre || '' },
         }
-        if (pedidoRapidoEnInventario) {
-          setPedidoRapidoLocal({ ...pedido, sucursalId: pedido.sucursalSolicitanteId, requestKey: `${Date.now()}` })
-          return
+        const abrir = (extra = {}) => {
+          if (pedidoRapidoEnInventario) {
+            setPedidoRapidoLocal({ ...pedido, ...extra, sucursalId: pedido.sucursalSolicitanteId, requestKey: `${Date.now()}` })
+            return
+          }
+          onRequestTraslado({ ...pedido, ...extra })
         }
-        onRequestTraslado(pedido)
+        // Si ya hay un pedido guardado/pendiente de este producto a esa
+        // sucursal, avisa y deja pedir solo lo que queda.
+        const params = new URLSearchParams({
+          sucursal_proveedora_id: String(branchId),
+          producto_id: String(pedido.producto.id),
+          sucursal_solicitante_ids: propias.map(String).join(','),
+        })
+        authFetch(`${API_URL}/movimientos/movimiento_inventario/solicitudes-traslado/ya-pedido/?${params.toString()}`, {}, token)
+          .then((response) => (response.ok ? response.json() : null))
+          .catch(() => null)
+          .then((data) => {
+            const total = Number(data?.total || 0)
+            if (total <= 0) {
+              abrir()
+              return
+            }
+            const quedan = Math.max(0, shown - total)
+            setYaPedisteCantidad('1')
+            setYaPediste({
+              total,
+              quedan,
+              codigo: rowData?.codigo || '',
+              sucursal: branchNombre || 'esta sucursal',
+              documentos: Array.isArray(data?.documentos) ? data.documentos : [],
+              abrir,
+            })
+          })
       }
       : undefined
     return (
@@ -1235,7 +1268,7 @@ function InventarioTableV2({ token, onSelect, user, moduleActions, permissionInd
         )}
       </span>
     )
-  }, [permittedBranchIds, onRequestTraslado, branches, pedidoRapidoBranchIds, pedidoRapidoEnInventario])
+  }, [permittedBranchIds, onRequestTraslado, branches, pedidoRapidoBranchIds, pedidoRapidoEnInventario, token])
 
   const locationBody = useCallback(
     (rowData, branch) => {
@@ -2428,6 +2461,40 @@ function InventarioTableV2({ token, onSelect, user, moduleActions, permissionInd
       <Tooltip position="top" showDelay={1800} target=".cell-tooltip" style={{ maxWidth: '340px' }} />
       <Tooltip position="top" showDelay={120} target=".inventario-v2__in-transit" style={{ maxWidth: '360px' }} />
       <Toast ref={toast} />
+      {yaPediste && (() => {
+        const max = yaPediste.quedan
+        const cantidad = Math.min(max, Math.max(1, Math.floor(Number(yaPedisteCantidad) || 1)))
+        const docs = yaPediste.documentos.map((doc) => `${doc.no_documento} (${doc.estado === 'guardado' ? 'guardado' : 'por decidir'})`).join(', ')
+        return (
+          <ConfirmDialog
+            open
+            title="Ya pediste este producto"
+            message={`Ya pediste ${yaPediste.total} de ${yaPediste.codigo} a ${yaPediste.sucursal}${docs ? ` en ${docs}` : ''}.`}
+            details={max > 0 ? (
+              <div className="inventario-v2__ya-pediste">
+                <span>Quedan {max} por pedir. ¿Cuántas más quieres pedir?</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={max}
+                  value={yaPedisteCantidad}
+                  onChange={(event) => setYaPedisteCantidad(event.target.value)}
+                  aria-label="Cantidad a pedir"
+                />
+                <small>Máximo {max}</small>
+              </div>
+            ) : <p>Ya pediste todo lo que hay en esa sucursal. No quedan más por pedir.</p>}
+            confirmLabel={max > 0 ? `Pedir ${cantidad} más` : 'Entendido'}
+            hideCancel={max <= 0}
+            onConfirm={() => {
+              const actual = yaPediste
+              setYaPediste(null)
+              if (max > 0) actual.abrir({ cantidad })
+            }}
+            onCancel={() => setYaPediste(null)}
+          />
+        )
+      })()}
       {pedidoRapidoEnInventario && (
         <CreateEntrada
           open={Boolean(pedidoRapidoLocal)}

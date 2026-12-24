@@ -2015,9 +2015,12 @@ function CreateEntrada({
         const producto = await response.json().catch(() => null)
         if (!producto?.id || appliedPrefillTrasladoKeyRef.current !== requestKey) return
         setProductos((prev) => (prev.some((item) => String(item.id) === String(producto.id)) ? prev : [...prev, producto]))
+        const cantidadPedida = Math.max(1, Math.floor(Number(request?.cantidad) || 1))
         setDetails((prev) => (prev.some((item) => String(item.productoId) === String(producto.id))
-          ? prev
-          : [...prev, buildDetailRowFromProduct(producto, 1, { estadoProductoId: '', estadoProductoNombre: '', isCompraEntrada: false })]))
+          ? prev.map((item) => (request?.cantidad && String(item.productoId) === String(producto.id)
+            ? { ...item, cantidad: Number(item.cantidad || 0) + cantidadPedida, valor_total: (Number(item.cantidad || 0) + cantidadPedida) * (Number(item.valor) || 0) }
+            : item))
+          : [...prev, buildDetailRowFromProduct(producto, cantidadPedida, { estadoProductoId: '', estadoProductoNombre: '', isCompraEntrada: false })]))
       } catch (err) {
         notifyError(err?.message || 'No se pudo cargar el producto para el traslado.')
       }

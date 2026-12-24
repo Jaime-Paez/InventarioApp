@@ -795,3 +795,24 @@
   border: 1px solid rgba(220, 38, 38, 0.3);
   vertical-align: middle;
 }
+
+.inventario-v2__ya-pediste {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.inventario-v2__ya-pediste input {
+  width: 100px;
+  min-height: 38px;
+  box-sizing: border-box;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+}
+.inventario-v2__ya-pediste small {
+  opacity: 0.7;
+}
