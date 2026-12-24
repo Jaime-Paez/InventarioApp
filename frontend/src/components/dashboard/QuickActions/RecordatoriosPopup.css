@@ -4140,3 +4140,8 @@
   background: #fef3c7;
   color: #92400e;
 }
+
+body.app-theme-dark .recordatorios-popup__tipo-envio.is-especial {
+  background: rgba(245, 158, 11, 0.22);
+  color: #fcd34d;
+}

@@ -1728,6 +1728,7 @@ function RecordatoriosPopup({
   }, [])
 
   const closeDecisionPanel = useCallback(() => {
+    setTipoEnvioAvisado(new Set())
     setActiveDecisionReminderId('')
     setDecisionDetail(null)
     setDecisionLoading(false)
