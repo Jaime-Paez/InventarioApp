@@ -318,6 +318,8 @@ function PorGuardar({ token, darkMode, onSaved }) {
   const [drafts, setDrafts] = useState({})
   const [query, setQuery] = useState('')
   const [faltanteTarget, setFaltanteTarget] = useState(null)
+  // Contaron mas de lo que queda: el extra entra al inventario y queda como sobrante.
+  const [sobranteTarget, setSobranteTarget] = useState(null)
   // Grupos (importaciones / POR UBICAR) desplegables, como en Sucursales:
   // al abrir solo el primero esta desplegado.
   const [abiertos, setAbiertos] = useState(null)
@@ -458,10 +460,10 @@ function PorGuardar({ token, darkMode, onSaved }) {
 
   useEffect(() => {
     if (!open) return undefined
-    const onKey = (event) => { if (event.key === 'Escape' && !saving && !faltanteTarget) setOpen(false) }
+    const onKey = (event) => { if (event.key === 'Escape' && !saving && !faltanteTarget && !sobranteTarget) setOpen(false) }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [open, saving, faltanteTarget])
+  }, [open, saving, faltanteTarget, sobranteTarget])
 
   // Como al recibir un traslado: marcar el check guarda de una vez lo contado
   // en la ubicacion elegida. Si falta algo (cantidad o ubicacion) no se marca
@@ -488,6 +490,12 @@ function PorGuardar({ token, darkMode, onSaved }) {
       const problem = problemFor(key, item.pendiente, { allowZero: true })
       if (rejectProblems([{ key, problem }])) return Promise.resolve()
       setFaltanteTarget({ shipment, item, total })
+      return Promise.resolve()
+    }
+    if (items.length === 1 && total > item.pendiente) {
+      const problem = problemFor(key, item.pendiente, { allowOver: true })
+      if (rejectProblems([{ key, problem }])) return Promise.resolve()
+      setSobranteTarget({ shipment, item, total })
       return Promise.resolve()
     }
     return checkRows(items.map((it) => itemKey(shipment, it)), () => saveShipmentItems(shipment, items))
@@ -582,7 +590,7 @@ function PorGuardar({ token, darkMode, onSaved }) {
       return [...lines, { ...emptyLine(), ...located, cantidad: rest > 0 ? String(rest) : '' }]
     })
 
-  const problemFor = (key, max, { allowZero = false } = {}) => {
+  const problemFor = (key, max, { allowZero = false, allowOver = false } = {}) => {
     const lines = linesOf(drafts[key])
     if (allowZero && lines.length === 1 && lineQty(lines[0]) === 0) return ''
     for (const line of lines) {
@@ -590,7 +598,7 @@ function PorGuardar({ token, darkMode, onSaved }) {
       if (!line.subdivisionId) return 'Elige la bodega, division y subdivision donde lo guardas.'
     }
     const total = linesTotal(lines)
-    if (total > max) return lines.length > 1 ? `Maximo ${max} entre todas las ubicaciones (van ${total}).` : `Maximo ${max}.`
+    if (total > max && !allowOver) return lines.length > 1 ? `Maximo ${max} entre todas las ubicaciones (van ${total}).` : `Maximo ${max}.`
     return ''
   }
   const linesToItems = (key, extra) =>
@@ -622,10 +630,10 @@ function PorGuardar({ token, darkMode, onSaved }) {
     return payload
   }, [token])
 
-  const saveShipmentItems = async (shipment, items, { faltante = false } = {}) => {
+  const saveShipmentItems = async (shipment, items, { faltante = false, sobrante = false } = {}) => {
     const entries = items.map((item) => {
       const key = itemKey(shipment, item)
-      return { key, problem: problemFor(key, item.pendiente, { allowZero: faltante }) }
+      return { key, problem: problemFor(key, item.pendiente, { allowZero: faltante, allowOver: sobrante }) }
     })
     if (rejectProblems(entries)) return
     cancelPersist(entries.map((entry) => entry.key))
@@ -634,8 +642,22 @@ function PorGuardar({ token, darkMode, onSaved }) {
     try {
       // Mueve lo contado desde POR UBICAR a su ubicacion (ya estaba en el
       // stock: no se suma de nuevo).
+      // Con sobrante: se guarda lo que quedaba y el extra (quitado de las
+      // ultimas ubicaciones) entra aparte como sobrante.
+      const extras = []
       const toStore = items
-        .flatMap((item) => linesToItems(itemKey(shipment, item), { producto_id: item.producto_id }))
+        .flatMap((item) => {
+          const all = linesToItems(itemKey(shipment, item), { producto_id: item.producto_id })
+          if (!sobrante) return all
+          let resto = Math.max(0, all.reduce((sum, entry) => sum + entry.cantidad, 0) - item.pendiente)
+          for (let i = all.length - 1; i >= 0 && resto > 0; i -= 1) {
+            const quitar = Math.min(resto, all[i].cantidad)
+            all[i] = { ...all[i], cantidad: all[i].cantidad - quitar }
+            extras.push({ producto_id: item.producto_id, subdivision_id: all[i].subdivision_id, cantidad: quitar })
+            resto -= quitar
+          }
+          return all
+        })
         .filter((entry) => entry.cantidad > 0)
       if (toStore.length) {
         const response = await authFetch(
@@ -645,6 +667,23 @@ function PorGuardar({ token, darkMode, onSaved }) {
         )
         const payload = await response.json().catch(() => ({}))
         if (!response.ok) throw new Error(String(payload?.detail || '').trim() || 'No se pudo guardar.')
+      }
+      let sobrantes = 0
+      if (sobrante && extras.length) {
+        const response = await authFetch(
+          `${shipmentBase(shipment)}/sobrante-producto/`,
+          {
+            method: 'POST',
+            body: JSON.stringify({
+              producto_id: items[0].producto_id,
+              items: extras.map((extra) => ({ subdivision_id: extra.subdivision_id, cantidad: extra.cantidad })),
+            }),
+          },
+          token
+        )
+        const payload = await response.json().catch(() => ({}))
+        if (!response.ok) throw new Error(String(payload?.detail || '').trim() || 'No se pudo registrar el sobrante.')
+        sobrantes = Number(payload?.sobrante) || 0
       }
       let faltantes = 0
       if (faltante) {
@@ -666,6 +705,8 @@ function PorGuardar({ token, darkMode, onSaved }) {
         await finishShipment(updated)
         await loadData()
         onSaved?.(`${shipment.codigo}: todo contado, envío completo.`)
+      } else if (sobrantes) {
+        onSaved?.(`Guardado. Sobran ${sobrantes}: quedaron en Inconvenientes.`)
       } else if (faltantes) {
         onSaved?.(`Guardado. Faltan ${faltantes}: quedaron en Inconvenientes.`)
       } else {
@@ -1472,6 +1513,24 @@ function PorGuardar({ token, darkMode, onSaved }) {
         </div>,
         document.body
       )}
+
+      <ConfirmDialog
+        open={Boolean(sobranteTarget)}
+        title="Contaste más de lo que queda"
+        message={sobranteTarget
+          ? `${sobranteTarget.item.producto_codigo}: contaste ${sobranteTarget.total} de ${sobranteTarget.item.pendiente}. `
+            + `Las ${sobranteTarget.total - sobranteTarget.item.pendiente} de más entran al inventario y se creará como inconveniente (sobrante).`
+          : ''}
+        confirmLabel="Sí, guardar con sobrante"
+        cancelLabel="Volver a contar"
+        busy={saving}
+        onCancel={() => setSobranteTarget(null)}
+        onConfirm={async () => {
+          const target = sobranteTarget
+          setSobranteTarget(null)
+          await checkRows([itemKey(target.shipment, target.item)], () => saveShipmentItems(target.shipment, [target.item], { sobrante: true }))
+        }}
+      />
 
       <ConfirmDialog
         open={Boolean(faltanteTarget)}

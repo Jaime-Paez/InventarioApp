@@ -2894,6 +2894,89 @@ class ImportacionViewSet(viewsets.ModelViewSet):
             status=status.HTTP_200_OK,
         )
 
+    @action(detail=False, methods=["post"], url_path=r"envios/(?P<envio_id>\d+)/sobrante-producto")
+    def sobrante_producto_envio(self, request, envio_id=None):
+        """Por ubicar: al marcar el check con MAS de lo que quedaba, lo de mas
+        de ESE producto entra al inventario en la(s) ubicacion(es) escogida(s)
+        y queda de una vez como sobrante en Inconvenientes.
+        Body: {producto_id, items: [{subdivision_id, cantidad}]} (solo el extra)."""
+        from inventario.ajustes import registrar_ajuste_inventario
+        from inventario.por_ubicar import _record_location, _validated_subdivision
+
+        try:
+            pid = int(request.data.get("producto_id"))
+        except (TypeError, ValueError):
+            return Response({"detail": "Falta el producto."}, status=status.HTTP_400_BAD_REQUEST)
+        items = request.data.get("items")
+        if not isinstance(items, list) or not items:
+            return Response({"detail": "Indica donde se guarda lo que sobra."}, status=status.HTTP_400_BAD_REQUEST)
+        with transaction.atomic():
+            envio, error = self._get_pending_envio_for_user(request, envio_id, lock=True)
+            if error is not None:
+                return error
+            if not envio.llegada_confirmada_en:
+                transaction.set_rollback(True)
+                return Response({"detail": "Primero confirma la llegada del envio."}, status=status.HTTP_400_BAD_REQUEST)
+            progreso = normalize_progress(envio.recepcion_progreso)
+            entry = progreso.get(str(pid))
+            enviado = int(sent_by_product(envio).get(pid, 0))
+            if entry is None or not enviado:
+                transaction.set_rollback(True)
+                return Response({"detail": "Ese producto no es de este envio."}, status=status.HTTP_400_BAD_REQUEST)
+            planned = []
+            for raw in items:
+                try:
+                    cantidad = int(raw.get("cantidad"))
+                except (AttributeError, TypeError, ValueError):
+                    cantidad = 0
+                destino = _validated_subdivision(raw.get("subdivision_id") if isinstance(raw, dict) else None, envio.sucursal_id)
+                if cantidad <= 0 or destino is None:
+                    transaction.set_rollback(True)
+                    return Response({"detail": "Cantidad o ubicacion no valida."}, status=status.HTTP_400_BAD_REQUEST)
+                planned.append((destino, cantidad))
+            extra = sum(cantidad for _, cantidad in planned)
+            for destino, cantidad in planned:
+                add_stock(destino.id, pid, cantidad)
+                _record_location(entry, destino.id, cantidad)
+            entry["recibido"] += extra
+            envio.recepcion_progreso = progreso
+            envio.save(update_fields=["recepcion_progreso"])
+            sucursal_nombre = str(getattr(envio.sucursal, "nombre", "") or "").strip() or f"sucursal {envio.sucursal_id}"
+            detalle_imp = (
+                envio.importacion.detalles.filter(producto_id=pid).first() if envio.importacion_id else None
+            )
+            inconveniente = ImportacionInconveniente.objects.create(
+                importacion_id=envio.importacion_id,
+                compra_local_id=envio.compra_local_id,
+                envio=envio,
+                detalle=detalle_imp,
+                producto_id=pid,
+                tipo=ImportacionInconveniente.Tipos.SOBRANTE,
+                cantidad_esperada=enviado,
+                cantidad_recibida=enviado + extra,
+                cantidad_diferencia=extra,
+                estado=ImportacionInconveniente.Estados.PENDIENTE,
+                motivo=f"Sobrante al contar en {sucursal_nombre} (envio #{int(envio.id)}): se contaron {extra} de mas.",
+                creado_por=request.user,
+            )
+            ImportacionInconvenienteHistorial.objects.create(
+                inconveniente=inconveniente,
+                accion="detectado",
+                detalle=(
+                    f"Sobrante de {extra} unidades al contar el envio en {sucursal_nombre}. "
+                    f"Enviado: {enviado}, contado: {enviado + extra}."
+                ),
+                actor=request.user,
+            )
+            registrar_ajuste_inventario(
+                producto_id=pid,
+                sucursal_id=envio.sucursal_id,
+                diferencia=extra,
+                motivo=f"Sobrante al contar el envio {envio.documento}",
+                usuario=request.user,
+            )
+        return Response({"sobrante": extra, "inconveniente_id": inconveniente.id}, status=status.HTTP_200_OK)
+
     @action(detail=False, methods=["post"], url_path=r"envios/(?P<envio_id>\d+)/recibir-parcial")
     def recibir_parcial_envio(self, request, envio_id=None):
         """Recibe por partes: lo marcado entra ya al stock (en su ubicacion o
