@@ -1171,7 +1171,6 @@ function PorGuardar({ token, darkMode, onSaved }) {
     }
     visibleShipments.forEach((shipment) => entry(shipment.sucursal_id, shipment.sucursal_nombre).shipments.push(shipment))
     visiblePorUbicar.forEach((row) => entry(row.sucursal_id, row.sucursal_nombre).porUbicar.push(row))
-    allBranches.forEach((branch) => entry(branch.id, branch.nombre))
     return Array.from(map.values()).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
   })()
   const branchGroupKeys = (branch) => [
