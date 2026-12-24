@@ -224,7 +224,7 @@ export function ReceiveDropdown({ label, hideLabel, value, placeholder, options,
           ref={triggerRef}
           type="button"
           className="quick-actions__receive-dropdown-trigger quick-actions__receive-dropdown-trigger--review"
-          title={selected?.label || placeholder}
+          data-title={selected?.label || placeholder}
           aria-label={selected ? `${label}: ${selected.label}` : `Seleccionar ${label.toLowerCase()}`}
           onClick={() => {
             if (rect) {
