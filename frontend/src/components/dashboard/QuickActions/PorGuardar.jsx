@@ -190,6 +190,8 @@ export function ReceiveDropdown({ label, hideLabel, value, placeholder, options,
   const [rect, setRect] = useState(null)
   const [query, setQuery] = useState('')
   const triggerRef = useRef(null)
+  const labelRef = useRef(null)
+  const [cortado, setCortado] = useState(false)
   const panelRef = useRef(null)
 
   useEffect(() => {
@@ -224,7 +226,11 @@ export function ReceiveDropdown({ label, hideLabel, value, placeholder, options,
           ref={triggerRef}
           type="button"
           className="quick-actions__receive-dropdown-trigger quick-actions__receive-dropdown-trigger--review"
-          data-title={selected?.label || placeholder}
+          data-title={cortado ? (selected?.label || placeholder) : undefined}
+          onMouseEnter={() => {
+            const texto = labelRef.current
+            setCortado(Boolean(texto && texto.scrollWidth > texto.clientWidth + 1))
+          }}
           aria-label={selected ? `${label}: ${selected.label}` : `Seleccionar ${label.toLowerCase()}`}
           onClick={() => {
             if (rect) {
@@ -237,7 +243,7 @@ export function ReceiveDropdown({ label, hideLabel, value, placeholder, options,
           }}
           disabled={disabled}
         >
-          <span>{selected?.label || placeholder}</span>
+          <span ref={labelRef}>{selected?.label || placeholder}</span>
           <i className={`pi pi-chevron-${rect ? 'up' : 'down'}`} />
         </button>
       </div>
