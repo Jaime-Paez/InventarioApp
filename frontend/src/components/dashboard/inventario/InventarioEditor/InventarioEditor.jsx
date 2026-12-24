@@ -27,6 +27,10 @@ const isSpecialDivisionName = (nombre) => {
   const value = String(nombre ?? '').trim().toUpperCase()
   return value === 'TEMPORAL' || value === 'POR UBICAR' || value === 'POR ENCONTRAR'
 }
+const isPorUbicarEntry = (entry) => {
+  const upper = (value) => String(value ?? '').trim().toUpperCase()
+  return upper(entry?.subdivision?.nombre) === 'POR UBICAR' && upper(entry?.subdivision?.division?.nombre) === 'POR UBICAR'
+}
 const ZERO_SPECIAL_LOCATION_ERROR =
   'TEMPORAL y POR UBICAR no pueden quedar en 0 (se borran solas). Ingresa una cantidad mayor a 0 o elige otra ubicación.'
 const normalizeForSearch = (value) =>
@@ -64,7 +68,7 @@ const InventarioEditor = forwardRef(function InventarioEditor(
     branches = [],
     bodegas = [],
     subdivisions = [],
-    inventarioEntries = [],
+    inventarioEntries: allInventarioEntries = [],
     ordenUbicaciones = {},
     editableBranchIds = null,
     fullyEditableBranchIds = null,
@@ -76,6 +80,13 @@ const InventarioEditor = forwardRef(function InventarioEditor(
   },
   ref
 ) {
+  // Lo que esta en POR UBICAR no se ve ni se edita aqui (en el Inventario va
+  // entre parentesis): se cuenta y se guarda desde "Por ubicar". Un ajuste de
+  // cantidades solo toca las ubicaciones normales.
+  const inventarioEntries = useMemo(
+    () => allInventarioEntries.filter((entry) => !isPorUbicarEntry(entry)),
+    [allInventarioEntries]
+  )
   const [saving, setSaving] = useState(false)
   const [transferSaving, setTransferSaving] = useState(false)
   const [error, setError] = useState(null)
