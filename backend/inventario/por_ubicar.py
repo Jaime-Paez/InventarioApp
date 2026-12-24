@@ -217,7 +217,50 @@ def normalize_progress(progress):
             "recibido": max(0, int(entry.get("recibido") or 0)),
             "por_ubicar": max(0, int(entry.get("por_ubicar") or 0)),
         }
+        # Lo que se saco de POR UBICAR editando el Inventario (no es una venta
+        # ni se guardo desde "Por ubicar").
+        movido = max(0, int(entry.get("movido") or 0))
+        if movido:
+            clean[str(pid)]["movido"] = movido
     return clean
+
+
+def register_moved_from_por_ubicar(sucursal_id, producto_id, cantidad):
+    """Unidades que se sacaron de POR UBICAR editando el Inventario (ajuste de
+    cantidades o ubicaciones): en los envios que ya llegaron y siguen por
+    ubicar se anotan como "movidas desde Inventario" para que no se cuenten
+    como vendidas. Se descuentan primero del envio mas antiguo."""
+    from importaciones.models import ImportacionEnvio
+
+    restante = int(cantidad or 0)
+    if restante <= 0 or not sucursal_id or not producto_id:
+        return 0
+    key = str(int(producto_id))
+    anotado = 0
+    envios = (
+        ImportacionEnvio.objects.select_for_update()
+        .filter(
+            sucursal_id=int(sucursal_id),
+            estado=ImportacionEnvio.ESTADO_PENDIENTE,
+            llegada_confirmada_en__isnull=False,
+        )
+        .order_by("llegada_confirmada_en", "id")
+    )
+    for envio in envios:
+        if restante <= 0:
+            break
+        progreso = normalize_progress(envio.recepcion_progreso)
+        entry = progreso.get(key)
+        if not entry or entry["por_ubicar"] <= 0:
+            continue
+        tomar = min(restante, entry["por_ubicar"])
+        entry["por_ubicar"] -= tomar
+        entry["movido"] = int(entry.get("movido") or 0) + tomar
+        envio.recepcion_progreso = progreso
+        envio.save(update_fields=["recepcion_progreso"])
+        restante -= tomar
+        anotado += tomar
+    return anotado
 
 
 def received_by_product(progress):

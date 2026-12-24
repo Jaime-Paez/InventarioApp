@@ -1370,7 +1370,7 @@ function PorGuardar({ token, darkMode, onSaved }) {
                         {renderProgress({
                           done: doneCount,
                           total: shipment.items.length,
-                          unitsDone: shipment.items.reduce((sum, item) => sum + item.guardado + (item.vendido || 0), 0),
+                          unitsDone: shipment.items.reduce((sum, item) => sum + item.guardado + (item.vendido || 0) + (item.movido || 0), 0),
                           unitsTotal: shipment.items.reduce((sum, item) => sum + item.enviado, 0),
                           toStore: pendientes.length,
                         })}
@@ -1382,6 +1382,7 @@ function PorGuardar({ token, darkMode, onSaved }) {
                               `Enviados ${item.enviado}`,
                               item.vendido ? `vendidos ${item.vendido}` : '',
                               item.guardado ? `guardados ${item.guardado}` : '',
+                              item.movido ? `movidos desde Inventario ${item.movido}` : '',
                             ].filter(Boolean).join(' · ')
                             return renderRow({
                               key: itemKey(shipment, item),
@@ -1391,7 +1392,7 @@ function PorGuardar({ token, darkMode, onSaved }) {
                               quantityLabel: 'Quedan',
                               stateText: done
                                 ? `Contado completo · ${facts}`
-                                : (item.vendido || item.guardado) ? `${facts} · quedan ${item.pendiente} por contar` : '',
+                                : (item.vendido || item.guardado || item.movido) ? `${facts} · quedan ${item.pendiente} por contar` : '',
                               branchId: shipment.sucursal_id,
                               onCheck: () => checkShipmentItems(shipment, [item]),
                               checkLabel: `Marcar ${item.producto_codigo} como contado`,

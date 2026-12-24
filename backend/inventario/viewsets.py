@@ -2069,7 +2069,8 @@ class InventarioViewSet(viewsets.ModelViewSet):
                         "producto_nombre": producto.nombre or "",
                         "enviado": enviado,
                         "vendido": max(0, entry["por_ubicar"] - pendiente),
-                        "guardado": max(0, entry["recibido"] - entry["por_ubicar"]),
+                        "guardado": max(0, entry["recibido"] - entry["por_ubicar"] - int(entry.get("movido") or 0)),
+                        "movido": int(entry.get("movido") or 0),
                         "pendiente": pendiente,
                     }
                 )
@@ -2664,6 +2665,25 @@ class InventarioViewSet(viewsets.ModelViewSet):
                 sucursales_tocadas.add(sucursal_id)
 
             antes = _totales(sucursales_tocadas)
+
+            def _por_ubicar_totales():
+                from .por_ubicar import POR_UBICAR_NOMBRE
+
+                result = {sid: 0 for sid in sucursales_tocadas}
+                for row in (
+                    Inventario.objects.filter(
+                        producto_id=producto_id,
+                        subdivision__nombre__iexact=POR_UBICAR_NOMBRE,
+                        subdivision__division__nombre__iexact=POR_UBICAR_NOMBRE,
+                        subdivision__division__bodega__sucursal_id__in=sorted(sucursales_tocadas),
+                    )
+                    .values("subdivision__division__bodega__sucursal_id")
+                    .annotate(total=Sum("cantidad"))
+                ):
+                    result[row["subdivision__division__bodega__sucursal_id"]] = int(row["total"] or 0)
+                return result
+
+            por_ubicar_antes = _por_ubicar_totales()
             for kind, inv, subdivision, cantidad, eliminar, sucursal_id in plan:
                 if kind == "existing":
                     action_key = "puede_eliminar" if cantidad == 0 and eliminar else "puede_actualizar"
@@ -2693,6 +2713,14 @@ class InventarioViewSet(viewsets.ModelViewSet):
                         producto_id=producto_id, subdivision=subdivision, referencia="", cantidad=cantidad
                     )
             despues = _totales(sucursales_tocadas)
+            # Lo que salio de POR UBICAR por editar el inventario no es una
+            # venta: "Por ubicar" lo muestra como movido desde Inventario.
+            from .por_ubicar import register_moved_from_por_ubicar
+
+            for sid, antes_pu in por_ubicar_antes.items():
+                bajo = antes_pu - _por_ubicar_totales().get(sid, 0)
+                if bajo > 0:
+                    register_moved_from_por_ubicar(sid, producto_id, bajo)
 
             nombres = dict(Sucursal.objects.filter(id__in=sorted(sucursales_tocadas)).values_list("id", "nombre"))
             ajustes = [
