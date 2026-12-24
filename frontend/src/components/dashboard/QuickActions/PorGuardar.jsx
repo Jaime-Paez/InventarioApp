@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Checkbox } from 'primereact/checkbox'
 import { Check, ChevronDown, Inbox, Info, Search, X } from 'lucide-react'
@@ -291,6 +291,14 @@ function PorGuardar({ token, darkMode, onSaved }) {
   const [shipments, setShipments] = useState([])
   const [porUbicar, setPorUbicar] = useState([])
   const [locationsByBranch, setLocationsByBranch] = useState({})
+  // Desplegable (como Envios por recibir): un contenedor por sucursal; al
+  // escoger un grupo se abre el modal grande solo con esa sucursal.
+  const [panelOpen, setPanelOpen] = useState(false)
+  const [panelToggled, setPanelToggled] = useState({})
+  const [allBranches, setAllBranches] = useState([])
+  const [modalBranch, setModalBranch] = useState(null)
+  const panelRef = useRef(null)
+  const focusGroupRef = useRef(null)
   // key -> { bodega, division, subdivisionId, cantidad }
   const [drafts, setDrafts] = useState({})
   const [query, setQuery] = useState('')
@@ -336,6 +344,7 @@ function PorGuardar({ token, darkMode, onSaved }) {
       setShipments(nextShipments)
       setPorUbicar(nextPorUbicar)
       setLocationsByBranch(payload?.ubicaciones && typeof payload.ubicaciones === 'object' ? payload.ubicaciones : {})
+      setAllBranches(Array.isArray(payload?.sucursales) ? payload.sucursales : [])
       setCount(
         nextShipments.reduce((sum, s) => sum + s.items.filter((item) => item.pendiente > 0).length, 0) + nextPorUbicar.length
       )
@@ -408,8 +417,24 @@ function PorGuardar({ token, darkMode, onSaved }) {
   }, [fetchCount, loadData, open])
 
   useEffect(() => {
+    if (!panelOpen) return undefined
+    void loadData()
+    const onDown = (event) => {
+      if (panelRef.current && !panelRef.current.contains(event.target)) setPanelOpen(false)
+    }
+    const onKey = (event) => { if (event.key === 'Escape') setPanelOpen(false) }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [panelOpen, loadData])
+
+  useEffect(() => {
     if (!open) return undefined
-    setAbiertos(null)
+    setAbiertos(focusGroupRef.current ? new Set([focusGroupRef.current]) : null)
+    focusGroupRef.current = null
     setSavedPorUbicar({})
     setRowErrors({})
     void loadData()
@@ -1040,6 +1065,7 @@ function PorGuardar({ token, darkMode, onSaved }) {
     }
     visibleShipments.forEach((shipment) => entry(shipment.sucursal_id, shipment.sucursal_nombre).shipments.push(shipment))
     visiblePorUbicar.forEach((row) => entry(row.sucursal_id, row.sucursal_nombre).porUbicar.push(row))
+    allBranches.forEach((branch) => entry(branch.id, branch.nombre))
     return Array.from(map.values()).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
   })()
   const branchGroupKeys = (branch) => [
@@ -1047,8 +1073,9 @@ function PorGuardar({ token, darkMode, onSaved }) {
     ...(branch.porUbicar.length ? [`por-ubicar-${branch.key}`] : []),
   ]
   const branchBoxKey = (branch) => `suc-${branch.key}`
-  // Al abrir: la primera sucursal y su primer grupo desplegados.
-  const defaultOpen = branches.length ? new Set([branchBoxKey(branches[0]), ...branchGroupKeys(branches[0]).slice(0, 1)]) : new Set()
+  // Al abrir el modal: el primer grupo de la sucursal escogida desplegado.
+  const modalBranches = branches.filter((branch) => modalBranch == null || branch.key === modalBranch)
+  const defaultOpen = modalBranches.length ? new Set(branchGroupKeys(modalBranches[0]).slice(0, 1)) : new Set()
   const abiertosActuales = abiertos ?? defaultOpen
   // Al buscar se ven todos los grupos abiertos (para no esconder coincidencias).
   const isCerrado = (key) => !term && !abiertosActuales.has(key)
@@ -1097,18 +1124,108 @@ function PorGuardar({ token, darkMode, onSaved }) {
       {/* Como "Envios en camino" y "Envios pendientes": solo aparece si hay
           algo por ubicar (el dialogo abierto se mantiene aunque llegue a 0). */}
       {pill.present && (
-        <div className={`quick-actions__pending-shipments por-guardar__dock${pill.leaving ? ' is-leaving' : ''}`}>
+        <div
+          ref={panelRef}
+          className={`quick-actions__pending-shipments por-guardar__dock${panelOpen ? ' is-open' : ''}${pill.leaving ? ' is-leaving' : ''}`}
+        >
           <button
             type="button"
             className="quick-actions__pending-shipments-trigger por-guardar__trigger has-items"
-            onClick={() => setOpen(true)}
+            onClick={() => setPanelOpen((prev) => !prev)}
             aria-label={`Por ubicar: ${count} producto(s)`}
+            aria-expanded={panelOpen}
             data-title="Por ubicar"
           >
             <Inbox className="quick-actions__pending-shipments-icon" aria-hidden="true" />
             <span className="quick-actions__pending-shipments-label">Por ubicar</span>
             <span className="quick-actions__pending-shipments-count">{count}</span>
           </button>
+
+          {panelOpen && (
+            <div className="quick-actions__pending-shipments-panel" role="dialog" aria-label="Por ubicar">
+              <div className="quick-actions__pending-shipments-head">
+                <strong>Por ubicar</strong>
+                <button
+                  type="button"
+                  className="quick-actions__pending-shipments-refresh"
+                  onClick={() => void loadData()}
+                  disabled={loading}
+                  aria-label="Actualizar por ubicar"
+                >
+                  <i className="pi pi-refresh" aria-hidden="true" />
+                </button>
+              </div>
+              {loading && !branches.length && <p className="quick-actions__receive-loading">Cargando...</p>}
+              {error && <BlockerNotice compact title={error} />}
+              <div className="por-guardar__panel-list">
+                {branches.map((branch, index) => {
+                  const boxKey = branchBoxKey(branch)
+                  const isOpen = panelToggled[boxKey] ?? index === 0
+                  const groups = [
+                    ...branch.shipments.map((shipment) => {
+                      const pend = shipment.items.filter((item) => item.pendiente > 0)
+                      return {
+                        key: shipmentKey(shipment),
+                        title: `${shipment.origen === 'Compra local' ? 'Compra local' : 'Importación'} #${shipment.codigo}`,
+                        meta: `${pend.length} de ${shipment.items.length} productos por guardar · ${pend.reduce((sum, item) => sum + item.pendiente, 0)} unidades`,
+                      }
+                    }),
+                    ...(branch.porUbicar.length ? [{
+                      key: `por-ubicar-${branch.key}`,
+                      title: 'En POR UBICAR',
+                      meta: `${branch.porUbicar.filter((row) => !row.done).length} productos por guardar`,
+                    }] : []),
+                  ]
+                  const pendientes =
+                    branch.shipments.reduce((sum, s) => sum + s.items.filter((item) => item.pendiente > 0).length, 0)
+                    + branch.porUbicar.filter((row) => !row.done).length
+                  return (
+                    <section
+                      key={boxKey}
+                      className={`quick-actions__in-transit-group${isOpen ? ' is-open' : ''}`}
+                    >
+                      <button
+                        type="button"
+                        className="quick-actions__in-transit-group-head"
+                        aria-expanded={isOpen}
+                        onClick={() => setPanelToggled((prev) => ({ ...prev, [boxKey]: !isOpen }))}
+                      >
+                        <span className="quick-actions__in-transit-group-text">
+                          <strong>{branch.nombre}</strong>
+                          <small>{groups.length ? 'Por ubicar' : 'Nada por ubicar'}</small>
+                        </span>
+                        <span className="quick-actions__in-transit-group-count">{pendientes}</span>
+                        <i className={`pi ${isOpen ? 'pi-chevron-up' : 'pi-chevron-down'}`} aria-hidden="true" />
+                      </button>
+                      {isOpen && (
+                        <div className="quick-actions__in-transit-group-body">
+                          {groups.length === 0 && (
+                            <p className="por-guardar__panel-empty">No hay nada por ubicar en esta sucursal.</p>
+                          )}
+                          {groups.map((group) => (
+                            <button
+                              key={group.key}
+                              type="button"
+                              className="quick-actions__pending-shipments-item por-guardar__panel-item"
+                              onClick={() => {
+                                focusGroupRef.current = group.key
+                                setModalBranch(branch.key)
+                                setPanelOpen(false)
+                                setOpen(true)
+                              }}
+                            >
+                              <span className="quick-actions__pending-shipments-item-title">{group.title}</span>
+                              <span className="quick-actions__pending-shipments-item-meta">{group.meta}</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </section>
+                  )
+                })}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -1136,7 +1253,7 @@ function PorGuardar({ token, darkMode, onSaved }) {
               <button
                 type="button"
                 className="quick-actions__receive-close"
-                onClick={() => setOpen(false)}
+                onClick={() => { setOpen(false); setModalBranch(null) }}
                 disabled={saving}
                 aria-label="Cerrar"
               >
@@ -1156,30 +1273,10 @@ function PorGuardar({ token, darkMode, onSaved }) {
               ) : (
                 <div className="quick-actions__receive-step quick-actions__receive-step--list">
                   {searchBar}
-                  {branches.map((branch) => {
-                    const boxKey = branchBoxKey(branch)
-                    const abierto = !isCerrado(boxKey)
-                    const porGuardarCount =
-                      branch.shipments.reduce((sum, s) => sum + s.items.filter((item) => item.pendiente > 0).length, 0)
-                      + branch.porUbicar.filter((row) => !row.done).length
-                    const origenes = Array.from(new Set(branch.shipments.map((s) => (s.origen === 'Compra local' ? 'Compra local' : 'Importación'))))
+                  {modalBranches.map((branch) => {
                     return (
-                      <section key={boxKey} className={`quick-actions__in-transit-group por-guardar__branch${abierto ? ' is-open' : ''}`}>
-                        <button
-                          type="button"
-                          className="quick-actions__in-transit-group-head"
-                          onClick={() => toggleGrupo(boxKey)}
-                          aria-expanded={abierto}
-                        >
-                          <span className="quick-actions__in-transit-group-text">
-                            <strong>{branch.nombre}</strong>
-                            <small>{origenes.length ? origenes.join(', ') : 'En POR UBICAR'}</small>
-                          </span>
-                          <span className="quick-actions__in-transit-group-count">{porGuardarCount}</span>
-                          <ChevronDown size={18} className="por-guardar__branch-chevron" aria-hidden="true" />
-                        </button>
-                        {abierto && (
-                          <div className="por-guardar__branch-body">
+                      <Fragment key={branch.key}>
+                        <>
                   {branch.shipments.map((shipment) => {
                     const pendientes = shipment.items.filter((item) => item.pendiente > 0)
                     const doneCount = shipment.items.length - pendientes.length
@@ -1289,9 +1386,8 @@ function PorGuardar({ token, darkMode, onSaved }) {
                       </section>
                     )
                   })()}
-                          </div>
-                        )}
-                      </section>
+                        </>
+                      </Fragment>
                     )
                   })}
                 </div>

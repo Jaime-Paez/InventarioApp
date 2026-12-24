@@ -462,3 +462,7 @@
   gap: 10px;
   padding: 10px;
 }
+
+.por-guardar__panel-list { display: grid; gap: 8px; }
+.por-guardar__panel-empty { margin: 0; padding: 6px 4px; font-size: 0.8rem; opacity: 0.75; }
+.por-guardar__panel-item { text-align: left; }

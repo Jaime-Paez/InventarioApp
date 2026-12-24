@@ -2379,11 +2379,22 @@ class InventarioViewSet(viewsets.ModelViewSet):
                 }
             )
         payload.sort(key=lambda item: (item["sucursal_nombre"].lower(), item["producto_codigo"].lower()))
+        # Todas las sucursales a las que tiene acceso (aunque no tengan nada por
+        # ubicar): el desplegable las muestra para escoger segun la sucursal.
+        sucursales_qs = Sucursal.objects.all()
+        if allowed is not None:
+            sucursales_qs = sucursales_qs.filter(id__in=sorted(allowed))
+        if sucursal_id:
+            sucursales_qs = sucursales_qs.filter(id=sucursal_id)
         return Response(
             {
                 "envios": shipments,
                 "productos": payload,
                 "ubicaciones": {str(branch_id): items for branch_id, items in storage.items()},
+                "sucursales": [
+                    {"id": int(sid), "nombre": nombre}
+                    for sid, nombre in sucursales_qs.order_by("nombre").values_list("id", "nombre")
+                ],
             }
         )
 
