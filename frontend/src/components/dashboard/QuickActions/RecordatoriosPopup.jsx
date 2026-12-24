@@ -4079,8 +4079,8 @@ function RecordatoriosPopup({
                         open={abierto}
                         title={tipo === 'envio_provincia' ? 'Envío a provincia' : 'Envío a cliente'}
                         message={tipo === 'envio_provincia'
-                          ? 'Recuerda: esta es una salida de envío a provincia, nada más.'
-                          : 'Recuerda: esta es una salida de envío a cliente, nada más.'}
+                          ? 'Recuerda: esta es una salida de envío a provincia.'
+                          : 'Recuerda: esta es una salida de envío a cliente.'}
                         confirmLabel="Entendido"
                         hideCancel
                         onConfirm={() => setTipoEnvioAvisado((prev) => new Set(prev).add(solicitudId))}
