@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom'
 import { Checkbox } from 'primereact/checkbox'
 import { Check, ChevronDown, Inbox, Info, Search, X } from 'lucide-react'
 import { API_URL, authFetch } from '../../../utils/api'
-import { exportToExcel } from '../../../utils/exportUtils'
 import { formatDateTime } from '../../../utils/dateFormat'
 import BlockerNotice from '../common/BlockerNotice'
 import { matchesFirst } from '../common/productDetailMatches'
@@ -871,54 +870,85 @@ function PorGuardar({ token, darkMode, onSaved }) {
     )
   }
 
-  // Excel con las ubicaciones de un grupo (importacion, compra o POR UBICAR):
-  // lo escogido en pantalla (con el reparto) o la sugerida, y las de alternos.
+  // Excel para imprimir con las ubicaciones de un grupo (importacion, compra o
+  // POR UBICAR): codigo, descripcion, ubicacion sugerida (la del modal, como
+  // "division:subdivision"), cantidad, ubicaciones de alternos (una por linea)
+  // y un espacio en blanco "Ubicacion final" para llenar a lapiz.
   const exportUbicaciones = async (title, entries) => {
+    if (typeof window !== 'undefined' && typeof window.confirm === 'function'
+      && !window.confirm('¿Quieres descargar el reporte en Excel?')) return
+    // "Bodega / Division / Subdivision" -> "Division:Subdivision" (texto).
+    const corta = (label) => {
+      const parts = String(label || '').split(' / ').map((part) => part.trim()).filter(Boolean)
+      return parts.length >= 2 ? `${parts[parts.length - 2]}:${parts[parts.length - 1]}` : parts[0] || ''
+    }
     const labelOf = (branchId, id) =>
       (locationsByBranch[String(branchId)] || []).find((option) => String(option.id) === String(id))?.label || ''
-    const data = []
-    entries.forEach(({ key, row, pending, branchId, sucursal }) => {
+    const filas = []
+    entries.forEach(({ key, row, pending, branchId }) => {
       if (pending <= 0) return
-      const lines = linesOf(drafts[key])
-      const propias = (row.ubicaciones_propias || []).map((loc) => `${loc.label} (${loc.cantidad})`).join(' | ')
+      const sugerida = linesOf(drafts[key])
+        .filter((line) => line.subdivisionId)
+        .map((line) => corta(labelOf(branchId, line.subdivisionId)))
+        .filter(Boolean)
+        .join('\n')
       const alternos = (row.ubicaciones_alternos || [])
-        .map((loc) => `${loc.producto_codigo}${loc.posible ? ' (posible)' : ''}: ${loc.label} (${loc.cantidad})`)
-        .join(' | ')
-      lines.forEach((line, index) => {
-        const esSugerida = !(row.borrador || []).length && lines.length === 1 && String(line.subdivisionId) === String(row.sugerida_subdivision_id || '')
-        data.push({
-          codigo: row.producto_codigo,
-          descripcion: row.producto_nombre,
-          sucursal,
-          por_guardar: index === 0 ? pending : '',
-          ubicacion: line.subdivisionId ? labelOf(branchId, line.subdivisionId) : 'Sin ubicación',
-          cantidad: line.cantidad || '',
-          origen: !line.subdivisionId
-            ? ''
-            : esSugerida
-              ? (row.sugerida_alterno_codigo ? `Sugerida (de ${row.sugerida_alterno_codigo})` : 'Sugerida (su ubicación)')
-              : 'Escogida',
-          propias: index === 0 ? propias : '',
-          alternos: index === 0 ? alternos : '',
-        })
+        .map((loc) => `• ${loc.producto_codigo}${loc.posible ? ' (posible)' : ''}: ${corta(loc.label)} (${loc.cantidad})`)
+      filas.push({
+        codigo: String(row.producto_codigo || ''),
+        descripcion: String(row.producto_nombre || ''),
+        sugerida,
+        cantidad: Number(pending) || 0,
+        alternos: alternos.join('\n'),
+        lineas: Math.max(1, alternos.length, sugerida ? sugerida.split('\n').length : 1),
       })
     })
-    await exportToExcel({
-      rows: data,
-      columns: [
-        { key: 'codigo', header: 'Código' },
-        { key: 'descripcion', header: 'Descripción' },
-        { key: 'sucursal', header: 'Sucursal' },
-        { key: 'por_guardar', header: 'Por guardar' },
-        { key: 'ubicacion', header: 'Ubicación' },
-        { key: 'cantidad', header: 'Cantidad' },
-        { key: 'origen', header: 'Origen' },
-        { key: 'propias', header: 'Sus ubicaciones' },
-        { key: 'alternos', header: 'Ubicaciones de alternos' },
-      ],
-      valueGetter: (item, columnKey) => item[columnKey],
-      fileName: `Ubicaciones ${title}`.replace(/[\\/:*?"<>|#]/g, '').trim(),
+    const XLSXStyle = (await import('xlsx-js-style')).default
+    const headers = ['Código', 'Descripción', 'Ubicación sugerida', 'Cantidad', 'Ubicaciones de alternos', 'Ubicación final']
+    const lado = { style: 'thin', color: { rgb: '9CA3AF' } }
+    const border = { top: lado, bottom: lado, left: lado, right: lado }
+    const headerStyle = {
+      font: { bold: true, color: { rgb: 'FFFFFF' }, sz: 11 },
+      fill: { fgColor: { rgb: '1F3A5F' }, patternType: 'solid' },
+      alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+      border,
+    }
+    const aoa = [headers, ...filas.map((f) => [f.codigo, f.descripcion, f.sugerida, f.cantidad, f.alternos, ''])]
+    const sheet = XLSXStyle.utils.aoa_to_sheet(aoa)
+    headers.forEach((_, ci) => { sheet[XLSXStyle.utils.encode_cell({ r: 0, c: ci })].s = headerStyle })
+    filas.forEach((_, i) => {
+      headers.forEach((__, ci) => {
+        const ref = XLSXStyle.utils.encode_cell({ r: i + 1, c: ci })
+        if (!sheet[ref]) sheet[ref] = { t: 's', v: '' }
+        // Ubicacion sugerida siempre como texto ("04:07" no es una hora).
+        if (ci === 2) sheet[ref].t = 's'
+        sheet[ref].s = {
+          border,
+          font: { sz: 11, bold: ci === 0 },
+          alignment: {
+            vertical: 'center',
+            horizontal: ci === 3 || ci === 2 ? 'center' : 'left',
+            wrapText: true,
+          },
+        }
+      })
     })
+    sheet['!cols'] = [{ wch: 18 }, { wch: 40 }, { wch: 20 }, { wch: 10 }, { wch: 42 }, { wch: 24 }]
+    // Alto segun las lineas (y minimo para escribir a lapiz).
+    sheet['!rows'] = [{ hpt: 24 }, ...filas.map((f) => ({ hpt: Math.max(34, 16 * f.lineas + 6) }))]
+    sheet['!pageSetup'] = { orientation: 'landscape', fitToWidth: 1, fitToHeight: 0 }
+    sheet['!sheetPr'] = { pageSetUpPr: { fitToPage: true } }
+    const workbook = XLSXStyle.utils.book_new()
+    XLSXStyle.utils.book_append_sheet(workbook, sheet, 'Ubicaciones')
+    const out = XLSXStyle.write(workbook, { bookType: 'xlsx', type: 'array' })
+    const blob = new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(blob)
+    link.download = `${`Ubicaciones ${title}`.replace(/[\\/:*?"<>|#]/g, '').trim()}.xlsx`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(link.href)
   }
   const excelButton = (onClick) => (
     <button
