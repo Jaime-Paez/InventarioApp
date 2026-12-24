@@ -13,6 +13,7 @@ from .utils import (
 # Inventario) para quien tiene ese permiso aunque no tenga Entradas.
 PEDIDO_RAPIDO_ACTIONS = {
     "pedido_guardado",
+    "ya_pedido",
     "siguiente_documento_entrada",
     "stock_sucursal_global",
     "sucursales_traslado_proveedoras",
