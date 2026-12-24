@@ -190,7 +190,8 @@ export function ReceiveDropdown({ label, hideLabel, value, placeholder, options,
   const [query, setQuery] = useState('')
   const triggerRef = useRef(null)
   const labelRef = useRef(null)
-  const [cortado, setCortado] = useState(false)
+  // Tarjeta con el nombre completo cuando el texto se corta con "...".
+  const [tip, setTip] = useState(null)
   const panelRef = useRef(null)
 
   useEffect(() => {
@@ -225,11 +226,14 @@ export function ReceiveDropdown({ label, hideLabel, value, placeholder, options,
           ref={triggerRef}
           type="button"
           className="quick-actions__receive-dropdown-trigger quick-actions__receive-dropdown-trigger--review"
-          data-title={cortado ? (selected?.label || placeholder) : undefined}
           onMouseEnter={() => {
             const texto = labelRef.current
-            setCortado(Boolean(texto && texto.scrollWidth > texto.clientWidth + 1))
+            const box = triggerRef.current?.getBoundingClientRect()
+            if (texto && box && texto.scrollWidth > texto.clientWidth + 1) {
+              setTip({ text: selected?.label || placeholder, top: box.top - 8, left: box.left + box.width / 2 })
+            }
           }}
+          onMouseLeave={() => setTip(null)}
           aria-label={selected ? `${label}: ${selected.label}` : `Seleccionar ${label.toLowerCase()}`}
           onClick={() => {
             if (rect) {
@@ -246,6 +250,12 @@ export function ReceiveDropdown({ label, hideLabel, value, placeholder, options,
           <i className={`pi pi-chevron-${rect ? 'up' : 'down'}`} />
         </button>
       </div>
+      {tip && !rect && createPortal(
+        <div className={`por-guardar__tip ${darkMode ? 'dark' : 'light'}`} style={{ top: tip.top, left: tip.left }} role="tooltip">
+          {tip.text}
+        </div>,
+        document.body
+      )}
       {rect && createPortal(
         <div
           ref={panelRef}

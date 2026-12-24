@@ -496,3 +496,27 @@
 .por-guardar__panel-list { display: grid; gap: 8px; }
 .por-guardar__panel-empty { margin: 0; padding: 6px 4px; font-size: 0.8rem; opacity: 0.75; }
 .por-guardar__panel-item { text-align: left; }
+
+/* Nombre completo de una ubicacion cortada con "..." (al pasar el mouse) */
+.por-guardar__tip {
+  position: fixed;
+  z-index: 100000;
+  transform: translate(-50%, -100%);
+  max-width: 320px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #fff;
+  color: #111827;
+  border: 1px solid #d1d5db;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.3;
+  pointer-events: none;
+  white-space: normal;
+}
+.por-guardar__tip.dark {
+  background: #1f2937;
+  color: #f9fafb;
+  border-color: #374151;
+}
