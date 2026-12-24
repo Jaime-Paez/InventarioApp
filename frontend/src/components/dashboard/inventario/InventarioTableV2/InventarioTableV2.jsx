@@ -147,6 +147,7 @@ function InventarioTableV2({ token, onSelect, user, moduleActions, permissionInd
   const [pedidoRapidoLocal, setPedidoRapidoLocal] = useState(null)
   // Doble clic en algo que ya se pidio: aviso + cantidad de lo que queda por pedir.
   const [yaPediste, setYaPediste] = useState(null)
+  const yaPedidoCacheRef = useRef(new Map())
   const [yaPedisteCantidad, setYaPedisteCantidad] = useState('1')
   const opColumns = useRef(null)
   const tableWrapperRef = useRef(null)
@@ -1184,6 +1185,27 @@ function InventarioTableV2({ token, onSelect, user, moduleActions, permissionInd
     const puedePedir = (Boolean(onRequestTraslado) || pedidoRapidoEnInventario) && branchId != null && shown > 0 && !(isUserScoped && isScoped)
       && (sucursalesPedido === null || sucursalesPedido.length > 0)
     const branchNombre = puedePedir ? String(branches.find((b) => String(b.id) === String(branchId))?.nombre || '').trim() : ''
+    const propiasIds = puedePedir
+      ? (sucursalesPedido ?? (isUserScoped ? [...permittedBranchIds].filter((id) => String(id) !== String(branchId)) : []))
+      : []
+    // Consulta (con cache corto) lo ya pedido; se adelanta al pasar el mouse.
+    const consultarYaPedido = () => {
+      const productoId = rowData?.producto_id ?? rowData?.id
+      const key = `${productoId}|${branchId}|${propiasIds.join(',')}`
+      const cache = yaPedidoCacheRef.current
+      const hit = cache.get(key)
+      if (hit && Date.now() - hit.at < 20000) return hit.promise
+      const params = new URLSearchParams({
+        sucursal_proveedora_id: String(branchId),
+        producto_id: String(productoId),
+        sucursal_solicitante_ids: propiasIds.map(String).join(','),
+      })
+      const promise = authFetch(`${API_URL}/movimientos/movimiento_inventario/solicitudes-traslado/ya-pedido/?${params.toString()}`, {}, token)
+        .then((response) => (response.ok ? response.json() : null))
+        .catch(() => null)
+      cache.set(key, { at: Date.now(), promise })
+      return promise
+    }
     const handlePedir = puedePedir
       ? (event) => {
         event.stopPropagation()
@@ -1203,15 +1225,9 @@ function InventarioTableV2({ token, onSelect, user, moduleActions, permissionInd
         }
         // Si ya hay un pedido guardado/pendiente de este producto a esa
         // sucursal, avisa y deja pedir solo lo que queda.
-        const params = new URLSearchParams({
-          sucursal_proveedora_id: String(branchId),
-          producto_id: String(pedido.producto.id),
-          sucursal_solicitante_ids: propias.map(String).join(','),
-        })
-        authFetch(`${API_URL}/movimientos/movimiento_inventario/solicitudes-traslado/ya-pedido/?${params.toString()}`, {}, token)
-          .then((response) => (response.ok ? response.json() : null))
-          .catch(() => null)
+        consultarYaPedido()
           .then((data) => {
+            yaPedidoCacheRef.current.clear()
             const total = Number(data?.total || 0)
             if (total <= 0) {
               abrir()
@@ -1234,6 +1250,7 @@ function InventarioTableV2({ token, onSelect, user, moduleActions, permissionInd
       <span
         className={`inventario-v2__quantity-wrap${puedePedir ? ' inventario-v2__quantity-wrap--pedir' : ''}`}
         onDoubleClick={handlePedir}
+        onMouseEnter={puedePedir ? consultarYaPedido : undefined}
         data-title={puedePedir ? `Doble clic: pedir traslado de ${rowData?.codigo || 'este producto'} desde ${branchNombre || 'esta sucursal'}` : undefined}
       >
         <span
