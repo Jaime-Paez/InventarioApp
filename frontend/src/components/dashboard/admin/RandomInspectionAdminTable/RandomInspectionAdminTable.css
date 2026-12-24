@@ -3632,3 +3632,40 @@ body.app-theme-dark .inspection-admin__aparecio-qty input {
   z-index: 0;
   isolation: isolate;
 }
+
+/* Tablita de verificacion: con bordes verticales y numeros grandes */
+.inspection-admin__verify-table {
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+}
+.inspection-admin__verify-table th,
+.inspection-admin__verify-table td {
+  padding: 8px 12px;
+  border-right: 1px solid var(--color-border);
+}
+.inspection-admin__verify-table th:last-child,
+.inspection-admin__verify-table td:last-child {
+  border-right: 0;
+}
+.inspection-admin__verify-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.inspection-admin__verify-table th:not(:first-child),
+.inspection-admin__verify-table td:not(:first-child) {
+  text-align: center;
+}
+.inspection-admin__verify-table td:not(:first-child) {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+.inspection-admin__verify-table td:first-child {
+  font-size: 0.95rem;
+}
+.quick-actions__inspection-overlay.dark .inspection-admin__verify-table,
+.quick-actions__inspection-overlay.dark .inspection-admin__verify-table th,
+.quick-actions__inspection-overlay.dark .inspection-admin__verify-table td {
+  border-color: var(--color-border-dark);
+}
