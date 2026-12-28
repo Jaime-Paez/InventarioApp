@@ -712,6 +712,8 @@ function QuickActions({
   // Diferencia grande al enviar: productos que se le pide revisar (sin
   // decirle cuanto ni hacia donde). null = sin aviso.
   const [randomInspectionReviewWarning, setRandomInspectionReviewWarning] = useState(null)
+  // Por que hay tanta diferencia: obligatorio para confirmar un conteo con diferencia grande.
+  const [randomInspectionDiffReasons, setRandomInspectionDiffReasons] = useState({})
   const [randomInspectionLoading, setRandomInspectionLoading] = useState(false)
   // Sin internet (o con la conexion caida) la revision no se puede continuar.
   const [isInspectionOffline, setIsInspectionOffline] = useState(
@@ -6018,6 +6020,7 @@ function QuickActions({
               nota_general: generalNote,
               version: randomInspectionVersionRef.current,
               confirmar_diferencias: confirmarDiferencias,
+              ...(confirmarDiferencias ? { motivos_diferencia: randomInspectionDiffReasons } : {}),
             }),
           },
           token
@@ -6029,6 +6032,7 @@ function QuickActions({
         }
         if (response.status === 409 && Array.isArray(payload?.revisar_conteo) && payload.revisar_conteo.length) {
           // Diferencia grande: no se envia todavia; se le pide buscar bien.
+          setRandomInspectionDiffReasons({})
           setRandomInspectionReviewWarning(payload.revisar_conteo)
           return
         }
@@ -6747,19 +6751,34 @@ function QuickActions({
       <ConfirmDialog
         open={Boolean(randomInspectionReviewWarning?.length)}
         title="Revisa bien antes de enviar"
-        message="Lo que contaste en estos productos es muy distinto a lo esperado. Busca en todas sus ubicaciones y vuelve a contarlos antes de enviar."
+        message="Lo que contaste en estos productos es muy distinto a lo esperado. Busca en todas sus ubicaciones y vuelve a contarlos antes de enviar. Si tu conteo es correcto, explica por qué hay tanta diferencia."
         details={(
           <ul className="quick-actions__review-warning-list">
             {(randomInspectionReviewWarning || []).map((entry) => (
               <li key={`review-warning-${entry?.item_id}`}>
                 <strong>{String(entry?.producto_codigo || '').trim() || 'Producto'}</strong>
                 {String(entry?.producto_nombre || '').trim() ? ` · ${String(entry.producto_nombre).trim()}` : ''}
+                <textarea
+                  className="quick-actions__review-warning-reason"
+                  rows={2}
+                  placeholder="¿Por qué hay tanta diferencia? (obligatorio)"
+                  value={randomInspectionDiffReasons[normalizeId(entry?.item_id)] || ''}
+                  onChange={(event) => {
+                    const value = event.target.value
+                    const itemKey = normalizeId(entry?.item_id)
+                    setRandomInspectionDiffReasons((prev) => ({ ...prev, [itemKey]: value }))
+                  }}
+                  disabled={randomInspectionSubmitting}
+                />
               </li>
             ))}
           </ul>
         )}
         cancelLabel="Volver a revisar"
         confirmLabel="Mi conteo es correcto, enviar"
+        confirmDisabled={(randomInspectionReviewWarning || []).some(
+          (entry) => String(randomInspectionDiffReasons[normalizeId(entry?.item_id)] || '').trim().length < 5
+        )}
         busy={randomInspectionSubmitting}
         onCancel={handleReviewWarningGoBack}
         onConfirm={() => void handleSubmitRandomInspection({ confirmarDiferencias: true })}

@@ -2151,6 +2151,21 @@ class AvisoDiferenciaGrandeTests(InspeccionAleatoriaBaseTestCase):
         self.assertEqual(response.status_code, 409, response.data)
         self.assertEqual(len(response.data["revisar_conteo"]), 1)
 
+    def test_confirmar_la_diferencia_grande_exige_explicar_el_motivo(self):
+        Inventario.objects.filter(pk=self.inv_a.pk).update(cantidad=8)
+        inspection = self._crear_inspeccion(productos=[self.producto])
+        item = inspection.items.get()
+        base = {"items": [{"id": item.id, "cantidad_reportada": 5}], "confirmar_diferencias": True}
+        url = f"{BASE_URL}/{inspection.id}/responder/"
+        sin_motivo = self.revisor_client.post(url, base, format="json")
+        self.assertEqual(sin_motivo.status_code, 409, sin_motivo.data)
+        con_motivo = self.revisor_client.post(
+            url, {**base, "motivos_diferencia": {str(item.id): "Habia una caja sin registrar"}}, format="json"
+        )
+        self.assertEqual(con_motivo.status_code, 200, con_motivo.data)
+        item.refresh_from_db()
+        self.assertIn("Habia una caja sin registrar", item.observacion)
+
     def test_105_y_conto_100_no_avisa(self):
         self.assertEqual(self._enviar(105, 100).status_code, 200)
 

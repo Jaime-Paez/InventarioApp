@@ -11,6 +11,7 @@ export default function ConfirmDialog({
   cancelLabel = 'Cancelar',
   hideCancel = false,
   busy = false,
+  confirmDisabled = false,
   onConfirm,
   onCancel,
 }) {
@@ -32,7 +33,7 @@ export default function ConfirmDialog({
               {cancelLabel}
             </button>
           )}
-          <button type="button" className="unsaved-dialog__btn unsaved-dialog__btn--save" onClick={onConfirm} disabled={busy}>
+          <button type="button" className="unsaved-dialog__btn unsaved-dialog__btn--save" onClick={onConfirm} disabled={busy || confirmDisabled}>
             {busy ? 'Enviando...' : confirmLabel}
           </button>
         </div>

@@ -4948,3 +4948,22 @@
 .quick-actions__dock.dark .quick-actions__pending-shipments-item-title {
   color: var(--color-text-title-dark, #f3f4f6);
 }
+
+.quick-actions__review-warning-reason {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface, #fff);
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  resize: vertical;
+}
+
+.dashboard-shell.dark .quick-actions__review-warning-reason {
+  border-color: var(--color-border-dark);
+  background: var(--table-color-dark);
+}

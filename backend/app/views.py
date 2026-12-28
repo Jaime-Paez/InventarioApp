@@ -5186,9 +5186,37 @@ class RandomInspectionRespondAPIView(APIView):
                     },
                     status=status.HTTP_409_CONFLICT,
                 )
+            motivos_diferencia = request.data.get("motivos_diferencia")
+            if not isinstance(motivos_diferencia, dict):
+                motivos_diferencia = {}
+            sin_motivo = [
+                item for item in aviso_diferencia
+                if len(_normalize_text(motivos_diferencia.get(str(item.id)))) < 5
+            ]
+            if sin_motivo:
+                transaction.set_rollback(True)
+                return Response(
+                    {
+                        "detail": (
+                            "Explica por que hay tanta diferencia en: "
+                            + ", ".join(_normalize_text(getattr(i.producto, "codigo", "")) for i in sin_motivo)
+                            + "."
+                        ),
+                        "revisar_conteo": [
+                            {
+                                "item_id": int(item.id),
+                                "producto_codigo": _normalize_text(getattr(item.producto, "codigo", "")),
+                                "producto_nombre": _normalize_text(getattr(item.producto, "nombre", "")),
+                            }
+                            for item in sin_motivo
+                        ],
+                    },
+                    status=status.HTTP_409_CONFLICT,
+                )
             for item in aviso_diferencia:
                 aviso_note = (
-                    "[Sistema] Se le pidio buscar bien por la diferencia grande y confirmo su conteo."
+                    "[Sistema] Se le pidio buscar bien por la diferencia grande y confirmo su conteo. "
+                    f"Motivo de la diferencia: {_normalize_text(motivos_diferencia.get(str(item.id)))}"
                 )
                 item.observacion = f"{item.observacion}\n{aviso_note}".strip() if item.observacion else aviso_note
 
