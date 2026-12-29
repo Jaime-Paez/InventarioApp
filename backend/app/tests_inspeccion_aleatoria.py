@@ -2185,6 +2185,43 @@ class SinAvisoDeDiferenciaGrandeTests(InspeccionAleatoriaBaseTestCase):
         self.assertNotIn("buscar bien", item.observacion or "")
 
 
+class AvisoPorProductoTests(InspeccionAleatoriaBaseTestCase):
+    """Apenas se termina de contar un producto, el servidor dice si la
+    diferencia es muy grande (30% o mas y al menos 3 unidades), sin numeros."""
+
+    def setUp(self):
+        super().setUp()
+        config = InspeccionAleatoriaConfiguracion.get_global()
+        config.umbral_aviso_diferencia = 3
+        config.umbral_aviso_porcentaje = 30
+        config.save()
+
+    def _revisar(self, stock, contado, client=None):
+        Inventario.objects.filter(pk=self.inv_a.pk).update(cantidad=stock)
+        inspection = self._crear_inspeccion(productos=[self.producto])
+        item = inspection.items.get()
+        return (client or self.revisor_client).post(
+            f"{BASE_URL}/{inspection.id}/revisar-producto/",
+            {"item_id": item.id, "cantidad": contado},
+            format="json",
+        )
+
+    def test_8_y_conto_5_avisa(self):
+        response = self._revisar(8, 5)
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertTrue(response.data["diferencia_grande"])
+        self.assertEqual(set(response.data), {"diferencia_grande"})
+
+    def test_105_y_conto_100_no_avisa(self):
+        self.assertFalse(self._revisar(105, 100).data["diferencia_grande"])
+
+    def test_1_y_conto_2_no_avisa(self):
+        self.assertFalse(self._revisar(1, 2).data["diferencia_grande"])
+
+    def test_solo_quien_cuenta_puede_consultar(self):
+        self.assertEqual(self._revisar(8, 5, client=self.admin_client).status_code, 403)
+
+
 class ContadoAlIngresarTests(InspeccionAleatoriaBaseTestCase):
     """Lo que entra por compra local o importacion ya se conto al recibirlo:
     el mapa no lo vuelve a pedir y "ya contados" lo avisa."""

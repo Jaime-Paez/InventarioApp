@@ -4967,3 +4967,68 @@
   border-color: var(--color-border-dark);
   background: var(--table-color-dark);
 }
+
+/* Aviso al terminar de contar un producto con demasiada diferencia. */
+.quick-actions__diff-alert {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 14px 16px;
+  background: #fff3d6;
+  border-bottom: 2px solid #f59e0b;
+  color: #5b3a0e;
+  text-align: left;
+}
+
+.quick-actions__diff-alert > i {
+  margin-top: 2px;
+  font-size: 1.5rem;
+  color: #b45309;
+}
+
+.quick-actions__diff-alert-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.quick-actions__diff-alert-body strong {
+  display: block;
+  font-size: 1rem;
+  color: #7c3a06;
+}
+
+.quick-actions__diff-alert-body p {
+  margin: 4px 0 0;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.quick-actions__diff-alert-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.quick-actions__diff-alert-actions button {
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.quick-actions__diff-alert-primary {
+  border: 1px solid #0b4a7d;
+  background: #0b4a7d;
+  color: #fff;
+}
+
+.quick-actions__diff-alert-secondary {
+  border: 1px solid #b45309;
+  background: #fff;
+  color: #7c3a06;
+}

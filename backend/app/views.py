@@ -4890,6 +4890,59 @@ def registrar_conteo_por_traslado(*, user, sucursal_id, producto_id, conteo, obs
     return inspection
 
 
+class RandomInspectionCheckDifferenceAPIView(APIView):
+    """Avisa, apenas se termina de contar un producto, si lo contado es muy
+    distinto a lo que dice el sistema (mismos umbrales de la configuracion).
+
+    No dice cuanto habia ni hacia donde: solo si hay que revisar mejor. No
+    guarda nada; el conteo se envia igual al terminar."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, inspection_id):
+        item_id = _normalize_int(request.data.get("item_id"), 0)
+        raw_quantity = request.data.get("cantidad")
+        try:
+            quantity = int(raw_quantity)
+        except (TypeError, ValueError):
+            quantity = None
+        if item_id <= 0 or quantity is None or quantity < 0:
+            return Response(
+                {"detail": "Debes enviar `item_id` y una `cantidad` valida."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        inspection = _get_random_inspection_queryset().filter(pk=inspection_id).first()
+        if inspection is None:
+            return Response(
+                {"detail": "No se encontro la inspeccion aleatoria."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        if not _is_random_inspection_participant(inspection, request.user):
+            return Response(
+                {"detail": "Solo el usuario asignado puede revisar esta inspeccion."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        item = inspection.items.select_related("sucursal", "producto").filter(pk=item_id).first()
+        if item is None:
+            return Response(
+                {"detail": "El producto no pertenece a esta inspeccion."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        expected = _live_expected_quantities(
+            [item],
+            division_id=_inspection_division_scope(inspection),
+            subdivision_id=_inspection_subdivision_scope(inspection),
+        ).get((int(item.sucursal_id), int(item.producto_id)), 0)
+        config = InspeccionAleatoriaConfiguracion.get_global()
+        min_units = int(config.umbral_aviso_diferencia or 0)
+        min_percent = int(getattr(config, "umbral_aviso_porcentaje", 0) or 0)
+        difference = abs(quantity - int(expected or 0))
+        big = bool(min_units) and difference >= min_units
+        if big and min_percent and int(expected or 0) > 0:
+            big = difference * 100 >= min_percent * int(expected)
+        return Response({"diferencia_grande": big}, status=status.HTTP_200_OK)
+
+
 class RandomInspectionRespondAPIView(APIView):
     permission_classes = [IsAuthenticated]
 

@@ -709,6 +709,11 @@ function QuickActions({
   const [randomInspectionMode, setRandomInspectionMode] = useState('review')
   const [randomInspectionStepIndex, setRandomInspectionStepIndex] = useState(0)
   const [randomInspectionShowSummary, setRandomInspectionShowSummary] = useState(false)
+  // Diferencia grande en un producto recien contado: se avisa apenas se pasa
+  // a otro (sin decirle cuanto ni hacia donde). Es solo un aviso: no bloquea.
+  const [randomInspectionDiffAlerts, setRandomInspectionDiffAlerts] = useState({})
+  const randomInspectionDiffAckRef = useRef({})
+  const randomInspectionDiffCheckedRef = useRef({})
   const [randomInspectionLoading, setRandomInspectionLoading] = useState(false)
   // Sin internet (o con la conexion caida) la revision no se puede continuar.
   const [isInspectionOffline, setIsInspectionOffline] = useState(
@@ -5933,6 +5938,92 @@ function QuickActions({
     markRandomInspectionItemDirty(normalizedItemId)
   }, [markRandomInspectionItemDirty, randomInspectionSubmitting])
 
+  const clearRandomInspectionDiffAlert = useCallback((rowKey) => {
+    delete randomInspectionDiffCheckedRef.current[rowKey]
+    setRandomInspectionDiffAlerts((prev) => {
+      if (!prev[rowKey]) return prev
+      const next = { ...prev }
+      delete next[rowKey]
+      return next
+    })
+  }, [])
+
+  // Al terminar de contar un producto (el cursor sale de su casilla): el
+  // servidor dice si lo contado es muy distinto a lo esperado.
+  const checkRandomInspectionRowDifference = useCallback(async (row) => {
+    const inspectionId = normalizeId(activeRandomInspection?.id)
+    const rowKey = normalizeId(row?.row_id || row?.id)
+    const total = String(row?.cantidad_reportada_input ?? '').trim()
+    if (!token || !inspectionId || !rowKey || !total || row?.no_encontrado) {
+      if (rowKey) clearRandomInspectionDiffAlert(rowKey)
+      return
+    }
+    if (randomInspectionDiffAckRef.current[rowKey] === total) return
+    if (randomInspectionDiffCheckedRef.current[rowKey] === total) return
+    randomInspectionDiffCheckedRef.current[rowKey] = total
+    try {
+      const response = await authFetch(
+        `${RANDOM_INSPECTION_DETAIL_ENDPOINT}/${encodeURIComponent(inspectionId)}/revisar-producto/`,
+        { method: 'POST', body: JSON.stringify({ item_id: row?.id, cantidad: total }) },
+        token
+      )
+      if (!response.ok) return
+      const payload = await response.json().catch(() => ({}))
+      setRandomInspectionDiffAlerts((prev) => {
+        const flagged = Boolean(payload?.diferencia_grande)
+        if (Boolean(prev[rowKey]) === flagged) return prev
+        const next = { ...prev }
+        if (flagged) next[rowKey] = total
+        else delete next[rowKey]
+        return next
+      })
+    } catch {
+      // Es solo un aviso: si falla, se sigue contando normalmente.
+    }
+  }, [activeRandomInspection, clearRandomInspectionDiffAlert, token])
+
+  const renderRandomInspectionDiffAlert = (row) => {
+    const rowKey = normalizeId(row?.row_id || row?.id)
+    if (!rowKey || !randomInspectionDiffAlerts[rowKey]) return null
+    const code = String(row?.producto_codigo || '').trim() || 'este producto'
+    return (
+      <div className="quick-actions__diff-alert" role="alert" data-diff-alert={rowKey}>
+        <i className="pi pi-exclamation-triangle" aria-hidden="true" />
+        <div className="quick-actions__diff-alert-body">
+          <strong>{`Revisa bien ${code}`}</strong>
+          <p>
+            Lo que contaste en este producto es muy distinto a lo esperado. Busca en todas sus ubicaciones y vuelve a contarlo antes de seguir.
+          </p>
+          <div className="quick-actions__diff-alert-actions">
+            <button
+              type="button"
+              className="quick-actions__diff-alert-primary"
+              onClick={() => {
+                clearRandomInspectionDiffAlert(rowKey)
+                const input = document.querySelector(`[data-inspection-row="${rowKey}"] input[data-count-input]`)
+                  || document.querySelector('.quick-actions__inspection-count-field input')
+                input?.focus()
+                input?.select?.()
+              }}
+            >
+              Volver a contar
+            </button>
+            <button
+              type="button"
+              className="quick-actions__diff-alert-secondary"
+              onClick={() => {
+                randomInspectionDiffAckRef.current[rowKey] = String(randomInspectionDiffAlerts[rowKey] || '')
+                clearRandomInspectionDiffAlert(rowKey)
+              }}
+            >
+              Mi conteo es correcto
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   const handleSubmitRandomInspection = useCallback(
     async () => {
       const inspectionId = normalizeId(activeRandomInspection?.id)
@@ -7528,6 +7619,7 @@ function QuickActions({
                                   data-count-input
                                   value={value}
                                   onChange={(event) => {
+                                    clearRandomInspectionDiffAlert(rowId)
                                     if (entry.location) {
                                       handleRandomInspectionLocationCountChange(rowId, entry.location?.key, event.target.value)
                                       return
@@ -7539,6 +7631,7 @@ function QuickActions({
                                     )
                                   }}
                                   onKeyDown={handleCountEnter}
+                                  onBlur={() => void checkRandomInspectionRowDifference(row)}
                                   maxLength={4}
                                   placeholder={notFoundHere ? 'No está' : randomInspectionShowMissing && value === '' ? 'Falta' : '-'}
                                   className={notFoundHere
@@ -7624,8 +7717,12 @@ function QuickActions({
                                     inputMode="numeric"
                                     data-count-input
                                     value={location?.no_encontrado ? '' : String(location?.cantidad_contada_input ?? '')}
-                                    onChange={(event) => handleRandomInspectionLocationCountChange(rowId, location.key, event.target.value)}
+                                    onChange={(event) => {
+                                      clearRandomInspectionDiffAlert(rowId)
+                                      handleRandomInspectionLocationCountChange(rowId, location.key, event.target.value)
+                                    }}
                                     onKeyDown={handleCountEnter}
+                                    onBlur={() => void checkRandomInspectionRowDifference(row)}
                                     maxLength={4}
                                     placeholder={location?.no_encontrado
                                       ? 'No está'
@@ -7653,6 +7750,16 @@ function QuickActions({
                               </div>
                               )
                             })}
+                            {(() => {
+                              // El aviso va debajo de la ultima fila de este producto.
+                              const lastIndex = activeRandomInspectionGroup.entries.reduce(
+                                (found, other, index) => (
+                                  normalizeId(other?.row?.row_id || other?.row?.id) === rowId ? index : found
+                                ),
+                                -1
+                              )
+                              return lastIndex === entryIndex ? renderRandomInspectionDiffAlert(row) : null
+                            })()}
                             </React.Fragment>
                           )
                         })}
@@ -8364,7 +8471,9 @@ function QuickActions({
                                 value={activeRandomInspectionRow?.requiere_conteo_por_ubicacion
                                   ? String(location?.cantidad_contada_input || '')
                                   : String(activeRandomInspectionRow?.cantidad_reportada_input || '')}
+                                onBlur={() => void checkRandomInspectionRowDifference(activeRandomInspectionRow)}
                                 onChange={(event) => {
+                                  clearRandomInspectionDiffAlert(normalizeId(activeRandomInspectionRow?.row_id || activeRandomInspectionRow?.id))
                                   if (activeRandomInspectionRow?.requiere_conteo_por_ubicacion) {
                                     handleRandomInspectionLocationCountChange(
                                       activeRandomInspectionRow?.row_id || activeRandomInspectionRow?.id,
@@ -8391,6 +8500,7 @@ function QuickActions({
                                 autoFocus={index === 0}
                               />
                             </label>
+                            {renderRandomInspectionDiffAlert(activeRandomInspectionRow)}
 
                             <p className="quick-actions__inspection-stage-help">
                               {activeRandomInspectionRow?.requiere_conteo_por_ubicacion
