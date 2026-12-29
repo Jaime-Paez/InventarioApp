@@ -709,11 +709,6 @@ function QuickActions({
   const [randomInspectionMode, setRandomInspectionMode] = useState('review')
   const [randomInspectionStepIndex, setRandomInspectionStepIndex] = useState(0)
   const [randomInspectionShowSummary, setRandomInspectionShowSummary] = useState(false)
-  // Diferencia grande al enviar: productos que se le pide revisar (sin
-  // decirle cuanto ni hacia donde). null = sin aviso.
-  const [randomInspectionReviewWarning, setRandomInspectionReviewWarning] = useState(null)
-  // Por que hay tanta diferencia: obligatorio para confirmar un conteo con diferencia grande.
-  const [randomInspectionDiffReasons, setRandomInspectionDiffReasons] = useState({})
   const [randomInspectionLoading, setRandomInspectionLoading] = useState(false)
   // Sin internet (o con la conexion caida) la revision no se puede continuar.
   const [isInspectionOffline, setIsInspectionOffline] = useState(
@@ -5939,8 +5934,7 @@ function QuickActions({
   }, [markRandomInspectionItemDirty, randomInspectionSubmitting])
 
   const handleSubmitRandomInspection = useCallback(
-    async (options = {}) => {
-      const confirmarDiferencias = Boolean(options?.confirmarDiferencias)
+    async () => {
       const inspectionId = normalizeId(activeRandomInspection?.id)
       if (!token || !inspectionId) return
       const inspectionStatus = String(activeRandomInspection?.estado || '').trim().toLowerCase()
@@ -6019,8 +6013,6 @@ function QuickActions({
               items: itemsPayload,
               nota_general: generalNote,
               version: randomInspectionVersionRef.current,
-              confirmar_diferencias: confirmarDiferencias,
-              ...(confirmarDiferencias ? { motivos_diferencia: randomInspectionDiffReasons } : {}),
             }),
           },
           token
@@ -6028,12 +6020,6 @@ function QuickActions({
         const payload = await response.json().catch(() => ({}))
         if (response.status === 409 && payload?.completed) {
           handleRandomInspectionCompletedElsewhere()
-          return
-        }
-        if (response.status === 409 && Array.isArray(payload?.revisar_conteo) && payload.revisar_conteo.length) {
-          // Diferencia grande: no se envia todavia; se le pide buscar bien.
-          setRandomInspectionDiffReasons({})
-          setRandomInspectionReviewWarning(payload.revisar_conteo)
           return
         }
         if (response.status === 409 && payload?.conflict) {
@@ -6058,7 +6044,6 @@ function QuickActions({
           life: 3200,
         })
 
-        setRandomInspectionReviewWarning(null)
         randomInspectionDirtyItemsRef.current = new Map()
         randomInspectionMetaDirtyRef.current = false
         closeRandomInspectionModal()
@@ -6085,24 +6070,6 @@ function QuickActions({
       token,
     ]
   )
-
-  // "Volver a revisar": sale del resumen y va a la fila del primer producto
-  // con diferencia grande.
-  const handleReviewWarningGoBack = useCallback(() => {
-    const ids = new Set((randomInspectionReviewWarning || []).map((entry) => normalizeId(entry?.item_id)))
-    setRandomInspectionReviewWarning(null)
-    const rowMatches = (row) => ids.has(normalizeId(row?.row_id || row?.id)) || ids.has(normalizeId(row?.id))
-    let target = -1
-    if (randomInspectionGroups.length) {
-      target = randomInspectionGroups.findIndex((group) => group.entries.some((entry) => rowMatches(entry?.row)))
-    } else {
-      target = randomInspectionRows.findIndex(rowMatches)
-    }
-    setRandomInspectionShowSummary(false)
-    const step = target >= 0 ? target : 0
-    setRandomInspectionStepIndex(step)
-    void saveInspectionDraftToBackend(step)
-  }, [randomInspectionGroups, randomInspectionReviewWarning, randomInspectionRows, saveInspectionDraftToBackend])
 
   const handleVerifyRandomInspection = useCallback(
     async () => {
@@ -6748,41 +6715,6 @@ function QuickActions({
           }}
         />
       )}
-      <ConfirmDialog
-        open={Boolean(randomInspectionReviewWarning?.length)}
-        title="Revisa bien antes de enviar"
-        message="Lo que contaste en estos productos es muy distinto a lo esperado. Busca en todas sus ubicaciones y vuelve a contarlos antes de enviar. Si tu conteo es correcto, explica por qué hay tanta diferencia."
-        details={(
-          <ul className="quick-actions__review-warning-list">
-            {(randomInspectionReviewWarning || []).map((entry) => (
-              <li key={`review-warning-${entry?.item_id}`}>
-                <strong>{String(entry?.producto_codigo || '').trim() || 'Producto'}</strong>
-                {String(entry?.producto_nombre || '').trim() ? ` · ${String(entry.producto_nombre).trim()}` : ''}
-                <textarea
-                  className="quick-actions__review-warning-reason"
-                  rows={2}
-                  placeholder="¿Por qué hay tanta diferencia? (obligatorio)"
-                  value={randomInspectionDiffReasons[normalizeId(entry?.item_id)] || ''}
-                  onChange={(event) => {
-                    const value = event.target.value
-                    const itemKey = normalizeId(entry?.item_id)
-                    setRandomInspectionDiffReasons((prev) => ({ ...prev, [itemKey]: value }))
-                  }}
-                  disabled={randomInspectionSubmitting}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
-        cancelLabel="Volver a revisar"
-        confirmLabel="Mi conteo es correcto, enviar"
-        confirmDisabled={(randomInspectionReviewWarning || []).some(
-          (entry) => String(randomInspectionDiffReasons[normalizeId(entry?.item_id)] || '').trim().length < 5
-        )}
-        busy={randomInspectionSubmitting}
-        onCancel={handleReviewWarningGoBack}
-        onConfirm={() => void handleSubmitRandomInspection({ confirmarDiferencias: true })}
-      />
       <div ref={dockRef} className={`quick-actions__dock ${darkMode ? 'dark' : 'light'}${urgentShieldStyles.length ? ' has-urgent-shield' : ''} is-compact`}>
         {canViewInTransitShipments && (
           <PorGuardar

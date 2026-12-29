@@ -5094,35 +5094,12 @@ class RandomInspectionRespondAPIView(APIView):
             # 2a pasada: se compara contra el stock del sistema AHORA (al contar).
             now = timezone.now()
             mismatch_count = 0
-            # Diferencia grande: antes de enviar se le pide que busque bien
-            # (sin decirle cuanto ni hacia donde). Si confirma, queda anotado.
-            aviso_config = InspeccionAleatoriaConfiguracion.get_global()
-            # Unidades minimas (0 = sin aviso) y, ademas, % de lo que habia
-            # (0 = solo unidades). Con 0 en el sistema basta con las unidades.
-            umbral_aviso = int(aviso_config.umbral_aviso_diferencia or 0)
-            umbral_porcentaje = int(getattr(aviso_config, "umbral_aviso_porcentaje", 0) or 0)
-
-            def _diferencia_grande(reported_qty, system_qty):
-                diferencia = abs(int(reported_qty or 0) - int(system_qty or 0))
-                if not umbral_aviso or diferencia < umbral_aviso:
-                    return False
-                if umbral_porcentaje and int(system_qty or 0) > 0:
-                    return diferencia * 100 >= umbral_porcentaje * int(system_qty)
-                return True
-
-            confirmar_diferencias = str(request.data.get("confirmar_diferencias") or "").strip().lower() in {
-                "1", "true", "si", "yes",
-            }
-            aviso_diferencia = []
             for item in inspection_items:
                 parsed = parsed_rows[int(item.id)]
                 row = parsed["row"]
                 key = (int(item.sucursal_id), int(item.producto_id))
                 system_qty = int(live_expected.get(key, 0))
                 reported = parsed["reported"]
-                if _diferencia_grande(reported, system_qty):
-                    aviso_diferencia.append(item)
-
                 location_counts = []
                 for entry in parsed["location_counts"]:
                     subdivision_id = entry.get("subdivision_id")
@@ -5197,56 +5174,6 @@ class RandomInspectionRespondAPIView(APIView):
                 item.revisado_en = now
                 item.verificacion_estado = verificacion_estado
                 item.updated_at = now
-
-            if aviso_diferencia and not confirmar_diferencias:
-                transaction.set_rollback(True)
-                return Response(
-                    {
-                        "detail": "Revisa bien estos productos antes de enviar.",
-                        "revisar_conteo": [
-                            {
-                                "item_id": int(item.id),
-                                "producto_codigo": _normalize_text(getattr(item.producto, "codigo", "")),
-                                "producto_nombre": _normalize_text(getattr(item.producto, "nombre", "")),
-                            }
-                            for item in aviso_diferencia
-                        ],
-                    },
-                    status=status.HTTP_409_CONFLICT,
-                )
-            motivos_diferencia = request.data.get("motivos_diferencia")
-            if not isinstance(motivos_diferencia, dict):
-                motivos_diferencia = {}
-            sin_motivo = [
-                item for item in aviso_diferencia
-                if len(_normalize_text(motivos_diferencia.get(str(item.id)))) < 5
-            ]
-            if sin_motivo:
-                transaction.set_rollback(True)
-                return Response(
-                    {
-                        "detail": (
-                            "Explica por que hay tanta diferencia en: "
-                            + ", ".join(_normalize_text(getattr(i.producto, "codigo", "")) for i in sin_motivo)
-                            + "."
-                        ),
-                        "revisar_conteo": [
-                            {
-                                "item_id": int(item.id),
-                                "producto_codigo": _normalize_text(getattr(item.producto, "codigo", "")),
-                                "producto_nombre": _normalize_text(getattr(item.producto, "nombre", "")),
-                            }
-                            for item in sin_motivo
-                        ],
-                    },
-                    status=status.HTTP_409_CONFLICT,
-                )
-            for item in aviso_diferencia:
-                aviso_note = (
-                    "[Sistema] Se le pidio buscar bien por la diferencia grande y confirmo su conteo. "
-                    f"Motivo de la diferencia: {_normalize_text(motivos_diferencia.get(str(item.id)))}"
-                )
-                item.observacion = f"{item.observacion}\n{aviso_note}".strip() if item.observacion else aviso_note
 
             InspeccionAleatoriaItem.objects.bulk_update(
                 inspection_items,

@@ -4735,7 +4735,7 @@ function RandomInspectionAdminTable({
 
               <div className="inspection-admin__send-qty-col inspection-admin__config-threshold">
                 <span className="inspection-admin__send-label">
-                  Avisar &quot;busca bien&quot; a quien cuenta si la diferencia es de
+                  Faltante grande (se manda a &quot;Por encontrar&quot;) si la diferencia es de
                 </span>
                 <div className="inspection-admin__config-threshold-row">
                   <label htmlFor="inspection-config-threshold-pct" className="inspection-admin__config-threshold-field">
@@ -4770,7 +4770,7 @@ function RandomInspectionAdminTable({
                   </label>
                 </div>
                 <small className="create-user__hint">
-                  Al enviar un conteo, si un producto se aleja ese porcentaje de lo que dice el sistema y además esa cantidad de unidades, se le pide a quien cuenta que busque bien (sin mostrarle números). Ej. con 30% y 3: había 8 y contó 5 avisa; había 105 y contó 100, o había 1 y contó 2, no. Unidades en 0 = sin aviso; porcentaje en 0 = solo unidades.
+                  Cuando falta ese porcentaje de lo que dice el sistema y además esa cantidad de unidades, el faltante se manda a &quot;Por encontrar&quot; en vez de ajustarse. Ej. con 30% y 3: había 8 y contaron 5 es un faltante grande; había 105 y contaron 100, o había 1 y contaron 2, no. Unidades en 0 = sin faltante grande; porcentaje en 0 = solo unidades.
                 </small>
               </div>
 

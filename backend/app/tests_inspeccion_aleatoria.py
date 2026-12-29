@@ -2157,9 +2157,9 @@ class RevisionPorPerchaEnVivoTests(InspeccionAleatoriaBaseTestCase):
         self.assertNotIn(self.producto_2.id, self._productos(payload))
 
 
-class AvisoDiferenciaGrandeTests(InspeccionAleatoriaBaseTestCase):
-    """Al enviar, se pide buscar bien si la diferencia es del 30% o mas de lo
-    que habia y ademas de al menos 3 unidades."""
+class SinAvisoDeDiferenciaGrandeTests(InspeccionAleatoriaBaseTestCase):
+    """Al enviar un conteo no hay aviso de "busca bien" ni se pide explicar la
+    diferencia: se guarda directo, aunque sea muy distinta a lo esperado."""
 
     def setUp(self):
         super().setUp()
@@ -2168,42 +2168,21 @@ class AvisoDiferenciaGrandeTests(InspeccionAleatoriaBaseTestCase):
         config.umbral_aviso_porcentaje = 30
         config.save()
 
-    def _enviar(self, stock, contado):
-        Inventario.objects.filter(pk=self.inv_a.pk).update(cantidad=stock)
-        inspection = self._crear_inspeccion(productos=[self.producto])
-        return self._responder(inspection, {self.producto.id: contado})
-
-    def test_8_y_conto_5_avisa(self):
-        response = self._enviar(8, 5)
-        self.assertEqual(response.status_code, 409, response.data)
-        self.assertEqual(len(response.data["revisar_conteo"]), 1)
-
-    def test_confirmar_la_diferencia_grande_exige_explicar_el_motivo(self):
+    def test_una_diferencia_grande_se_envia_sin_avisos(self):
         Inventario.objects.filter(pk=self.inv_a.pk).update(cantidad=8)
         inspection = self._crear_inspeccion(productos=[self.producto])
+        response = self._responder(inspection, {self.producto.id: 5})
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertNotIn("revisar_conteo", response.data)
+        inspection.refresh_from_db()
+        self.assertEqual(inspection.estado, InspeccionAleatoriaDiaria.Estados.COMPLETADA)
+
+    def test_la_observacion_no_lleva_nota_de_aviso(self):
+        Inventario.objects.filter(pk=self.inv_a.pk).update(cantidad=8)
+        inspection = self._crear_inspeccion(productos=[self.producto])
+        self._responder(inspection, {self.producto.id: 5})
         item = inspection.items.get()
-        base = {"items": [{"id": item.id, "cantidad_reportada": 5}], "confirmar_diferencias": True}
-        url = f"{BASE_URL}/{inspection.id}/responder/"
-        sin_motivo = self.revisor_client.post(url, base, format="json")
-        self.assertEqual(sin_motivo.status_code, 409, sin_motivo.data)
-        con_motivo = self.revisor_client.post(
-            url, {**base, "motivos_diferencia": {str(item.id): "Habia una caja sin registrar"}}, format="json"
-        )
-        self.assertEqual(con_motivo.status_code, 200, con_motivo.data)
-        item.refresh_from_db()
-        self.assertIn("Habia una caja sin registrar", item.observacion)
-
-    def test_105_y_conto_100_no_avisa(self):
-        self.assertEqual(self._enviar(105, 100).status_code, 200)
-
-    def test_1_y_conto_2_no_avisa(self):
-        self.assertEqual(self._enviar(1, 2).status_code, 200)
-
-    def test_con_porcentaje_en_0_solo_cuentan_las_unidades(self):
-        config = InspeccionAleatoriaConfiguracion.get_global()
-        config.umbral_aviso_porcentaje = 0
-        config.save()
-        self.assertEqual(self._enviar(105, 100).status_code, 409)
+        self.assertNotIn("buscar bien", item.observacion or "")
 
 
 class ContadoAlIngresarTests(InspeccionAleatoriaBaseTestCase):
