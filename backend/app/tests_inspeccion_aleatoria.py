@@ -514,6 +514,33 @@ class ResumenAdminTests(InspeccionAleatoriaBaseTestCase):
         self.assertFalse(usuario["disculpada"])
         self.assertEqual(resumen["completedBy"], [])
 
+    def test_un_navegador_con_copia_vieja_no_devuelve_el_resumen_a_pendiente(self):
+        """El navegador del admin sube la lista entera de recordatorios: si
+        traia el resumen viejo (0/1), no debe pisar el que ya dice 1/1."""
+        inspection = self._crear_inspeccion()
+        store = ReminderState.get_global()
+        app_views._upsert_random_inspection_admin_summary_reminder(store, timezone.localdate())
+        store.save()
+        copia_vieja = [
+            dict(reminder) for reminder in store.payload
+            if reminder.get("kind") == app_views.RANDOM_INSPECTION_ADMIN_SUMMARY_KIND
+        ]
+        self.assertEqual(len(copia_vieja), 1)
+        self.assertFalse(copia_vieja[0]["context"]["detalle_usuarios"][0]["completada"])
+
+        self._responder(inspection, {self.producto.id: 10})
+
+        response = self.admin_client.put(
+            "/recordatorios/estado/", {"reminders": copia_vieja}, format="json"
+        )
+        self.assertEqual(response.status_code, 200, response.data)
+        resumen = next(
+            reminder for reminder in ReminderState.get_global().payload
+            if reminder.get("kind") == app_views.RANDOM_INSPECTION_ADMIN_SUMMARY_KIND
+        )
+        self.assertTrue(resumen["context"]["detalle_usuarios"][0]["completada"])
+        self.assertIn("completaron", resumen["description"])
+
     def test_completada_mas_disculpada_cuenta_como_terminado(self):
         completada = self._crear_inspeccion()
         self._responder(completada, {self.producto.id: 10})

@@ -855,6 +855,20 @@ def _keep_transfer_reminder_stage(existing, merged):
             merged[key] = existing[key]
 
 
+def _keep_admin_summary_content(existing, merged):
+    """El resumen de inspecciones del admin lo arma el servidor (quien ya
+    termino, quien sigue pendiente). Un navegador con una copia vieja lo
+    devolvia a "0/2 completadas" al subir la lista entera, aunque ya hubieran
+    terminado: se conserva lo guardado (completedBy se une como siempre)."""
+    if not isinstance(existing, dict) or not isinstance(merged, dict):
+        return
+    if _normalize_id(existing.get("kind")) != RANDOM_INSPECTION_ADMIN_SUMMARY_KIND:
+        return
+    for key in ("description", "time", "context"):
+        if key in existing:
+            merged[key] = existing[key]
+
+
 def _latest_transfer_history_stage(history):
     if not isinstance(history, list) or not history:
         return ""
@@ -4178,7 +4192,21 @@ class ReminderStateAPIView(APIView):
                 if merged is None:
                     continue
                 _keep_transfer_reminder_stage(previous, merged)
+                _keep_admin_summary_content(previous, merged)
                 merged_by_id[reminder_id] = merged
+
+            # El resumen de inspecciones del admin lo calcula el servidor
+            # desde la base: si el navegador que subio la lista traia una copia
+            # vieja, se recalcula aqui mismo para que no quede mostrando
+            # "0/2 completadas" cuando ya terminaron.
+            if _can_verify_random_inspection(request.user):
+                store.payload = list(merged_by_id.values())
+                _ensure_all_admin_summaries(request.user, store)
+                merged_by_id = {
+                    _normalize_id(item.get("id")): item
+                    for item in _normalize_reminder_list(store.payload)
+                    if isinstance(item, dict) and _normalize_id(item.get("id"))
+                }
 
             merged = list(merged_by_id.values())
             merged.sort(key=_created_at_sort_key, reverse=True)
