@@ -1974,6 +1974,14 @@ function InventarioTableV2({ token, onSelect, user, moduleActions, permissionInd
     const target = event?.originalEvent?.target
     if (target?.closest?.('.p-checkbox') || target?.closest?.('.row-selection-column')) return
 
+    // Doble clic en la celda de cantidad de otra sucursal (aunque no caiga justo
+    // sobre el numero): abre el pedido de traslado, no el repuesto.
+    const pedirWrap = target?.closest?.('td')?.querySelector?.('.inventario-v2__quantity-wrap--pedir')
+    if (pedirWrap) {
+      pedirWrap.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }))
+      return
+    }
+
     const id = event?.data?.id
     if (id == null) return
 
