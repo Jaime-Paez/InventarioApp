@@ -152,6 +152,11 @@ class InspeccionAleatoriaDiaria(models.Model):
     # al inventario de esas columnas (entra lo que ubican, sale lo que quitan).
     # Null/vacio = lista a mano, que no se mueve sola.
     columnas_origen = models.JSONField(null=True, blank=True, default=None)
+    # Productos que YA estaban en esas columnas al mandar la lista y no se
+    # mandaron (p. ej. solo los pendientes): nunca entran solos. Lo que ubiquen
+    # en la columna despues (no esta aqui) si entra. Null = lista anterior a
+    # este campo: no suma nada solo.
+    columnas_excluidos = models.JSONField(null=True, blank=True, default=None)
     division = models.ForeignKey(
         "inventario.Division",
         on_delete=models.SET_NULL,

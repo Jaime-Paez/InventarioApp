@@ -4530,8 +4530,9 @@ def _sync_division_inspection_items(inspection_id):
       0 no se manda a contar).
 
     Una lista mandada desde el mapa con columnas (`columnas_origen`) solo
-    quita (lo intacto que ya no tiene stock en esas columnas); nunca agrega:
-    se cuenta lo que se mando, aunque la columna tenga mas productos.
+    quita (lo intacto que ya no tiene stock en esas columnas) y agrega solo lo
+    que ubican en la columna despues de mandarla; lo que ya estaba y no se
+    mando (`columnas_excluidos`) no entra.
 
     Sube `borrador_version` si cambio algo, para que la pantalla abierta lo
     traiga. Devuelve True si hubo cambios.
@@ -4605,11 +4606,20 @@ def _sync_division_inspection_items(inspection_id):
         # Agregar: fuera de la lista y con stock en la percha (en 0 no entra).
         # Una lista mandada desde el mapa (columnas) NUNCA suma productos sola:
         # se cuenta lo que el admin mando (p. ej. solo el pendiente de la columna).
-        new_ids = (
-            set()
-            if by_columns
-            else {pid for pid, qty in stock_in_scope.items() if qty > 0 and pid not in listed_ids}
-        )
+        # Si: lo que ubican en la columna DESPUES de mandar la lista (no estaba
+        # en la columna al enviarla). Lo que ya estaba y no se mando, no.
+        if by_columns:
+            excluded_raw = getattr(inspection, "columnas_excluidos", None)
+            if excluded_raw is None:
+                new_ids = set()
+            else:
+                excluded = {int(v) for v in excluded_raw if _normalize_int(v, 0) > 0}
+                new_ids = {
+                    pid for pid, qty in stock_in_scope.items()
+                    if qty > 0 and pid not in listed_ids and pid not in excluded
+                }
+        else:
+            new_ids = {pid for pid, qty in stock_in_scope.items() if qty > 0 and pid not in listed_ids}
         new_candidates = []
         if new_ids:
             if by_columns:
@@ -9127,11 +9137,21 @@ class RandomInspectionSendListAPIView(APIView):
                 user,
                 _stocked_candidate_keys(_collect_branch_inspection_candidates(sucursal_id)),
             )
+            columnas_excluidos = None
+            if columnas_origen:
+                en_columnas = {
+                    int(pid)
+                    for pid in Inventario.objects.filter(
+                        subdivision__division_id__in=columnas_origen, cantidad__gt=0
+                    ).values_list("producto_id", flat=True)
+                }
+                columnas_excluidos = sorted(en_columnas - {int(pid) for pid in product_ids})
             inspection = InspeccionAleatoriaDiaria.objects.create(
                 usuario=user,
                 sucursal_id=sucursal_id,
                 es_por_lista=True,
                 columnas_origen=columnas_origen or None,
+                columnas_excluidos=columnas_excluidos,
                 fecha_programada=scheduled_date,
                 estado=InspeccionAleatoriaDiaria.Estados.PENDIENTE,
                 total_items=len(product_ids),

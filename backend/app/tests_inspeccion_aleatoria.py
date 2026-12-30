@@ -627,11 +627,16 @@ class InspeccionPorListaTests(InspeccionAleatoriaBaseTestCase):
         detail = self.revisor_client.get(f"{BASE_URL}/{inspection.id}/")
         self.assertEqual(detail.status_code, 200, detail.data)
         self.assertEqual({item.producto_id for item in inspection.items.all()}, {self.producto.id})
-        # Tampoco entra un producto que ubican despues en la columna.
+        # Un producto que ubican DESPUES en la columna (desde Inventario) si entra.
         nuevo = Producto.objects.create(codigo="P-4", nombre="Aceite", precio=Decimal("7"))
         Inventario.objects.create(producto=nuevo, subdivision=self.sub_a, cantidad=3)
         self.revisor_client.get(f"{BASE_URL}/{inspection.id}/version/")
-        self.assertEqual({item.producto_id for item in inspection.items.all()}, {self.producto.id})
+        self.assertEqual(
+            {item.producto_id for item in inspection.items.all()},
+            {self.producto.id, nuevo.id},
+        )
+        # P-2 (ya estaba y no se mando) sigue fuera aunque la columna cambie.
+        self.assertNotIn(self.producto_2.id, {item.producto_id for item in inspection.items.all()})
         # Un producto ubicado en OTRA columna no entra.
         otro = Producto.objects.create(codigo="P-3", nombre="Bujia", precio=Decimal("3"))
         Inventario.objects.create(producto=otro, subdivision=self.sub_b, cantidad=2)
@@ -640,9 +645,9 @@ class InspeccionPorListaTests(InspeccionAleatoriaBaseTestCase):
         self.inv_a.save()
         version = self.revisor_client.get(f"{BASE_URL}/{inspection.id}/version/")
         self.assertEqual(version.status_code, 200)
-        self.assertEqual(inspection.items.count(), 0)
+        self.assertEqual({item.producto_id for item in inspection.items.all()}, {nuevo.id})
         inspection.refresh_from_db()
-        self.assertEqual(inspection.total_items, 0)
+        self.assertEqual(inspection.total_items, 1)
 
     def test_lista_a_mano_no_se_mueve_sola(self):
         response = self._enviar_lista(producto_ids=[self.producto.id])
