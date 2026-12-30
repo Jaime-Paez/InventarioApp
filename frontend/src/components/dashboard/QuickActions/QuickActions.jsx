@@ -2924,14 +2924,14 @@ function QuickActions({
           }
           : { row, rowIndex, location: null })
       } else if (row?.requiere_conteo_por_ubicacion) {
-        // "SIN UBICACION" no es un lugar al que se pueda ir: si el producto
-        // tiene una ubicacion real, lo que el sistema tiene sin ubicacion se
-        // cuenta ahi mismo, debajo del producto en su fila real. Antes salia
-        // como una fila aparte al final y el revisor no sabia donde buscar
-        // un producto que ya estaba en su percha.
-        const realLocations = locations.filter((location) => !isSinUbicacionLocation(location))
-        const sinUbicacion = realLocations.length ? locations.filter(isSinUbicacionLocation) : []
-        const countable = realLocations.length ? realLocations : locations
+        // Lo que esta "SIN UBICACION" (y la bodega) se cuenta al FINAL, como
+        // fila propia: primero se cuentan las ubicaciones reales del producto
+        // y, cuando se termina todo eso, se pasa a lo sin ubicacion.
+        const sinUbicacion = []
+        const countable = [
+          ...locations.filter((location) => !isSinUbicacionLocation(location)),
+          ...locations.filter(isSinUbicacionLocation),
+        ]
         const inside = countable.filter((location, index) => !isOutside(location, index))
         const outside = countable.filter((location, index) => isOutside(location, index))
         const withSinUbicacion = (location, index) => ({
@@ -2964,8 +2964,13 @@ function QuickActions({
       group.outside = group.entries.every((entry) => entry.otraUbicacion) ||
         (Boolean(chosenDivisionId) && Boolean(group.divisionId) && group.divisionId !== chosenDivisionId)
     })
+    // Las filas "SIN UBICACION" siempre al final de todo.
+    groups.forEach((group) => {
+      group.sinUbicacion = isSinUbicacionLocation({ division_nombre: group.place?.division_nombre })
+    })
     if (chosenDivisionId) {
-      groups.sort((left, right) => Number(left.outside) - Number(right.outside))
+      groups.sort((left, right) => (Number(left.sinUbicacion) - Number(right.sinUbicacion)) ||
+        (Number(left.outside) - Number(right.outside)))
     }
     if (sinDivision) {
       // Aleatoria de varias sucursales: cada fila dice de que sucursal es.
@@ -2977,7 +2982,8 @@ function QuickActions({
         })
       }
       // Las filas en el orden de la bodega (por nombre de ubicacion).
-      groups.sort((left, right) => (Number(left.outside) - Number(right.outside)) ||
+      groups.sort((left, right) => (Number(left.sinUbicacion) - Number(right.sinUbicacion)) ||
+        (Number(left.outside) - Number(right.outside)) ||
         left.label.localeCompare(right.label, 'es', { numeric: true }))
     }
     return groups
