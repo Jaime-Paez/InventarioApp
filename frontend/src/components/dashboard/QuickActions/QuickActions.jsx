@@ -2872,9 +2872,20 @@ function QuickActions({
     // Aleatoria / lista (sin division): el producto va en su primera
     // ubicacion y las demas se cuentan ahi mismo, debajo, como en la division.
     const sinDivision = !activeRandomInspection?.es_por_division
-    const isOutside = (location, index) => (sinDivision
-      ? index > 0
-      : Boolean(chosenDivisionId) && Boolean(location?.division_id) && String(location.division_id) !== chosenDivisionId)
+    // Lista mandada desde el mapa con columnas: se cuenta TODA la columna
+    // primero y lo que el producto tenga fuera de ella (bodega, otra
+    // columna, sin ubicacion) va al final, en las ultimas filas.
+    const originColumns = new Set(
+      (Array.isArray(activeRandomInspection?.columnas_origen) ? activeRandomInspection.columnas_origen : []).map(String)
+    )
+    const isOutside = (location, index) => {
+      if (sinDivision && originColumns.size) {
+        return !originColumns.has(String(location?.division_id || ''))
+      }
+      return sinDivision
+        ? index > 0
+        : Boolean(chosenDivisionId) && Boolean(location?.division_id) && String(location.division_id) !== chosenDivisionId
+    }
     randomInspectionRows.forEach((row, rowIndex) => {
       const locations = Array.isArray(row?.ubicaciones_bodega) ? row.ubicaciones_bodega : []
       if (row?.movido_por_revisor && !row?.agregado_por_revisor && row?.encontrado_en) {
@@ -2987,7 +2998,7 @@ function QuickActions({
         left.label.localeCompare(right.label, 'es', { numeric: true }))
     }
     return groups
-  }, [activeRandomInspection?.es_por_division, activeRandomInspection?.es_por_subdivision, activeRandomInspection?.subdivision_id, activeRandomInspection?.division_id, isRandomInspectionTableMode, randomInspectionRows])
+  }, [activeRandomInspection?.es_por_division, activeRandomInspection?.columnas_origen, activeRandomInspection?.es_por_subdivision, activeRandomInspection?.subdivision_id, activeRandomInspection?.division_id, isRandomInspectionTableMode, randomInspectionRows])
   const randomInspectionStepCount = isRandomInspectionTableMode
     ? randomInspectionGroups.length
     : randomInspectionRows.length
