@@ -4529,8 +4529,9 @@ def _sync_division_inspection_items(inspection_id):
       percha se quita: lo cambiaron a otra percha o se acabo (lo que esta en
       0 no se manda a contar).
 
-    Lo mismo vale para una lista mandada desde el mapa con columnas
-    (`columnas_origen`): sigue a todas esas columnas juntas.
+    Una lista mandada desde el mapa con columnas (`columnas_origen`) solo
+    quita (lo intacto que ya no tiene stock en esas columnas); nunca agrega:
+    se cuenta lo que se mando, aunque la columna tenga mas productos.
 
     Sube `borrador_version` si cambio algo, para que la pantalla abierta lo
     traiga. Devuelve True si hubo cambios.
@@ -4602,7 +4603,13 @@ def _sync_division_inspection_items(inspection_id):
         ]
 
         # Agregar: fuera de la lista y con stock en la percha (en 0 no entra).
-        new_ids = {pid for pid, qty in stock_in_scope.items() if qty > 0 and pid not in listed_ids}
+        # Una lista mandada desde el mapa (columnas) NUNCA suma productos sola:
+        # se cuenta lo que el admin mando (p. ej. solo el pendiente de la columna).
+        new_ids = (
+            set()
+            if by_columns
+            else {pid for pid, qty in stock_in_scope.items() if qty > 0 and pid not in listed_ids}
+        )
         new_candidates = []
         if new_ids:
             if by_columns:
