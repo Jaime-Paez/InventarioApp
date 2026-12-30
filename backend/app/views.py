@@ -2027,7 +2027,11 @@ def _attach_random_inspection_locations(items, *, division_id=None, subdivision_
 
     for item in inspection_items:
         key = (int(item.sucursal_id), int(item.producto_id))
-        locations = list(stocked_map.get(key) or empty_map.get(key, []))
+        # Con stock en algun lado, las ubicaciones asignadas que estan en 0
+        # tambien salen (despues de las que tienen stock): el producto esta
+        # fisicamente ahi aunque el sistema tenga las unidades en otra parte
+        # (p. ej. en la bodega general). La ubicacion en 0 se mantiene.
+        locations = list(stocked_map.get(key) or []) + list(empty_map.get(key, []))
         known_ids = {location.get("subdivision_id") for location in locations}
         # Sin stock en el sistema pero con ubicacion asignada en el inventario
         # (aunque este en 0): esa es la verdad, un administrador ya lo acomodo
