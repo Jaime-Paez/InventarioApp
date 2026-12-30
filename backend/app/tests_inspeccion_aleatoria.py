@@ -2316,3 +2316,32 @@ class ContadoAlIngresarTests(InspeccionAleatoriaBaseTestCase):
         self.assertEqual(response.status_code, 200, response.data)
         self.assertEqual(response.data["contados_ids"], [self.producto.id])
         self.assertIn("Contado al ingresar", response.data["productos"][0]["donde"])
+
+
+class UsuarioCopiaTests(InspeccionAleatoriaBaseTestCase):
+    def setUp(self):
+        super().setUp()
+        self.copia = get_user_model().objects.create_user(
+            username="copia@test.com", email="copia@test.com", password="x"
+        )
+        UsuarioPreferencia.objects.create(
+            usuario=self.copia,
+            copia_de=self.revisor,
+            inspeccion_aleatoria=True,
+            inspeccion_aleatoria_sucursales=[self.sucursal.id],
+        )
+
+    def test_toda_revision_del_original_la_cuenta_tambien_la_copia(self):
+        inspection = self._crear_inspeccion()
+        self.assertEqual(
+            list(inspection.colaboradores.values_list("id", flat=True)), [self.copia.id]
+        )
+        self.assertTrue(app_views._is_random_inspection_participant(inspection, self.copia))
+
+    def test_la_copia_no_recibe_revisiones_propias(self):
+        store = app_views.ReminderState.get_global(for_update=False)
+        inspection, _ = app_views._ensure_daily_random_inspection_for_user(self.copia, store)
+        self.assertIsNone(inspection)
+        self.assertFalse(
+            InspeccionAleatoriaDiaria.objects.filter(usuario=self.copia).exists()
+        )

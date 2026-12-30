@@ -45,6 +45,16 @@ class UsuarioPreferencia(models.Model):
         related_name="preferencia_operativa",
     )
     es_administrador = models.BooleanField(default=False)
+    # Usuario "copia" de otro (para que el admin vea lo mismo que ve esa
+    # persona): no recibe revisiones propias; todo lo que se le asigna al
+    # original lo cuenta tambien la copia (revision compartida).
+    copia_de = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="copias",
+    )
     inspeccion_aleatoria = models.BooleanField(default=False)
     inspeccion_aleatoria_sucursales = models.JSONField(
         default=list,

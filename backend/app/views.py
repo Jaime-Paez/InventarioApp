@@ -1488,8 +1488,29 @@ def _upsert_random_inspection_reminder(
     return changed
 
 
+def share_inspection_with_copies(sender, instance, created, **kwargs):
+    """post_save de una revision nueva: las copias del usuario asignado la
+    cuentan tambien (revision compartida), para ver lo mismo que el original."""
+    if not created:
+        return
+    copies = list(
+        get_user_model().objects.filter(
+            preferencia_operativa__copia_de_id=instance.usuario_id, is_active=True
+        )
+    )
+    if copies:
+        instance.colaboradores.add(*copies)
+
+
+def _is_user_copy(user):
+    return UsuarioPreferencia.objects.filter(usuario=user, copia_de__isnull=False).exists()
+
+
 def _ensure_daily_random_inspection_for_user(user, store):
     if not _is_random_inspection_enabled_for_user(user):
+        return None, False
+    # Una copia no recibe revisiones propias: cuenta las del original.
+    if _is_user_copy(user):
         return None, False
 
     now_local = timezone.localtime()
@@ -1625,6 +1646,7 @@ def _ensure_daily_random_inspections_for_all_users(store):
         UsuarioPreferencia.objects.filter(
             inspeccion_aleatoria=True,
             usuario__is_active=True,
+            copia_de__isnull=True,
         )
         .select_related("usuario")
         .order_by("usuario_id")
@@ -8530,6 +8552,7 @@ class RandomInspectionSendNowAPIView(APIView):
         enabled_prefs = UsuarioPreferencia.objects.filter(
             inspeccion_aleatoria=True,
             usuario__is_active=True,
+            copia_de__isnull=True,
         ).select_related("usuario")
 
         if usuario_ids is not None:

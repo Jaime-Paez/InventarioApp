@@ -19,6 +19,15 @@ class AppConfig(AppConfig):
             dispatch_uid="app.invalidate_reminders_cache",
         )
 
+        from .models import InspeccionAleatoriaDiaria
+        from .views import share_inspection_with_copies
+
+        post_save.connect(
+            share_inspection_with_copies,
+            sender=InspeccionAleatoriaDiaria,
+            dispatch_uid="app.share_inspection_with_copies",
+        )
+
         from django.db.models.signals import post_delete
 
         from .models import InspeccionAleatoriaItem
