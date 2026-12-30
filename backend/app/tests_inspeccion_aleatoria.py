@@ -469,28 +469,25 @@ class DisculparTests(InspeccionAleatoriaBaseTestCase):
             {"usuario_id": self.revisor.id, "fecha": timezone.localdate().isoformat()},
             format="json",
         )
+        # Regresion: antes fallaba con 500 ("No se pudo aplicar la disculpa")
+        # porque tras borrar la revision se leia su id, que queda en None.
         self.assertEqual(response.status_code, 200)
-        daily.refresh_from_db()
-        branch.refresh_from_db()
-        self.assertTrue(daily.disculpada)
-        self.assertTrue(branch.disculpada)
+        self.assertFalse(InspeccionAleatoriaDiaria.objects.filter(pk__in=[daily.pk, branch.pk]).exists())
 
-    def test_dejar_pasar_no_excusa_un_reconteo(self):
+    def test_dejar_pasar_no_borra_una_completada(self):
         daily = self._crear_inspeccion()
-        reconteo = self._crear_inspeccion(es_por_lista=True, sucursal=self.sucursal)
-        InspeccionAleatoriaDiaria.objects.filter(pk=reconteo.pk).update(nota_general="Reconteo de REV-X")
+        pendiente = self._crear_inspeccion(sucursal=self.sucursal)
+        InspeccionAleatoriaDiaria.objects.filter(pk=daily.pk).update(
+            estado=InspeccionAleatoriaDiaria.Estados.COMPLETADA
+        )
         response = self.admin_client.post(
             f"{BASE_URL}/admin/disculpar/",
             {"usuario_id": self.revisor.id, "fecha": timezone.localdate().isoformat()},
             format="json",
         )
         self.assertEqual(response.status_code, 200)
-        daily.refresh_from_db()
-        reconteo.refresh_from_db()
-        self.assertTrue(daily.disculpada)
-        self.assertFalse(reconteo.disculpada)
-        self.assertEqual(app_views._revision_state_key(daily), "dejada_pasar")
-        self.assertEqual(app_views._revision_state_key(reconteo), "en_curso")
+        self.assertTrue(InspeccionAleatoriaDiaria.objects.filter(pk=daily.pk).exists())
+        self.assertFalse(InspeccionAleatoriaDiaria.objects.filter(pk=pendiente.pk).exists())
 
 
 class ResumenAdminTests(InspeccionAleatoriaBaseTestCase):

@@ -6774,10 +6774,11 @@ class RandomInspectionAdminExcuseAPIView(APIView):
             deleted_ids = set()
             for inspection in inspections:
                 if inspection.estado != InspeccionAleatoriaDiaria.Estados.COMPLETADA:
-                    deleted_ids.add(int(inspection.id))
-                    inspection.delete()
+                    deleted_id = int(inspection.id)
+                    inspection.delete()  # tras borrar, Django deja inspection.id en None
+                    deleted_ids.add(deleted_id)
                     excused_count += 1
-            inspections = [i for i in inspections if int(i.id) not in deleted_ids]
+            inspections = [i for i in inspections if i.id is not None and int(i.id) not in deleted_ids]
 
             # Mark the user's own inspection reminders as seen by the user
             existing_payload = list(store.payload) if isinstance(store.payload, list) else []
