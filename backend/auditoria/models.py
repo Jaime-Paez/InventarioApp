@@ -75,3 +75,36 @@ class RegistroAuditoria(models.Model):
         objeto = self.representacion_objeto or self.object_id
         usuario = self.usuario if self.usuario else "Sistema"
         return f"{self.get_accion_display()} - {objeto} ({usuario})"
+
+
+class RegistroError(models.Model):
+    """Error que vio el administrador (ver auditoria/errores.py)."""
+
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    creado = models.DateTimeField(auto_now_add=True, db_index=True)
+    # Hora en el navegador; difiere de "creado" si se envio despues (sin internet).
+    ocurrido = models.DateTimeField(null=True, blank=True)
+    # toast, aviso, pantalla, peticion, javascript o servidor.
+    origen = models.CharField(max_length=20, blank=True, default="")
+    mensaje = models.TextField(blank=True, default="")
+    pantalla = models.CharField(max_length=200, blank=True, default="")
+    url = models.CharField(max_length=500, blank=True, default="")
+    version = models.CharField(max_length=60, blank=True, default="")
+    # Pasos previos, peticiones, campos de la ventana abierta, traceback.
+    detalle = models.JSONField(default=dict, blank=True)
+    resuelto = models.BooleanField(default=False)
+    nota = models.TextField(blank=True, default="")
+
+    class Meta:
+        ordering = ["-creado"]
+        verbose_name = "Registro de error"
+        verbose_name_plural = "Registros de errores"
+
+    def __str__(self) -> str:
+        return f"RegistroError<{self.pk}:{self.origen}>"

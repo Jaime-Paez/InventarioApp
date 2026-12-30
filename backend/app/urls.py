@@ -1,5 +1,6 @@
 from django.urls import path
 from . import reposicion, views
+from auditoria.errores import RegistrarErroresAPIView
 from auditoria.views import AuditoriaListAPIView
 
 urlpatterns = [
@@ -21,6 +22,7 @@ urlpatterns = [
     ),
     path("auditoria/registros/", AuditoriaListAPIView.as_view(), name="auditoria-registros"),
     path("ping/", views.ping),
+    path("errores/registrar/", RegistrarErroresAPIView.as_view(), name="errores-registrar"),
     path(
         "usuarios/preferencias/table-layouts/",
         views.UserTableLayoutsAPIView.as_view(),

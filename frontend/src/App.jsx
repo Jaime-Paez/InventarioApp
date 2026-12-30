@@ -12,6 +12,7 @@ import 'primeflex/primeflex.css';
 import { API_URL, authFetch } from './utils/api'
 import { tableLayoutStore } from './utils/tableLayoutStore'
 import { memoryStore } from './utils/memoryStore'
+import { setSesionErrores } from './utils/errorReporter'
 const LOGIN_EXIT_ANIMATION_MS = 900
 const DASHBOARD_EXIT_ANIMATION_MS = 3500
 const LOGIN_ENTER_ANIMATION_MS = LOGIN_EXIT_ANIMATION_MS
@@ -197,6 +198,10 @@ function App() {
     },
     [token, saveThemeToServer]
   )
+
+  useEffect(() => {
+    setSesionErrores(user, token)
+  }, [user, token])
 
   useEffect(() => {
     fetchProfile()

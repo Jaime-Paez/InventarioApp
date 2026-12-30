@@ -7,6 +7,7 @@ import { registerSystemNotificationWorker } from './utils/systemNotifications'
 import { startNativeTooltipBlocker } from './utils/nativeTooltips'
 import { startNoDoubleClickSelect } from './utils/noDoubleClickSelect'
 import { startHoverCardFit } from './utils/hoverCardFit'
+import { startErrorReporter } from './utils/errorReporter'
 import { addLocale, locale } from 'primereact/api'
 
 // /descargar es una pagina estatica (public/descargar/) con el APK; si el
@@ -68,6 +69,8 @@ document.addEventListener('wheel', () => {
   }
 }, { passive: true })
 
+// Primero: registra los errores de todo lo que arranca despues.
+startErrorReporter()
 startNativeTooltipBlocker()
 startNoDoubleClickSelect()
 startHoverCardFit()

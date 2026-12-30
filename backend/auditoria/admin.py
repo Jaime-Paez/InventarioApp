@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import RegistroAuditoria
+from .models import RegistroAuditoria, RegistroError
 
 
 @admin.register(RegistroAuditoria)
@@ -30,3 +30,10 @@ class RegistroAuditoriaAdmin(admin.ModelAdmin):
         "detalles",
         "registrado_en",
     )
+
+
+@admin.register(RegistroError)
+class RegistroErrorAdmin(admin.ModelAdmin):
+    list_display = ("creado", "origen", "pantalla", "mensaje", "usuario", "resuelto")
+    list_filter = ("resuelto", "origen", "pantalla")
+    search_fields = ("mensaje", "url", "nota")
