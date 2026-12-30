@@ -2899,8 +2899,9 @@ function QuickActions({
         const movedFrom = new Set((Array.isArray(row?.movido_desde) ? row.movido_desde : []).map(String))
         const rest = locations.filter((location) => location !== here)
         const isMovedFrom = (location) => !movedFrom.size || movedFrom.has(String(location?.subdivision_id || ''))
-        const stillToCount = rest.filter((location) => !isMovedFrom(location))
-        const sinUbicacionHere = here ? stillToCount.filter(isSinUbicacionLocation) : []
+        // Sus otras ubicaciones (sin ubicacion incluida) van al final como
+        // filas propias, no debajo del producto.
+        const sinUbicacionHere = []
         addEntry({ ...row.encontrado_en, sucursal_id: row?.sucursal_id }, here
           ? { row, rowIndex, location: here, outsideLocations: sinUbicacionHere, movedHere: true }
           : { row, rowIndex, location: null, movedHere: true })
@@ -2926,14 +2927,14 @@ function QuickActions({
           ? locations.find((location) => String(location?.subdivision_id || '') === foundId)
           : null
         addEntry({ ...row.encontrado_en, sucursal_id: row?.sucursal_id }, here
-          ? {
-            row,
-            rowIndex,
-            location: here,
-            outsideLocations: locations.filter((location) => location !== here),
-            addedElsewhere: true,
-          }
+          ? { row, rowIndex, location: here, addedElsewhere: true }
           : { row, rowIndex, location: null })
+        // Sus otras ubicaciones se cuentan al final, cada una en su propia fila.
+        if (here) {
+          locations
+            .filter((location) => location !== here)
+            .forEach((location) => addEntry(location, { row, rowIndex, location, otraUbicacion: true }))
+        }
       } else if (row?.requiere_conteo_por_ubicacion) {
         // Lo que esta "SIN UBICACION" (y la bodega) se cuenta al FINAL, como
         // fila propia: primero se cuentan las ubicaciones reales del producto
