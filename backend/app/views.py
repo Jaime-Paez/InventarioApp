@@ -5957,6 +5957,84 @@ class RandomInspectionMoveProductAPIView(APIView):
         )
 
 
+class RandomInspectionChangeMoveOriginAPIView(APIView):
+    """Cambia de donde trajo el revisor un producto ya movido (una sola
+    ubicacion de origen). Lo que deja de ser origen vuelve a contarse donde
+    esta; el nuevo origen queda en 0."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, inspection_id):
+        with transaction.atomic():
+            inspection, error = _pending_inspection_for_reviewer(
+                request, inspection_id, lock=True
+            )
+            if error is not None:
+                return error
+            client_version = _parse_client_draft_version(request.data)
+            if client_version is not None and client_version != int(inspection.borrador_version or 0):
+                return _random_inspection_conflict_response(inspection.id, request)
+            item = (
+                inspection.items.select_related("producto")
+                .filter(pk=_normalize_int(request.data.get("item_id"), 0), movido_por_revisor=True)
+                .first()
+            )
+            if item is None or item.encontrado_en_id is None:
+                return Response(
+                    {"detail": "Ese producto no esta movido en esta revision."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            origin_id = _normalize_int(request.data.get("subdivision_id"), 0)
+            entries = [e for e in (item.conteo_ubicaciones or []) if isinstance(e, dict)]
+            others = [e for e in entries if _normalize_int(e.get("subdivision_id"), 0) != int(item.encontrado_en_id)]
+            if origin_id not in {_normalize_int(e.get("subdivision_id"), 0) for e in others}:
+                return Response(
+                    {"detail": "Elige una de las otras ubicaciones del producto."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            old_from = {_normalize_int(v, 0) for v in (item.movido_desde or [])}
+            new_entries = []
+            for entry in entries:
+                sub_id = _normalize_int(entry.get("subdivision_id"), 0)
+                if sub_id == int(item.encontrado_en_id):
+                    new_entries.append(entry)
+                elif sub_id == origin_id:
+                    new_entries.append({**entry, "cantidad_contada": 0, "no_encontrado": False})
+                elif sub_id in old_from:
+                    new_entries.append({**entry, "cantidad_contada": None, "no_encontrado": False})
+                else:
+                    new_entries.append(entry)
+            counts = [e.get("cantidad_contada") for e in new_entries]
+            item.cantidad_reportada = (
+                None if any(c is None for c in counts) else sum(_normalize_int(c, 0) for c in counts)
+            )
+            label = _subdivision_label(
+                SubDivision.objects.select_related("division__bodega").get(pk=origin_id)
+            )
+            note = (
+                f"{MOVED_NOTE_PREFIX} Lo pase todo de {label} "
+                f"a {_subdivision_label(item.encontrado_en)}."
+            )
+            observacion = _strip_moved_note(item.observacion)
+            item.observacion = f"{observacion}\n{note}".strip() if observacion else note
+            item.movido_desde = [origin_id]
+            item.conteo_ubicaciones = new_entries
+            item.save(update_fields=["movido_desde", "conteo_ubicaciones", "cantidad_reportada", "observacion", "updated_at"])
+            inspection.borrador_version = int(inspection.borrador_version or 0) + 1
+            inspection.save(update_fields=["borrador_version", "updated_at"])
+
+        refreshed = _get_random_inspection_queryset().filter(pk=inspection_id).first()
+        return Response(
+            {
+                "ok": True,
+                "item_id": int(item.id),
+                "version": int(inspection.borrador_version),
+                "inspection": _serialize_random_inspection(refreshed, viewer=request.user),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
 class RandomInspectionRemoveAddedProductAPIView(APIView):
     """El revisor quita un producto que el mismo agrego (se equivoco) o
     deshace el cambio de fila de uno que movio (vuelve a su fila sin contar)."""

@@ -5032,3 +5032,17 @@
   background: #fff;
   color: #7c3a06;
 }
+
+.quick-actions__inspection-moved-select,
+.quick-actions__inspection-move-from select {
+  max-width: 100%;
+  margin-left: 6px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(0, 0, 0, 0.25);
+  color: inherit;
+  font: inherit;
+}
+.quick-actions__inspection-move-from { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.quick-actions__inspection-move-from select { margin-left: 0; }

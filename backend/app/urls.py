@@ -135,6 +135,11 @@ urlpatterns = [
         name="recordatorios-inspeccion-aleatoria-mover-producto",
     ),
     path(
+        "recordatorios/inspeccion-aleatoria/<int:inspection_id>/cambiar-origen-movido/",
+        views.RandomInspectionChangeMoveOriginAPIView.as_view(),
+        name="recordatorios-inspeccion-aleatoria-cambiar-origen-movido",
+    ),
+    path(
         "recordatorios/inspeccion-aleatoria/<int:inspection_id>/quitar-producto/",
         views.RandomInspectionRemoveAddedProductAPIView.as_view(),
         name="recordatorios-inspeccion-aleatoria-quitar-producto",
