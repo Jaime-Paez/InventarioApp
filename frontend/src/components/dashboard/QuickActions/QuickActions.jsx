@@ -7653,7 +7653,7 @@ function QuickActions({
                                 {entry.movedHere && (
                                   <small className="quick-actions__inspection-moved-chip">
                                     <i className="pi pi-arrow-left" aria-hidden="true" />
-                                    <span>Lo trajiste de</span>
+                                    <span>Lo trajiste de:</span>
                                     <select
                                       className="quick-actions__inspection-moved-select"
                                       value={Array.isArray(row?.movido_desde) && row.movido_desde.length === 1 ? String(row.movido_desde[0]) : ''}
