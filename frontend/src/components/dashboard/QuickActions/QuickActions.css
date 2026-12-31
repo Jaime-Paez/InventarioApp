@@ -5070,3 +5070,19 @@
   margin-top: 2px;
   text-overflow: ellipsis;
 }
+
+/* Opciones legibles en modo claro y oscuro (heredaban texto claro sobre gris). */
+.quick-actions__inspection-moved-select option,
+.quick-actions__inspection-move-from select option {
+  background: #ffffff;
+  color: #111827;
+}
+.quick-actions__inspection-overlay.dark .quick-actions__inspection-moved-select,
+.quick-actions__inspection-overlay.dark .quick-actions__inspection-move-from select {
+  color-scheme: dark;
+}
+.quick-actions__inspection-overlay.dark .quick-actions__inspection-moved-select option,
+.quick-actions__inspection-overlay.dark .quick-actions__inspection-move-from select option {
+  background: #1f2937;
+  color: #f9fafb;
+}
