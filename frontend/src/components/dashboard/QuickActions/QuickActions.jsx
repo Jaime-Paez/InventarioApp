@@ -107,24 +107,23 @@ const normalizeQuantityInputString = (value) => String(value ?? '').replace(/\D+
 // La division "SIN UBICACION" (de la migracion) no es un lugar fisico.
 const isSinUbicacionLocation = (location) =>
   /^sin ubicaci[oó]n$/i.test(String(location?.division_nombre || '').trim())
-// "Pasar a esta fila": solo se pasa lo de la fila de la revision donde estaba
-// el producto (la de la division / subdivision enviada; en una aleatoria, su
-// primera ubicacion). Sus otras ubicaciones (bodega, otra division, SIN
-// UBICACION) no se movieron: se siguen contando.
+// La BODEGA (almacenamiento) no es el piso de venta: lo que esta en bodega se
+// mantiene en bodega, nunca se trae solo.
+const isBodegaLocation = (location) => /^bodega\b/i.test(String(location?.bodega_nombre || '').trim())
+// "Pasar a esta fila": por defecto solo se trae lo que NO esta en bodega (ni SIN
+// UBICACION). Sus otras ubicaciones se siguen contando donde estan. El revisor
+// puede marcar de donde traerlo; si todo lo demas es bodega, debe elegir.
 const inspectionMovedFromIds = (inspection, locations, hereId) => {
   const others = (Array.isArray(locations) ? locations : [])
     .filter((location) => location?.subdivision_id && String(location.subdivision_id) !== String(hereId))
-  const real = others.filter((location) => !isSinUbicacionLocation(location))
-  let picked
+  const real = others.filter((location) => !isSinUbicacionLocation(location) && !isBodegaLocation(location))
+  let picked = real
   if (inspection?.es_por_subdivision) {
     picked = real.filter((location) => String(location.subdivision_id) === String(inspection?.subdivision_id || ''))
   } else if (inspection?.es_por_division) {
     const divisionId = String(inspection?.division_id || '')
     picked = real.filter((location) => !divisionId || !location?.division_id || String(location.division_id) === divisionId)
-  } else {
-    picked = real.slice(0, 1)
   }
-  if (!picked.length) picked = real.length ? real.slice(0, 1) : others
   return picked.map((location) => String(location.subdivision_id))
 }
 const normalizeIntegerInputString = (value) => {
@@ -5617,7 +5616,13 @@ function QuickActions({
         const moveItemId = normalizeId(moveRow?.row_id || moveRow?.id)
         const others = (Array.isArray(moveRow?.ubicaciones_bodega) ? moveRow.ubicaciones_bodega : [])
           .filter((location) => location?.subdivision_id && String(location.subdivision_id) !== hereId)
-        const movedFrom = new Set(inspectionMovedFromIds(activeRandomInspection, others, hereId))
+        const chosenFrom = moveRow === row && form?.moveFrom && typeof form.moveFrom === 'object'
+          ? Object.keys(form.moveFrom).filter((id) => form.moveFrom[id])
+          : null
+        const movedFrom = new Set(chosenFrom || inspectionMovedFromIds(activeRandomInspection, others, hereId))
+        if (!movedFrom.size) {
+          throw new Error('Marca de dónde vas a traer el producto.')
+        }
         const response = await authFetch(
           `${RANDOM_INSPECTION_DETAIL_ENDPOINT}/${encodeURIComponent(inspectionId)}/mover-producto/`,
           {
@@ -5795,6 +5800,13 @@ function QuickActions({
         moveRow: row,
         moveRowIndex: rowIndex,
         moveCompanions: companions,
+        moveFrom: Object.fromEntries(
+          inspectionMovedFromIds(
+            activeRandomInspection,
+            Array.isArray(row?.ubicaciones_bodega) ? row.ubicaciones_bodega : [],
+            hereId
+          ).map((id) => [id, true])
+        ),
         open: false,
         cantidad: '',
         mover: null,
@@ -5805,7 +5817,7 @@ function QuickActions({
     }
     setRandomInspectionAdd((prev) => (prev ? { ...prev, selected: product, moveRow: null, moveRowIndex: -1, moveCompanions: [], open: false, error: '' } : prev))
     window.setTimeout(() => document.querySelector('.quick-actions__inspection-add-qty')?.focus(), 0)
-  }, [activeRandomInspectionGroup, jumpToRandomInspectionStep, randomInspectionAdd?.fixedLocation, randomInspectionAdd?.location?.subdivision_id, randomInspectionRows])
+  }, [activeRandomInspection, activeRandomInspectionGroup, jumpToRandomInspectionStep, randomInspectionAdd?.fixedLocation, randomInspectionAdd?.location?.subdivision_id, randomInspectionRows])
 
   // "No lo encontre": queda en 0 y marcado para que administracion decida
   // (puede reubicarlo). Pasa al siguiente producto como "Siguiente".
@@ -8016,10 +8028,14 @@ function QuickActions({
                                   if (randomInspectionAdd.moveRow) void moveRandomInspectionProductHere()
                                   else void submitRandomInspectionAdd()
                                 }}
-                                disabled={randomInspectionAdd.saving || !randomInspectionAdd.selected}
+                                disabled={
+                                  randomInspectionAdd.saving ||
+                                  !randomInspectionAdd.selected ||
+                                  (Boolean(randomInspectionAdd.moveRow) && !Object.values(randomInspectionAdd.moveFrom || {}).some(Boolean))
+                                }
                               >
                                 {randomInspectionAdd.moveRow
-                                  ? (randomInspectionAdd.saving ? 'Moviendo...' : 'Mover todo aquí')
+                                  ? (randomInspectionAdd.saving ? 'Moviendo...' : 'Mover aquí')
                                   : (randomInspectionAdd.saving ? 'Agregando...' : 'Agregar')}
                               </button>
                             </div>
@@ -8036,8 +8052,34 @@ function QuickActions({
                                   <div>
                                     <strong>{`${moveRow?.producto_codigo || 'Este producto'} ya está en esta revisión, en ${fromLabels.join(', ') || 'otra fila'}`}</strong>
                                     <p>
-                                      {`"Mover todo aquí" lo pasa a ${randomInspectionAdd.location?.label || 'esta fila'} y lo cuentas aquí, como los demás. En su fila de antes quedará como "Movido". Administración aprueba el cambio de ubicación.`}
+                                      {`"Mover aquí" lo pasa a ${randomInspectionAdd.location?.label || 'esta fila'} y lo cuentas aquí, como los demás. En su fila de antes quedará como "Movido". Administración aprueba el cambio de ubicación.`}
                                     </p>
+                                    <div className="quick-actions__inspection-move-companions">
+                                      <span>¿De dónde lo traes? Lo que no marques se queda donde está (p. ej. en bodega) y se cuenta al final:</span>
+                                      {(Array.isArray(moveRow?.ubicaciones_bodega) ? moveRow.ubicaciones_bodega : [])
+                                        .filter((location) => location?.subdivision_id && String(location.subdivision_id) !== hereId)
+                                        .map((location) => {
+                                          const originId = String(location.subdivision_id)
+                                          return (
+                                            <label key={`move-from-${originId}`}>
+                                              <input
+                                                type="checkbox"
+                                                checked={Boolean(randomInspectionAdd.moveFrom?.[originId])}
+                                                onChange={(event) => {
+                                                  const checked = event.target.checked
+                                                  setRandomInspectionAdd((prev) => (prev ? {
+                                                    ...prev,
+                                                    moveFrom: { ...(prev.moveFrom || {}), [originId]: checked },
+                                                  } : prev))
+                                                }}
+                                                disabled={randomInspectionAdd.saving}
+                                              />
+                                              <strong>{String(location.label || '').trim()}</strong>
+                                              {isBodegaLocation(location) && <span>(bodega)</span>}
+                                            </label>
+                                          )
+                                        })}
+                                    </div>
                                     {Array.isArray(randomInspectionAdd.moveCompanions) && randomInspectionAdd.moveCompanions.length > 0 && (
                                       <div className="quick-actions__inspection-move-companions">
                                         <span>{`También se mueven los del mismo código (${inspectionBaseCode(moveRow?.producto_codigo)}) que estaban en esa fila:`}</span>
