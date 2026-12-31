@@ -4746,6 +4746,7 @@
 }
 
 /* Con desplegable: icono y texto arriba, la lista debajo a todo el ancho. */
+.quick-actions__inspection-moved-chip:has(.quick-actions__origin-picker),
 .quick-actions__inspection-moved-chip:has(.quick-actions__inspection-moved-select) {
   display: flex;
   flex-direction: column;
@@ -4754,6 +4755,7 @@
   width: 100%;
   box-sizing: border-box;
 }
+.quick-actions__inspection-moved-chip:has(.quick-actions__origin-picker) > i,
 .quick-actions__inspection-moved-chip:has(.quick-actions__inspection-moved-select) > i {
   display: none;
 }
@@ -5085,4 +5087,21 @@
 .quick-actions__inspection-overlay.dark .quick-actions__inspection-move-from select option {
   background: #1f2937;
   color: #f9fafb;
+}
+
+/* Desplegable con casillas (varias ubicaciones de origen). */
+.quick-actions__origin-picker { position: relative; width: 100%; }
+.quick-actions__origin-picker-btn {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  width: 100%; padding: 6px 10px; border-radius: 8px; text-align: left;
+  border: 1px solid rgba(255, 255, 255, 0.25); background: rgba(0, 0, 0, 0.25);
+  color: inherit; font: inherit; cursor: pointer;
+}
+.quick-actions__origin-picker-btn span { overflow-wrap: anywhere; }
+.quick-actions__origin-picker-list {
+  display: flex; flex-direction: column; gap: 2px; margin-top: 4px; padding: 6px;
+  border-radius: 8px; background: rgba(0, 0, 0, 0.35);
+}
+.quick-actions__origin-picker-list label {
+  display: flex; align-items: center; gap: 8px; padding: 4px 4px; cursor: pointer; font-weight: 600;
 }

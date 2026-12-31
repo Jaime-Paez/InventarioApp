@@ -103,6 +103,47 @@ const toPositiveInt = (value, fallback = 0) => {
   if (!Number.isFinite(parsed)) return fallback
   return Math.max(0, parsed)
 }
+// Desplegable con casillas: se pueden marcar varias ubicaciones.
+// options: [{ id, label }]; selected: [id].
+const OriginMultiPicker = ({ options, selected, onChange, disabled, placeholder = 'Elige la ubicación' }) => {
+  const [open, setOpen] = useState(false)
+  const chosen = new Set((selected || []).map(String))
+  const summary = options.filter((option) => chosen.has(String(option.id))).map((option) => option.label).join(', ')
+  return (
+    <div className="quick-actions__origin-picker">
+      <button
+        type="button"
+        className="quick-actions__origin-picker-btn"
+        onClick={() => setOpen((value) => !value)}
+        disabled={disabled}
+        aria-expanded={open}
+      >
+        <span>{summary || placeholder}</span>
+        <ChevronDown size={14} aria-hidden="true" />
+      </button>
+      {open && (
+        <div className="quick-actions__origin-picker-list">
+          {options.map((option) => (
+            <label key={option.id}>
+              <input
+                type="checkbox"
+                checked={chosen.has(String(option.id))}
+                onChange={(event) => {
+                  const next = new Set(chosen)
+                  if (event.target.checked) next.add(String(option.id))
+                  else next.delete(String(option.id))
+                  onChange([...next])
+                }}
+                disabled={disabled}
+              />
+              <span>{option.label}</span>
+            </label>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
 const normalizeQuantityInputString = (value) => String(value ?? '').replace(/\D+/g, '').slice(0, 4)
 // La division "SIN UBICACION" (de la migracion) no es un lugar fisico.
 const isSinUbicacionLocation = (location) =>
@@ -5591,10 +5632,10 @@ function QuickActions({
   }, [buildRandomInspectionDraft])
 
   // Cambia de donde se trajo un producto ya movido (una sola ubicacion).
-  const changeRandomInspectionMovedOrigin = useCallback(async (row, originId) => {
+  const changeRandomInspectionMovedOrigin = useCallback(async (row, originIds) => {
     const inspectionId = normalizeId(activeRandomInspection?.id)
     const itemId = normalizeId(row?.row_id || row?.id)
-    if (!token || !inspectionId || !itemId || !originId) return
+    if (!token || !inspectionId || !itemId || !Array.isArray(originIds) || !originIds.length) return
     try {
       const flushResult = await flushRandomInspectionDraft()
       if (flushResult?.completed) return
@@ -5604,7 +5645,7 @@ function QuickActions({
           method: 'POST',
           body: JSON.stringify({
             item_id: Number(itemId),
-            subdivision_id: Number(originId),
+            subdivision_ids: originIds.map(Number),
             version: randomInspectionVersionRef.current,
           }),
         },
@@ -7662,21 +7703,14 @@ function QuickActions({
                                   <small className="quick-actions__inspection-moved-chip">
                                     <i className="pi pi-arrow-left" aria-hidden="true" />
                                     <span>Lo trajiste de:</span>
-                                    <select
-                                      className="quick-actions__inspection-moved-select"
-                                      value={Array.isArray(row?.movido_desde) && row.movido_desde.length === 1 ? String(row.movido_desde[0]) : ''}
-                                      onChange={(event) => void changeRandomInspectionMovedOrigin(row, event.target.value)}
-                                      disabled={randomInspectionSubmitting}
-                                    >
-                                      {!(Array.isArray(row?.movido_desde) && row.movido_desde.length === 1) && <option value="">Elige la ubicación</option>}
-                                      {(Array.isArray(row?.ubicaciones_bodega) ? row.ubicaciones_bodega : [])
+                                    <OriginMultiPicker
+                                      options={(Array.isArray(row?.ubicaciones_bodega) ? row.ubicaciones_bodega : [])
                                         .filter((location) => location !== entry.location && location?.subdivision_id)
-                                        .map((location) => (
-                                          <option key={`moved-origin-${location.subdivision_id}`} value={String(location.subdivision_id)}>
-                                            {String(location.label || '').trim()}
-                                          </option>
-                                        ))}
-                                    </select>
+                                        .map((location) => ({ id: String(location.subdivision_id), label: String(location.label || '').trim() }))}
+                                      selected={Array.isArray(row?.movido_desde) ? row.movido_desde : []}
+                                      onChange={(ids) => { if (ids.length) void changeRandomInspectionMovedOrigin(row, ids) }}
+                                      disabled={randomInspectionSubmitting}
+                                    />
                                   </small>
                                 )}
                                 {/* No lo encontro: el mismo repuesto de otra casa comercial (mismo
@@ -8109,25 +8143,18 @@ function QuickActions({
                                       {`"Mover aquí" lo pasa a ${randomInspectionAdd.location?.label || 'esta fila'} y lo cuentas aquí, como los demás. En su fila de antes quedará como "Movido". Administración aprueba el cambio de ubicación.`}
                                     </p>
                                     <div className="quick-actions__inspection-move-from">
-                                      <label htmlFor="inspection-move-from">¿De dónde lo traes? Lo demás se queda donde está (p. ej. en bodega) y se cuenta al final.</label>
-                                      <select
-                                        id="inspection-move-from"
-                                        value={Object.keys(randomInspectionAdd.moveFrom || {}).find((id) => randomInspectionAdd.moveFrom[id]) || ''}
-                                        onChange={(event) => {
-                                          const originId = event.target.value
-                                          setRandomInspectionAdd((prev) => (prev ? { ...prev, moveFrom: originId ? { [originId]: true } : {} } : prev))
-                                        }}
-                                        disabled={randomInspectionAdd.saving}
-                                      >
-                                        <option value="">Elige la ubicación</option>
-                                        {(Array.isArray(moveRow?.ubicaciones_bodega) ? moveRow.ubicaciones_bodega : [])
+                                      <span>¿De dónde lo traes? Puedes marcar varias. Lo demás se queda donde está (p. ej. en bodega) y se cuenta al final.</span>
+                                      <OriginMultiPicker
+                                        options={(Array.isArray(moveRow?.ubicaciones_bodega) ? moveRow.ubicaciones_bodega : [])
                                           .filter((location) => location?.subdivision_id && String(location.subdivision_id) !== hereId)
-                                          .map((location) => (
-                                            <option key={`move-from-${location.subdivision_id}`} value={String(location.subdivision_id)}>
-                                              {`${String(location.label || '').trim()}${isBodegaLocation(location) ? ' (bodega)' : ''}`}
-                                            </option>
-                                          ))}
-                                      </select>
+                                          .map((location) => ({
+                                            id: String(location.subdivision_id),
+                                            label: `${String(location.label || '').trim()}${isBodegaLocation(location) ? ' (bodega)' : ''}`,
+                                          }))}
+                                        selected={Object.keys(randomInspectionAdd.moveFrom || {}).filter((id) => randomInspectionAdd.moveFrom[id])}
+                                        onChange={(ids) => setRandomInspectionAdd((prev) => (prev ? { ...prev, moveFrom: Object.fromEntries(ids.map((id) => [id, true])) } : prev))}
+                                        disabled={randomInspectionAdd.saving}
+                                      />
                                     </div>
                                     {Array.isArray(randomInspectionAdd.moveCompanions) && randomInspectionAdd.moveCompanions.length > 0 && (
                                       <div className="quick-actions__inspection-move-companions">
