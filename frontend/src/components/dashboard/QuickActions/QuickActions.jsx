@@ -7595,7 +7595,15 @@ function QuickActions({
                                   {/* Aqui (y no en la columna angosta) para que se lea entero. */}
                                   <small className="quick-actions__inspection-moved-chip">
                                     <i className="pi pi-arrow-right" aria-hidden="true" />
-                                    {`Lo pasaste a ${entry.movedAwayTo}`}
+                                    <span>Lo pasaste a:</span>
+                                    {/* Una sola opcion, ya elegida: solo se puede esa. */}
+                                    <select
+                                      className="quick-actions__inspection-moved-select"
+                                      value="destino"
+                                      onChange={() => {}}
+                                    >
+                                      <option value="destino">{String(entry.movedAwayTo || '').trim()}</option>
+                                    </select>
                                   </small>
                                 </span>
                                 <span className="quick-actions__inspection-row-location">
